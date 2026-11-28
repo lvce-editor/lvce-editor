@@ -1,3 +1,5 @@
+import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
+import { boardViewId } from '../BoardLayout/BoardLayout.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
 import * as Id from '../Id/Id.js'
 import * as InputSource from '../InputSource/InputSource.js'
@@ -268,8 +270,13 @@ export const quickPick = {
     }
   },
   transformState(state) {
+    const { uid } = state
+    const applicationId = ApplicationRegistry.getOwner(uid)
+    const { aiNativeLayout, sideBarView } = ViewletStates.getInstance(ViewletModuleId.Layout, applicationId)?.state || {}
+    const aiNativeView = sideBarView === boardViewId ? 'board' : 'chat'
     return {
       ...state,
+      commandPaletteLayout: aiNativeLayout ? aiNativeView : 'ide',
       inputSource: InputSource.User,
       recentPickIds: new Map(),
     }
