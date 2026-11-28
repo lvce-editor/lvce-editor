@@ -1,5 +1,10 @@
+import * as AssetDir from '../AssetDir/AssetDir.js'
+import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as MenuEntriesRegistryState from '../MenuEntriesRegistryState/MenuEntriesRegistryState.js'
+import * as MenuItemFlags from '../MenuItemFlags/MenuItemFlags.js'
+import * as Platform from '../Platform/Platform.js'
 import { VError } from '../VError/VError.js'
+import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
 const getModule = (id) => {
@@ -30,7 +35,19 @@ export const getMenuEntries2 = async (uid, menuId, ...args) => {
       throw new Error(`menu entries for ${menuId} not found`)
     }
     // @ts-ignore
-    return module.getMenuEntries(uid, ...args)
+    const result = module.getMenuEntries(uid, ...args)
+    if (instance?.moduleId !== ViewletModuleId.ActivityBar) {
+      return result
+    }
+    const entries = await result
+    if (!entries.some((entry) => entry.command === 'ExtensionHost.executeCommand')) {
+      return entries
+    }
+    const commands = await ExtensionHostCommands.getCommands(AssetDir.assetDir, Platform.getPlatform())
+    const commandIds = new Set(commands.map(({ id }) => id))
+    return entries.map((entry) =>
+      entry.command === 'ExtensionHost.executeCommand' && !commandIds.has(entry.args?.[0]) ? { ...entry, flags: MenuItemFlags.Disabled } : entry,
+    )
   } catch (error) {
     throw new VError(error, `Failed to load menu entries for id ${menuId}`)
   }
