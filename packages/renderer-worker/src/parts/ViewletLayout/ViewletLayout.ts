@@ -3465,12 +3465,14 @@ export const focusWindow = async ({ platform }: Pick<LayoutState, 'platform'>): 
 }
 focusWindow.returnValue = true
 
-export const setHash = (state: LayoutState, hash: string) => {
-  return Location.setHash(hash)
+export const setHash = async (state: LayoutState, hash: string): Promise<LayoutState> => {
+  await Location.setHash(hash)
+  return state
 }
 
-export const setPathName = (state: LayoutState, pathName: string) => {
-  return Location.setPathName(pathName)
+export const setPathName = async (state: LayoutState, pathName: string): Promise<LayoutState> => {
+  await Location.setPathName(pathName)
+  return state
 }
 
 export const afterRender = async (oldState: LayoutState, newState: LayoutState) => {
