@@ -82,6 +82,27 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
     await page.goto(boardUrl.href)
     await expectBoardsWithoutSsh()
 
+    const activityBar = page.locator('.ActivityBarLayout')
+    const openLayoutMenu = async () => {
+      await activityBar.getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Layout', exact: true }).hover()
+    }
+    const chatLayout = page.getByRole('menuitem', { name: 'Chat', exact: true })
+    await openLayoutMenu()
+    await chatLayout.click()
+    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible()
+    await expect(page.locator('.BoardView')).toBeHidden()
+
+    await page.goto(boardUrl.href)
+    await expectBoardsWithoutSsh()
+
+    assert.equal(await execute(page, 'ExtensionManagement.disable', 'builtin.chat-view-2'), null)
+    await openLayoutMenu()
+    await expect(chatLayout).toBeDisabled()
+    await expect(page.getByRole('menuitem', { name: 'Board', exact: true })).toBeEnabled()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.BoardView')).toBeVisible()
+
     const nativeWindow = await app.browserWindow(page)
     const closed = page.waitForEvent('close', { timeout: 10_000 })
     await Promise.all([
