@@ -10,7 +10,8 @@ const allowWriteFlag = '--allow-write'
 const backendUrlFlag = '--backend-url'
 const modelFlag = '--model'
 const sessionLogFlag = '--session-log'
-const promptFlags = new Set([promptFlag, allowReadFlag, allowWriteFlag, backendUrlFlag, modelFlag, sessionLogFlag])
+const subagentsFlag = '--subagents'
+const promptFlags = new Set([promptFlag, allowReadFlag, allowWriteFlag, backendUrlFlag, modelFlag, sessionLogFlag, subagentsFlag])
 const connectedKeySuffix = '-your-key'
 const unknownErrorCode = 'E_UNKNOWN'
 
@@ -48,12 +49,14 @@ export const parsePromptOptions = (argv) => {
   const backendUrl = parseFlagValue(argv, backendUrlFlag)
   const model = parseFlagValue(argv, modelFlag)
   const sessionLog = parseFlagValue(argv, sessionLogFlag)
+  const subagents = parseFlagValue(argv, subagentsFlag)
   return {
     ...(allowReadRoot !== undefined && { allowReadRoot }),
     ...(allowWriteRoot !== undefined && { allowWriteRoot }),
     ...(backendUrl !== undefined && { backendUrl }),
     ...(model !== undefined && { model }),
     ...(sessionLog !== undefined && { sessionLog }),
+    ...(subagents !== undefined && { subagents }),
     prompt,
   }
 }
@@ -128,7 +131,20 @@ const getModelId = (value) => {
   return model
 }
 
-const getCommandArguments = (prompt, modelId, fileSystemAccess, accessToken, traceId) => {
+const getSubagentLimit = (value) => {
+  if (value === undefined) {
+    return undefined
+  }
+  if (!/^[1-8]$/.test(value)) {
+    throw new TypeError('--subagents must be an integer from 1 to 8')
+  }
+  return Number(value)
+}
+
+const getCommandArguments = (prompt, modelId, fileSystemAccess, accessToken, traceId, subagentLimit) => {
+  if (subagentLimit !== undefined) {
+    return [prompt, modelId, fileSystemAccess, accessToken, traceId, subagentLimit]
+  }
   if (traceId) {
     return [prompt, modelId, fileSystemAccess, accessToken, traceId]
   }
@@ -162,6 +178,7 @@ export const run = async (promptOrOptions, authState) => {
     }
     fileSystemAccess = getFileSystemAccess(options)
     modelId = getModelId(options.model)
+    const subagentLimit = getSubagentLimit(options.subagents)
     if (options.sessionLog !== undefined) {
       if (!options.sessionLog.trim() || options.sessionLog.startsWith('--')) {
         throw new TypeError('--session-log requires a path to a new file')
@@ -180,7 +197,7 @@ export const run = async (promptOrOptions, authState) => {
         }
       })
     }
-    const commandArguments = getCommandArguments(prompt, modelId, fileSystemAccess, accessToken, logStarted ? id : undefined)
+    const commandArguments = getCommandArguments(prompt, modelId, fileSystemAccess, accessToken, logStarted ? id : undefined, subagentLimit)
     result = await Command.execute('ExtensionHost.executeCommand', 'chat2.runPrompt', ...commandArguments)
     if (result?.status !== 'completed') {
       throw new Error(result?.error || 'Chat task failed without an error message')
