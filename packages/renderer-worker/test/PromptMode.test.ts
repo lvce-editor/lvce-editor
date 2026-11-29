@@ -77,6 +77,17 @@ test('getPromptOptions - reads prompt mode options from the Electron argv', asyn
   })
 })
 
+test('parsePromptOptions - reads the model without treating prompt text as a flag', () => {
+  expect(PromptMode.parsePromptOptions(['/usr/bin/lvce', '--prompt', '--model', '--model=claude-opus-5-5-your-key'])).toEqual({
+    model: 'claude-opus-5-5-your-key',
+    prompt: '--model',
+  })
+  expect(PromptMode.parsePromptOptions(['/usr/bin/lvce', '--prompt=Inspect files', '--model', 'claude/claude-opus-5-5'])).toEqual({
+    model: 'claude/claude-opus-5-5',
+    prompt: 'Inspect files',
+  })
+})
+
 test('run - executes the headless chat and exits successfully', async () => {
   // @ts-ignore
   Command.execute.mockResolvedValueOnce({
@@ -99,6 +110,40 @@ test('run - executes the headless chat and exits successfully', async () => {
   expect(Process.writeStderr).not.toHaveBeenCalled()
   expect(PromptTrace.write).toHaveBeenCalledWith({ id: 'trace-1' })
   expect(Exit.exit).toHaveBeenCalledWith(0)
+})
+
+test.each([
+  ['claude-opus-5-5-your-key', 'claude/claude-opus-5-5'],
+  ['claude/claude-opus-5-5', 'claude/claude-opus-5-5'],
+  ['gpt-6-luna', 'gpt-6-luna'],
+])('run - selects %s and prints the final response', async (model, modelId) => {
+  // @ts-ignore
+  Command.execute.mockResolvedValueOnce({
+    status: 'completed',
+    task: { events: [{ text: '2', type: 'assistant-message' }] },
+  })
+
+  await PromptMode.run({ allowReadRoot: '.', model, prompt: 'What is 1+1?' }, { authAccessToken: 'access-token-1' })
+
+  expect(Command.execute).toHaveBeenCalledWith(
+    'ExtensionHost.executeCommand',
+    'chat2.runPrompt',
+    'What is 1+1?',
+    modelId,
+    { allowRead: true, allowWrite: false, root: '.' },
+    'access-token-1',
+  )
+  expect(Process.writeStdout).toHaveBeenCalledWith('2\n')
+  expect(Exit.exit).toHaveBeenCalledWith(0)
+})
+
+test('run - reports a missing model value', async () => {
+  await PromptMode.run({ model: '', prompt: 'Inspect files' })
+
+  expect(Command.execute).not.toHaveBeenCalled()
+  expect(Process.writeStdout).not.toHaveBeenCalled()
+  expect(Process.writeStderr).toHaveBeenCalledWith('--model requires a model ID\n')
+  expect(Exit.exit).toHaveBeenCalledWith(1)
 })
 
 test('run - passes a read-only workspace sandbox to headless chat', async () => {

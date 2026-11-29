@@ -4,10 +4,12 @@ import * as Process from '../Process/Process.js'
 import * as PromptTrace from '../PromptTrace/PromptTrace.js'
 
 const promptFlag = '--prompt'
-const promptWithValuePrefix = `${promptFlag}=`
 const allowReadFlag = '--allow-read'
 const allowWriteFlag = '--allow-write'
 const backendUrlFlag = '--backend-url'
+const modelFlag = '--model'
+const promptFlags = new Set([promptFlag, allowReadFlag, allowWriteFlag, backendUrlFlag, modelFlag])
+const connectedKeySuffix = '-your-key'
 const unknownErrorCode = 'E_UNKNOWN'
 
 const parseFlagValue = (argv, flag) => {
@@ -20,22 +22,14 @@ const parseFlagValue = (argv, flag) => {
     if (typeof argument === 'string' && argument.startsWith(prefix)) {
       return argument.slice(prefix.length)
     }
+    if (promptFlags.has(argument)) {
+      index++
+    }
   }
   return undefined
 }
 
-export const parsePrompt = (argv) => {
-  for (let index = 1; index < argv.length; index++) {
-    const argument = argv[index]
-    if (argument === promptFlag) {
-      return typeof argv[index + 1] === 'string' ? argv[index + 1] : ''
-    }
-    if (typeof argument === 'string' && argument.startsWith(promptWithValuePrefix)) {
-      return argument.slice(promptWithValuePrefix.length)
-    }
-  }
-  return undefined
-}
+export const parsePrompt = (argv) => parseFlagValue(argv, promptFlag)
 
 export const getPrompt = async () => {
   const argv = await Process.getArgv()
@@ -50,10 +44,12 @@ export const parsePromptOptions = (argv) => {
   const allowReadRoot = parseFlagValue(argv, allowReadFlag)
   const allowWriteRoot = parseFlagValue(argv, allowWriteFlag)
   const backendUrl = parseFlagValue(argv, backendUrlFlag)
+  const model = parseFlagValue(argv, modelFlag)
   return {
     ...(allowReadRoot !== undefined && { allowReadRoot }),
     ...(allowWriteRoot !== undefined && { allowWriteRoot }),
     ...(backendUrl !== undefined && { backendUrl }),
+    ...(model !== undefined && { model }),
     prompt,
   }
 }
@@ -114,12 +110,29 @@ const getAccessToken = (authState) => {
   return typeof authState?.accessToken === 'string' ? authState.accessToken : ''
 }
 
-const getCommandArguments = (prompt, fileSystemAccess, accessToken) => {
+const getModelId = (value) => {
+  if (value === undefined) {
+    return undefined
+  }
+  const model = typeof value === 'string' ? value.trim() : ''
+  if (!model || model.startsWith('--')) {
+    throw new TypeError('--model requires a model ID')
+  }
+  if (model.startsWith('claude-') && model.endsWith(connectedKeySuffix)) {
+    return `claude/${model.slice(0, -connectedKeySuffix.length)}`
+  }
+  return model
+}
+
+const getCommandArguments = (prompt, modelId, fileSystemAccess, accessToken) => {
   if (accessToken) {
-    return [prompt, undefined, fileSystemAccess, accessToken]
+    return [prompt, modelId, fileSystemAccess, accessToken]
   }
   if (fileSystemAccess) {
-    return [prompt, undefined, fileSystemAccess]
+    return [prompt, modelId, fileSystemAccess]
+  }
+  if (modelId !== undefined) {
+    return [prompt, modelId]
   }
   return [prompt]
 }
@@ -139,7 +152,7 @@ export const run = async (promptOrOptions, authState) => {
       throw new TypeError('Prompt must be a non-empty string')
     }
     fileSystemAccess = getFileSystemAccess(options)
-    const commandArguments = getCommandArguments(prompt, fileSystemAccess, accessToken)
+    const commandArguments = getCommandArguments(prompt, getModelId(options.model), fileSystemAccess, accessToken)
     result = await Command.execute('ExtensionHost.executeCommand', 'chat2.runPrompt', ...commandArguments)
     if (result?.status !== 'completed') {
       throw new Error(result?.error || 'Chat task failed without an error message')
