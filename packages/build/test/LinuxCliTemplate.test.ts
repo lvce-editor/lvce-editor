@@ -91,6 +91,48 @@ describe('linux cli templates', () => {
     expect(cli).toContain("stdio: foreground ? ['inherit', 'inherit', 'pipe'] : 'ignore'")
   })
 
+  testPosix('waits for prompt mode, forwards the answer, and preserves the exit status', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'lvce-cli-prompt-'))
+    try {
+      const binPath = join(root, 'bin')
+      const fakeElectronPath = join(root, 'fake-electron')
+      const cliPath = join(binPath, 'cli.js')
+      await mkdir(binPath)
+      await writeFile(join(root, 'package.json'), JSON.stringify({ type: 'module' }))
+      await writeFile(
+        fakeElectronPath,
+        `#!/bin/sh
+if [ "$1" = "--prompt=fail" ]; then
+  printf 'Model request failed\\n' >&2
+  exit 7
+fi
+if [ "$1" = "--prompt" ] && [ "$3" = "--model" ] && [ "$4" = "claude-opus-5-5-your-key" ]; then
+  printf '2\\n'
+  exit 0
+fi
+exit 8
+`,
+        { mode: 0o755 },
+      )
+      const cli = (await readTemplate('linux_cli_js')).replace(
+        'spawn(executablePath, launchArgs, {',
+        `spawn(${JSON.stringify(fakeElectronPath)}, launchArgs, {`,
+      )
+      await writeFile(cliPath, cli)
+
+      const { stderr, stdout } = await execFileAsync(process.execPath, [cliPath, '--prompt', 'What is 1+1?', '--model', 'claude-opus-5-5-your-key'])
+      expect(stdout).toBe('2\n')
+      expect(stderr).toBe('')
+      await expect(execFileAsync(process.execPath, [cliPath, '--prompt=fail'])).rejects.toMatchObject({
+        code: 7,
+        stderr: 'Model request failed\n',
+        stdout: '',
+      })
+    } finally {
+      await rm(root, { recursive: true })
+    }
+  })
+
   testPosix('launches transient sessions with isolated application state', async () => {
     const root = await mkdtemp(join(tmpdir(), 'lvce-linux-cli-transient-'))
     const binPath = join(root, 'bin')
