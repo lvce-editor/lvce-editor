@@ -57,8 +57,8 @@
   {
     "name": "builtin.chat-view-2",
     "repository": "github.com/lvce-editor/chat-view-2",
-    "version": "1.45.0",
-    "sha256": "27e0702143f61bed4c6137a80ee7c9e2f7a5d99ba19c6a164404873f6a49657d",
+    "version": "1.46.0",
+    "sha256": "6b2225762b8d96986e22b9db980cfd3109f94415b85dc0c99ffdc8937f2ba3fe",
     "created": "2026-11-14"
   },
   {
