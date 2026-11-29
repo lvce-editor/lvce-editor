@@ -1,7 +1,10 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
+import * as JsonRpc from '../src/parts/JsonRpc/JsonRpc.js'
+import * as SharedProcessState from '../src/parts/SharedProcessState/SharedProcessState.js'
 
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({
   execute: jest.fn(),
+  register: jest.fn(),
 }))
 
 jest.unstable_mockModule('../src/parts/Exit/Exit.js', () => ({
@@ -26,8 +29,24 @@ const Process = await import('../src/parts/Process/Process.js')
 const PromptMode = await import('../src/parts/PromptMode/PromptMode.js')
 const PromptTrace = await import('../src/parts/PromptTrace/PromptTrace.js')
 
+const mockSharedProcess = () => {
+  const invoke = jest.fn<(method: string, ...params: readonly unknown[]) => void>()
+  SharedProcessState.state.ipc = {
+    send({ id, method, params }: { readonly id: number; readonly method: string; readonly params: readonly unknown[] }) {
+      try {
+        invoke(method, ...params)
+        JsonRpc.resolve(id, { id, jsonrpc: '2.0', result: undefined })
+      } catch (error) {
+        JsonRpc.resolve(id, { error, id, jsonrpc: '2.0' })
+      }
+    },
+  }
+  return invoke
+}
+
 beforeEach(() => {
   jest.clearAllMocks()
+  SharedProcessState.state.ipc = undefined
 })
 
 test('parsePrompt - separate value', () => {
@@ -227,7 +246,7 @@ test('run - reports failures and exits unsuccessfully', async () => {
 
   await PromptMode.run('Fix the tests')
 
-  expect(Process.writeStderr).toHaveBeenCalledWith('Model request failed\n')
+  expect(Process.writeStderr).toHaveBeenCalledWith('Model request failed (E_MODEL_REQUEST_FAILED)\n')
   expect(Process.writeStderr).toHaveBeenCalledWith('Trace: /workspace/.agent-logs/trace-trace-1.json\n')
   expect(Process.writeStdout).not.toHaveBeenCalled()
   expect(PromptTrace.create).toHaveBeenCalledWith(
@@ -236,6 +255,62 @@ test('run - reports failures and exits unsuccessfully', async () => {
       errorCode: 'E_MODEL_REQUEST_FAILED',
     }),
   )
+  expect(Exit.exit).toHaveBeenCalledWith(1)
+})
+
+test('run - logs chat messages before completion and retains stdout for the answer', async () => {
+  const sharedProcess = mockSharedProcess()
+  const message = { content: [], model: 'test-model', role: 'assistant', timestamp: 1 }
+  jest.mocked(Command.execute).mockImplementationOnce(async () => {
+    const [command, append] = jest.mocked(Command.register).mock.calls[0]
+    expect(command).toBe('PromptMode.appendSessionEvent')
+    await append('unrelated-run', message)
+    await append('trace-1', message)
+    expect(sharedProcess).toHaveBeenCalledWith('ElectronProcess.appendPromptSessionLog', 'trace-1', { message, type: 'message' })
+    return {
+      status: 'completed',
+      task: { events: [{ text: 'Answer', type: 'assistant-message' }], modelId: 'test-model' },
+    }
+  })
+
+  const options = PromptMode.parsePromptOptions(['/usr/bin/lvce', '--prompt=Research', '--session-log=events.jsonl', '--model=test-model'])
+  await PromptMode.run(options, { authAccessToken: 'access-token-1' })
+
+  expect(Command.execute).toHaveBeenCalledWith(
+    'ExtensionHost.executeCommand',
+    'chat2.runPrompt',
+    'Research',
+    'test-model',
+    undefined,
+    'access-token-1',
+    'trace-1',
+  )
+  expect(sharedProcess).toHaveBeenNthCalledWith(
+    1,
+    'ElectronProcess.startPromptSessionLog',
+    'trace-1',
+    'events.jsonl',
+    expect.objectContaining({ model: 'test-model', type: 'session.started' }),
+  )
+  expect(sharedProcess).toHaveBeenNthCalledWith(
+    3,
+    'ElectronProcess.appendPromptSessionLog',
+    'trace-1',
+    expect.objectContaining({ model: 'test-model', type: 'session.completed' }),
+  )
+  expect(sharedProcess).toHaveBeenNthCalledWith(4, 'ElectronProcess.closePromptSessionLog', 'trace-1')
+  expect(Process.writeStdout).toHaveBeenCalledWith('Answer\n')
+  expect(PromptTrace.write).not.toHaveBeenCalled()
+})
+
+test('run - rejects an existing session log before making a model request', async () => {
+  mockSharedProcess().mockImplementationOnce(() => {
+    throw new Error('File already exists')
+  })
+  await PromptMode.run({ prompt: 'Research', sessionLog: 'events.jsonl' })
+
+  expect(Command.execute).not.toHaveBeenCalled()
+  expect(Process.writeStderr).toHaveBeenCalledWith('File already exists\n')
   expect(Exit.exit).toHaveBeenCalledWith(1)
 })
 

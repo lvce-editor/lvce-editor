@@ -36,6 +36,7 @@ Prompt mode:
   --prompt <text>         Run a chat task and print the final answer to stdout.
   --model <id>            Select a chat model for the task.
                          Use claude-opus-5-5-your-key for connected Claude Opus 5.5.
+  --session-log <path>    Write live chat messages and tool activity to a new JSONL file.
 
 Extension development:
   --link <path|file-uri>    Link an extension for this run. May be repeated.
