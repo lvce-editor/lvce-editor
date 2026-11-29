@@ -2,13 +2,15 @@ import * as Command from '../Command/Command.js'
 import * as Exit from '../Exit/Exit.js'
 import * as Process from '../Process/Process.js'
 import * as PromptTrace from '../PromptTrace/PromptTrace.js'
+import * as SharedProcess from '../SharedProcess/SharedProcess.js'
 
 const promptFlag = '--prompt'
 const allowReadFlag = '--allow-read'
 const allowWriteFlag = '--allow-write'
 const backendUrlFlag = '--backend-url'
 const modelFlag = '--model'
-const promptFlags = new Set([promptFlag, allowReadFlag, allowWriteFlag, backendUrlFlag, modelFlag])
+const sessionLogFlag = '--session-log'
+const promptFlags = new Set([promptFlag, allowReadFlag, allowWriteFlag, backendUrlFlag, modelFlag, sessionLogFlag])
 const connectedKeySuffix = '-your-key'
 const unknownErrorCode = 'E_UNKNOWN'
 
@@ -45,11 +47,13 @@ export const parsePromptOptions = (argv) => {
   const allowWriteRoot = parseFlagValue(argv, allowWriteFlag)
   const backendUrl = parseFlagValue(argv, backendUrlFlag)
   const model = parseFlagValue(argv, modelFlag)
+  const sessionLog = parseFlagValue(argv, sessionLogFlag)
   return {
     ...(allowReadRoot !== undefined && { allowReadRoot }),
     ...(allowWriteRoot !== undefined && { allowWriteRoot }),
     ...(backendUrl !== undefined && { backendUrl }),
     ...(model !== undefined && { model }),
+    ...(sessionLog !== undefined && { sessionLog }),
     prompt,
   }
 }
@@ -124,7 +128,10 @@ const getModelId = (value) => {
   return model
 }
 
-const getCommandArguments = (prompt, modelId, fileSystemAccess, accessToken) => {
+const getCommandArguments = (prompt, modelId, fileSystemAccess, accessToken, traceId) => {
+  if (traceId) {
+    return [prompt, modelId, fileSystemAccess, accessToken, traceId]
+  }
   if (accessToken) {
     return [prompt, modelId, fileSystemAccess, accessToken]
   }
@@ -146,13 +153,34 @@ export const run = async (promptOrOptions, authState) => {
   let errorCode = ''
   let errorMessage = ''
   let fileSystemAccess
+  let modelId
   let result
+  let logStarted = false
   try {
     if (typeof prompt !== 'string' || !prompt.trim()) {
       throw new TypeError('Prompt must be a non-empty string')
     }
     fileSystemAccess = getFileSystemAccess(options)
-    const commandArguments = getCommandArguments(prompt, getModelId(options.model), fileSystemAccess, accessToken)
+    modelId = getModelId(options.model)
+    if (options.sessionLog !== undefined) {
+      if (!options.sessionLog.trim() || options.sessionLog.startsWith('--')) {
+        throw new TypeError('--session-log requires a path to a new file')
+      }
+      await SharedProcess.invoke('ElectronProcess.startPromptSessionLog', id, options.sessionLog, {
+        id,
+        model: modelId,
+        timestamp: startedAt,
+        type: 'session.started',
+        version: 1,
+      })
+      logStarted = true
+      Command.register('PromptMode.appendSessionEvent', async (traceId, message) => {
+        if (traceId === id) {
+          await SharedProcess.invoke('ElectronProcess.appendPromptSessionLog', id, { message, type: 'message' })
+        }
+      })
+    }
+    const commandArguments = getCommandArguments(prompt, modelId, fileSystemAccess, accessToken, logStarted ? id : undefined)
     result = await Command.execute('ExtensionHost.executeCommand', 'chat2.runPrompt', ...commandArguments)
     if (result?.status !== 'completed') {
       throw new Error(result?.error || 'Chat task failed without an error message')
@@ -164,27 +192,48 @@ export const run = async (promptOrOptions, authState) => {
   } catch (error) {
     errorCode = typeof result?.errorCode === 'string' && result.errorCode ? result.errorCode : getErrorCode(error)
     errorMessage = getErrorMessage(error)
-    await Process.writeStderr(`${errorMessage}\n`)
+    await Process.writeStderr(`${errorMessage}${errorCode === unknownErrorCode ? '' : ` (${errorCode})`}\n`)
   }
-  try {
-    const trace = PromptTrace.create({
-      error: errorMessage,
-      errorCode,
-      finishedAt: new Date().toISOString(),
-      fileSystemAccess,
-      id,
-      prompt,
-      result,
-      startedAt,
-    })
-    const tracePath = await PromptTrace.write(trace)
-    if (errorMessage) {
-      await Process.writeStderr(`Trace: ${tracePath}\n`)
+  if (options?.sessionLog === undefined) {
+    try {
+      const trace = PromptTrace.create({
+        error: errorMessage,
+        errorCode,
+        finishedAt: new Date().toISOString(),
+        fileSystemAccess,
+        id,
+        prompt,
+        result,
+        startedAt,
+      })
+      const tracePath = await PromptTrace.write(trace)
+      if (errorMessage) {
+        await Process.writeStderr(`Trace: ${tracePath}\n`)
+      }
+    } catch (error) {
+      errorMessage ||= getErrorMessage(error)
+      await Process.writeStderr(`Failed to write agent trace: ${getErrorMessage(error)}\n`)
     }
-  } catch (error) {
-    errorCode ||= getErrorCode(error)
-    errorMessage ||= getErrorMessage(error)
-    await Process.writeStderr(`Failed to write agent trace: ${getErrorMessage(error)}\n`)
+  }
+  if (logStarted) {
+    try {
+      try {
+        await SharedProcess.invoke('ElectronProcess.appendPromptSessionLog', id, {
+          ...(errorMessage && { error: errorMessage, errorCode }),
+          model: result?.task?.modelId || modelId,
+          sessionId: result?.sessionId,
+          taskId: result?.task?.id,
+          timestamp: new Date().toISOString(),
+          type: errorMessage ? 'session.failed' : 'session.completed',
+          usage: result?.task?.contextUsage,
+        })
+      } finally {
+        await SharedProcess.invoke('ElectronProcess.closePromptSessionLog', id)
+      }
+    } catch (error) {
+      errorMessage ||= getErrorMessage(error)
+      await Process.writeStderr(`Failed to write prompt session log: ${getErrorMessage(error)}\n`)
+    }
   }
   await Exit.exit(errorMessage ? 1 : 0)
 }
