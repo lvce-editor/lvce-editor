@@ -37,6 +37,7 @@ Prompt mode:
   --model <id>            Select a chat model for the task.
                          Use claude-opus-5-5-your-key for connected Claude Opus 5.5.
   --session-log <path>    Write live chat messages and tool activity to a new JSONL file.
+  --subagents <count>     Set the delegation limit for read-only tasks (1 to 8).
 
 Extension development:
   --link <path|file-uri>    Link an extension for this run. May be repeated.

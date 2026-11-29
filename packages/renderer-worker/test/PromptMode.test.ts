@@ -323,10 +323,28 @@ test('run - reports trace write failures and exits unsuccessfully', async () => 
     trace: [],
   })
   // @ts-ignore
-  PromptTrace.write.mockRejectedValue(new Error('Workspace is read-only'))
+  PromptTrace.write.mockRejectedValueOnce(new Error('Workspace is read-only'))
 
   await PromptMode.run('Fix the tests')
 
   expect(Process.writeStderr).toHaveBeenCalledWith('Failed to write agent trace: Workspace is read-only\n')
+  expect(Exit.exit).toHaveBeenCalledWith(1)
+})
+
+test('run - sends the requested subagent limit to Chat 2', async () => {
+  jest.mocked(Command.execute).mockResolvedValueOnce({
+    status: 'completed',
+    task: { events: [] },
+  })
+  const options = PromptMode.parsePromptOptions(['/usr/bin/lvce', '--prompt=Research', '--subagents', '3'])
+  await PromptMode.run(options)
+  expect(Command.execute).toHaveBeenCalledWith('ExtensionHost.executeCommand', 'chat2.runPrompt', 'Research', undefined, undefined, '', undefined, 3)
+  expect(Exit.exit).toHaveBeenCalledWith(0)
+})
+
+test('run - rejects invalid subagent limits before running Chat 2', async () => {
+  await PromptMode.run({ prompt: 'Research', subagents: '9' })
+  expect(Command.execute).not.toHaveBeenCalled()
+  expect(Process.writeStderr).toHaveBeenCalledWith('--subagents must be an integer from 1 to 8\n')
   expect(Exit.exit).toHaveBeenCalledWith(1)
 })
