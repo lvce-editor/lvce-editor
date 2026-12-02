@@ -10,6 +10,10 @@ test('includes JSON language features in server builds', () => {
   expect(shouldBeCopied('builtin.language-features-json')).toBe(true)
 })
 
+test('includes Version Lens in server builds', () => {
+  expect(shouldBeCopied('builtin.version-lens')).toBe(true)
+})
+
 test('includes Codex in server builds', () => {
   expect(shouldBeCopied('builtin.codex')).toBe(true)
 })
