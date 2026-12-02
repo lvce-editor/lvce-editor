@@ -534,7 +534,11 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const restore = savedState?.restore !== false
   const isStandalone = bounds.isStandalone === true
   const standaloneMobile = restore && isStandalone && windowWidth <= 600
-  const chatRoute = restore && isChatRoute(state.uid)
+  const { initialLayoutMode } = savedState
+  const chatRoute = restore && initialLayoutMode === undefined && isChatRoute(state.uid)
+  const useAiNativeLayout =
+    restore &&
+    (initialLayoutMode === 'chat' || (initialLayoutMode !== 'ide' && (savedState.aiNativeLayout === true || standaloneMobile || chatRoute)))
   const stateToRestore = restore ? savedState : undefined
   const {
     panelHeight,
@@ -553,12 +557,17 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   } = getSavedPoints(stateToRestore)
   const savedSecondaryView = getSavedSecondarySideBarView(stateToRestore)
   const savedPrimaryView = getSavedSideBarView(stateToRestore)
+  const replaceAiNativeView =
+    initialLayoutMode === 'ide' &&
+    stateToRestore?.aiNativeLayout === true &&
+    (savedPrimaryView === boardViewId || savedPrimaryView === defaultSecondarySideBarViewletId)
   const savedView =
     standaloneMobile || chatRoute
       ? defaultSecondarySideBarViewletId
-      : savedState?.aiNativeLayout !== true &&
-          savedPrimaryView === defaultSecondarySideBarViewletId &&
-          savedSecondaryView === defaultSecondarySideBarViewletId
+      : replaceAiNativeView ||
+          (savedState.aiNativeLayout !== true &&
+            savedPrimaryView === defaultSecondarySideBarViewletId &&
+            savedSecondaryView === defaultSecondarySideBarViewletId)
         ? ViewletModuleId.Explorer
         : savedPrimaryView
   const savedSecondaryViewlets = getSavedSecondarySideBarViewlets(stateToRestore)
@@ -657,7 +666,7 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     )
   }
   const newState = getPoints(intermediateState, sideBarLocation)
-  if (!restore || (savedState?.aiNativeLayout !== true && !standaloneMobile && !chatRoute)) {
+  if (!useAiNativeLayout) {
     return newState
   }
   const aiNativeState = getPoints(
@@ -666,6 +675,7 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
       aiNativeActivityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
       aiNativeLayout: true,
       aiNativeLayoutExited: false,
+      sideBarView: initialLayoutMode === 'chat' ? defaultSecondarySideBarViewletId : newState.sideBarView,
       activityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
       titleBarVisible: false,
       statusBarVisible: false,

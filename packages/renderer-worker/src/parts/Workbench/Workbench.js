@@ -183,6 +183,8 @@ export const startup = async (initData, platform, assetDir) => {
 
   const isApplicationHost = platform === PlatformType.Web && searchParams.has('applicationHost')
   const restoreLayout = !cpuProfile && !detachedEditor
+  const layoutArg = platform === PlatformType.Electron ? searchParams.get('layout') : null
+  const initialLayoutMode = layoutArg === 'ide' || layoutArg === 'chat' ? layoutArg : undefined
   const canDeferRemoteSsh =
     platform === PlatformType.Electron && promptOptions === undefined && restoreLayout && !initData.Location.href.includes('/tests/')
   // Layout is stored globally so it can be read before resolving the workspace.
@@ -191,7 +193,10 @@ export const startup = async (initData, platform, assetDir) => {
     canDeferRemoteSsh &&
     !searchParams.has('openUri') &&
     (isBoardPath(startupPath) ||
-      (startupLayout?.aiNativeLayout === true && startupLayout.sideBarView === boardViewId && !/\/chat\/?$/.test(startupPath)))
+      (initialLayoutMode === undefined &&
+        startupLayout?.aiNativeLayout === true &&
+        startupLayout.sideBarView === boardViewId &&
+        !/\/chat\/?$/.test(startupPath)))
 
   Performance.mark(PerformanceMarkerType.WillOpenWorkspace)
   if (!isApplicationHost) {
@@ -249,7 +254,7 @@ export const startup = async (initData, platform, assetDir) => {
     },
     false,
     false,
-    { ...initData, ...layoutState, restore: restoreLayout && !isTestRun, detachedEditor },
+    { ...initData, ...layoutState, restore: restoreLayout && !isTestRun, detachedEditor, initialLayoutMode },
   )
   commands.splice(1, 1)
 

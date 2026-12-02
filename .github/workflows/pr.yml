@@ -189,6 +189,9 @@ jobs:
           path: .tmp/electron-tab-move-tests
       - name: Install Electron for tab move regressions
         run: node node_modules/electron/install.js
+      - name: Test command-line layout selection in Electron
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node --test scripts/test/electron-startup-layout.test.mjs
       - name: Test Board window colors in Electron (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 5

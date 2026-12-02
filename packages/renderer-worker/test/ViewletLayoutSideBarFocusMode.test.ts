@@ -293,6 +293,38 @@ test('AI-native layout is restored while keeping the IDE layout available to ret
   )
 })
 
+test('the startup chat layout opens Chat from a saved IDE layout', () => {
+  const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    initialLayoutMode: 'chat',
+    sideBarView: 'Explorer',
+    sideBarVisible: false,
+  })
+
+  expect(restored).toEqual(
+    expect.objectContaining({
+      aiNativeLayout: true,
+      mainVisible: false,
+      sideBarView: 'chat2.views.chat',
+      sideBarVisible: true,
+      sideBarFocusModeLayout: expect.objectContaining({ sideBarVisible: false }),
+    }),
+  )
+})
+
+test('the startup IDE layout overrides a saved chat layout', () => {
+  const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    initialLayoutMode: 'ide',
+    aiNativeLayout: true,
+    sideBarView: 'chat2.views.chat',
+    sideBarWidth: 360,
+  })
+
+  expect(restored.aiNativeLayout).toBeFalsy()
+  expect(restored).toEqual(expect.objectContaining({ mainVisible: true, sideBarView: 'Explorer', sideBarWidth: 360 }))
+})
+
 test('a mobile standalone launch opens Chat 2 in the AI-native layout', () => {
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
     Layout: { bounds: { isStandalone: true, windowWidth: 390, windowHeight: 844 } },
