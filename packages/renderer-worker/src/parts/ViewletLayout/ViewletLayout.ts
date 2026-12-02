@@ -1960,7 +1960,7 @@ export const createViewlet = async (
       height: bounds.height,
       parentUid: -1,
       append: false,
-      args,
+      args: viewletModuleId === ViewletModuleId.ExtensionView ? [{ ...args[0], editorTab: true }, ...args.slice(1)] : args,
       applicationId: state.applicationId,
     },
     false,

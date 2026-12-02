@@ -453,6 +453,47 @@ test('load restores state from a viewlet instance storage key', async () => {
   expect(mockModule.loadContent).toHaveBeenCalledWith(expect.objectContaining({ uri: 'search-editor://1/Search' }), { value: 'needle' })
 })
 
+test.each([
+  ['document', { uri: 'file:///one.mp4', currentTime: 3 }],
+  ['legacy', { uri: 'file:///one.mp4' }],
+])('load restores %s extension editor state', async (source, savedState) => {
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation((command, _storageType, key) => {
+    if (command === 'WebStorage.getItem') {
+      const expectedKey = source === 'document' ? 'viewlet::ExtensionView:["file:///one.mp4",""]' : 'viewlet::ExtensionView'
+      if (key === expectedKey) {
+        return JSON.stringify(savedState)
+      }
+    }
+    return undefined
+  })
+  const mockModule = {
+    create: jest.fn(() => ({ uid: 12, uri: 'file:///one.mp4' })),
+    getLegacyStorageKey: () => 'ExtensionView',
+    getStorageKey: () => 'ExtensionView:["file:///one.mp4",""]',
+    hasFunctionalEvents: true,
+    hasFunctionalRender: true,
+    hasFunctionalRootRender: true,
+    loadContent: jest.fn((state, _savedState) => state),
+    render: [],
+    renderEventListeners: jest.fn(() => []),
+  }
+  const viewlet = {
+    disposed: false,
+    getModule: async () => mockModule,
+    id: 'ExtensionView',
+    shouldRenderEvents: false,
+    show: false,
+    type: 0,
+    uid: 12,
+    uri: 'file:///one.mp4',
+  }
+
+  await ViewletManager.load(viewlet, false, true)
+
+  expect(mockModule.loadContent).toHaveBeenCalledWith(expect.objectContaining({ uri: 'file:///one.mp4' }), savedState)
+})
+
 test('load reconciles widget declarations before returning initial render commands', async () => {
   // @ts-ignore
   RendererProcess.invoke.mockResolvedValue(undefined)
