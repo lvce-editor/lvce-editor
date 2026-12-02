@@ -715,6 +715,30 @@ test('openSideBarView waits for deferred content and appends focus after showing
   expect(result.commands).toEqual([['activity-bar.render2'], ['Viewlet.focusSelector', 12, '[name="SourceControlInput"]']])
 })
 
+test('openSideBarView reloads a visible References view with the new file target', async () => {
+  mockActivityBarRender()
+  const handleSideBarViewletChange = jest.fn((state: any, _moduleId: string, _restore: boolean, _fileReferenceUri: string) => state)
+  const sideBarState = {}
+  // @ts-ignore
+  ViewletStates.getAllInstances.mockReturnValue({
+    12: {
+      factory: { Commands: { handleSideBarViewletChange } },
+      renderedState: sideBarState,
+      state: sideBarState,
+    },
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    sideBarView: 'References',
+    sideBarVisible: true,
+  }
+
+  await ViewletLayout.openSideBarView(state, 'References', true, '/workspace/target.ts')
+
+  expect(handleSideBarViewletChange).toHaveBeenCalledWith(sideBarState, 'References', false, '/workspace/target.ts')
+})
+
 test('openSideBarView does not request focus by default', async () => {
   mockActivityBarRender()
   const state = {

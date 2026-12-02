@@ -53,7 +53,7 @@ export const getMenuEntries = () => {
       id: 'findFileReferences',
       label: ViewletMainStrings.findFileReferences(),
       flags: MenuItemFlags.None,
-      command: 'SideBar.show',
+      command: 'Layout.openSideBarViewlet',
       args: [/* id */ 'References', /* focus */ true, uri],
     },
   ]
