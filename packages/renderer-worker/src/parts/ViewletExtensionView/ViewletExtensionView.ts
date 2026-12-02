@@ -16,6 +16,11 @@ import type { ViewletExtensionViewState } from './ViewletExtensionViewState.ts'
 // Keep extension state changes, DOM patches, and focus updates in event order.
 export const serializeCommands = true
 
+interface ExtensionViewOptions {
+  readonly editorTab?: boolean
+  readonly opener?: string
+}
+
 interface ViewRenderResult {
   readonly css?: string
   readonly dom?: readonly unknown[]
@@ -212,9 +217,11 @@ export const create = (
   y: number,
   width: number,
   height: number,
-  _args?: unknown,
+  args?: readonly ExtensionViewOptions[],
   parentUid?: number,
 ): ViewletExtensionViewState => {
+  const options = args?.[0]
+  const editorStorageKey = options?.editorTab ? `${ViewletModuleId.ExtensionView}:${JSON.stringify([uri, options.opener || ''])}` : undefined
   return {
     actionsDom: [],
     commands: [],
@@ -223,6 +230,7 @@ export const create = (
     csp: '',
     credentialless: true,
     dom: [],
+    editorStorageKey,
     eventListeners: [],
     focusSelector: '',
     height,
@@ -245,7 +253,7 @@ export const create = (
 export const loadContent = async (
   state: ViewletExtensionViewState,
   savedState: unknown,
-  options: { readonly opener?: string } = {},
+  options: ExtensionViewOptions = {},
 ): Promise<ViewletExtensionViewState> => {
   // Simple Browser reuses the existing sandboxed iframe host in the web editor.
   if (state.uri.startsWith('browser-iframe:///')) {
@@ -552,6 +560,11 @@ export const dispose = async (state: ViewletExtensionViewState): Promise<void> =
   }
   await ExtensionManagementWorker.invoke('Extensions.disposeViewInstance', state.viewId, state.uid, assetDir, getPlatform())
 }
+
+export const getStorageKey = ({ editorStorageKey }: ViewletExtensionViewState): string | undefined => editorStorageKey
+
+export const getLegacyStorageKey = ({ editorStorageKey }: ViewletExtensionViewState): string | undefined =>
+  editorStorageKey ? ViewletModuleId.ExtensionView : undefined
 
 export const saveState = async (state: ViewletExtensionViewState): Promise<unknown> => {
   if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {

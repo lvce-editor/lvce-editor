@@ -253,7 +253,7 @@ test('command palette follows the active IDE, Chat, and Board layouts', { timeou
     await expectCommand(globalCommand)
     await expectCommand('View: Open Board Layout')
     await pick('View: Open Board Layout').click()
-    await expect(page.locator('.BoardView')).toBeVisible()
+    await expect(page.locator('.Workbench.AiNativeLayout .BoardView')).toBeVisible()
 
     await page.keyboard.press('F1')
     await expectHiddenCommand(closeEditor)
@@ -263,7 +263,7 @@ test('command palette follows the active IDE, Chat, and Board layouts', { timeou
     await expectHiddenCommand(chatCommand)
     await expectCommand('View: Open AI-Native Chat Layout')
     await pick('View: Open AI-Native Chat Layout').click()
-    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible()
+    await expect(page.locator('.Workbench.AiNativeLayout .ChatAiNativeLayout')).toBeVisible()
 
     await page.keyboard.press('F1')
     await expectHiddenCommand(changeLanguage)

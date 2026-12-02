@@ -57,6 +57,19 @@ test('create stores parent uid for sidebar title updates', () => {
   expect(state.parentUid).toBe(2)
 })
 
+test('keys extension editor state by document and opener', () => {
+  const first = ViewletExtensionView.create(1, 'file:///one.mp4', 0, 0, 100, 100, [{ editorTab: true }])
+  const second = ViewletExtensionView.create(2, 'file:///two.mp4', 0, 0, 100, 100, [{ editorTab: true }])
+  const alternate = ViewletExtensionView.create(3, 'file:///one.mp4', 0, 0, 100, 100, [{ editorTab: true, opener: 'sample.views.testing' }])
+
+  expect(ViewletExtensionView.getStorageKey(first)).toBe('ExtensionView:["file:///one.mp4",""]')
+  expect(ViewletExtensionView.getStorageKey(second)).not.toBe(ViewletExtensionView.getStorageKey(first))
+  expect(ViewletExtensionView.getStorageKey(alternate)).not.toBe(ViewletExtensionView.getStorageKey(first))
+  expect(ViewletExtensionView.getLegacyStorageKey(first)).toBe('ExtensionView')
+  expect(ViewletExtensionView.getStorageKey(createState())).toBeUndefined()
+  expect(ViewletExtensionView.getLegacyStorageKey(createState())).toBeUndefined()
+})
+
 test('disabling the contributing extension replaces virtual dom contents and clears extension actions', () => {
   const state = {
     ...createState(),
