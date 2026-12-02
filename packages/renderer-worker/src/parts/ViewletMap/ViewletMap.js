@@ -7,6 +7,7 @@ import * as GetWebViews from '../GetWebViews/GetWebViews.ts'
 
 const mapExtToEditorType = {
   '.mp3': ViewletModuleId.Audio,
+  '.oga': ViewletModuleId.Audio,
   '.ogg': ViewletModuleId.Audio,
   '.opus': ViewletModuleId.Audio,
   '.weba': ViewletModuleId.Audio,
