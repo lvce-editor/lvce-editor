@@ -88,7 +88,9 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
       await page.getByRole('menuitem', { name: 'Layout', exact: true }).hover()
     }
     const chatLayout = page.getByRole('menuitem', { name: 'Chat', exact: true })
+    const enableChat = page.getByRole('menuitem', { name: 'Enable Chat 2', exact: true })
     await openLayoutMenu()
+    await expect(enableChat).toHaveCount(0)
     await chatLayout.click()
     await expect(page.locator('.ChatAiNativeLayout')).toBeVisible()
     await expect(page.locator('.BoardView')).toBeHidden()
@@ -99,9 +101,16 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
     assert.equal(await execute(page, 'ExtensionManagement.disable', 'builtin.chat-view-2'), null)
     await openLayoutMenu()
     await expect(chatLayout).toBeDisabled()
+    await expect(page.getByRole('menuitem', { name: 'IDE', exact: true })).toBeDisabled()
     await expect(page.getByRole('menuitem', { name: 'Board', exact: true })).toBeEnabled()
-    await page.keyboard.press('Escape')
-    await expect(page.locator('.BoardView')).toBeVisible()
+    await enableChat.click()
+    await openLayoutMenu()
+    await expect(enableChat).toHaveCount(0)
+    await chatLayout.click()
+    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible()
+
+    await page.goto(boardUrl.href)
+    await expectBoardsWithoutSsh()
 
     const nativeWindow = await app.browserWindow(page)
     const closed = page.waitForEvent('close', { timeout: 10_000 })

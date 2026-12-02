@@ -1,11 +1,16 @@
 import * as AssetDir from '../AssetDir/AssetDir.js'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
+import * as ExtensionManagement from '../ExtensionManagement/ExtensionManagement.js'
+import * as I18NString from '../I18NString/I18NString.js'
 import * as MenuEntriesRegistryState from '../MenuEntriesRegistryState/MenuEntriesRegistryState.js'
 import * as MenuItemFlags from '../MenuItemFlags/MenuItemFlags.js'
 import * as Platform from '../Platform/Platform.js'
 import { VError } from '../VError/VError.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
+
+const chatExtensionId = 'builtin.chat-view-2'
+const chatLayoutCommand = 'chat2.showAiNativeLayout'
 
 const getModule = (id) => {
   const module = MenuEntriesRegistryState.get(id)
@@ -45,9 +50,25 @@ export const getMenuEntries2 = async (uid, menuId, ...args) => {
     }
     const commands = await ExtensionHostCommands.getCommands(AssetDir.assetDir, Platform.getPlatform())
     const commandIds = new Set(commands.map(({ id }) => id))
-    return entries.map((entry) =>
+    const availableEntries = entries.map((entry) =>
       entry.command === 'ExtensionHost.executeCommand' && !commandIds.has(entry.args?.[0]) ? { ...entry, flags: MenuItemFlags.Disabled } : entry,
     )
+    if (availableEntries.some((entry) => entry.args?.[0] === chatLayoutCommand && entry.flags === MenuItemFlags.Disabled)) {
+      const extension = await ExtensionManagement.getExtension2(chatExtensionId)
+      if (extension?.disabled) {
+        return [
+          ...availableEntries,
+          {
+            args: [chatExtensionId],
+            command: 'ExtensionManagement.enableExtension',
+            flags: MenuItemFlags.None,
+            id: 'enableChat2',
+            label: I18NString.i18nString('Enable Chat 2'),
+          },
+        ]
+      }
+    }
+    return availableEntries
   } catch (error) {
     throw new VError(error, `Failed to load menu entries for id ${menuId}`)
   }

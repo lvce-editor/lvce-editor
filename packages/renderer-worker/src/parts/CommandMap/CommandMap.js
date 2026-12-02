@@ -211,6 +211,7 @@ export const commandMap = {
   'ExtensionManagement.activateByEvent': lazy('ExtensionManagement.activateByEvent'),
   'ExtensionManagement.disable': lazy('ExtensionManagement.disable'),
   'ExtensionManagement.enable': lazy('ExtensionManagement.enable'),
+  'ExtensionManagement.enableExtension': lazy('ExtensionManagement.enableExtension'),
   'ExtensionManagement.getAllExtensions': lazy('ExtensionManagement.getAllExtensions'),
   'ExtensionManagement.getExtension': lazy('ExtensionManagement.getExtension'),
   'ExtensionManagement.getExtensions': lazy('ExtensionManagement.getExtensions'),

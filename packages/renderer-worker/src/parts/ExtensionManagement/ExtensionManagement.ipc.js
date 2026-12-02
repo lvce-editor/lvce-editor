@@ -23,6 +23,7 @@ export const Commands = {
   activateByEvent: ExtensionManagement.activateByEvent,
   disable: ExtensionManagement.disable,
   enable: ExtensionManagement.enable,
+  enableExtension: ExtensionManagement.enableExtension,
   getAllExtensions: ExtensionManagement.getAllExtensions,
   getExtension: ExtensionManagement.getExtension2,
   getExtensions: ExtensionManagement.getAllExtensions,
