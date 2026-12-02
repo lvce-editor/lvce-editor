@@ -685,10 +685,10 @@ export const contentLoaded = async (state: LayoutState): Promise<any[]> => {
   return []
 }
 
-const show = async (state: LayoutState, module, currentViewletId, restore?: boolean) => {
+const show = async (state: LayoutState, module, currentViewletId, restore?: boolean, fileReferenceUri?: string | null) => {
   if (state.browserFullWidth) {
     const restored = await BrowserFullWidth.leave(state)
-    const result = await show(restored.newState, module, currentViewletId, restore)
+    const result = await show(restored.newState, module, currentViewletId, restore, fileReferenceUri)
     return { newState: result.newState, commands: [...restored.commands, ...result.commands] }
   }
   if (
@@ -752,7 +752,8 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   const viewlet = {
     disposed: false,
     getModule: ViewletModule.load,
-    args: module === LayoutModules.SideBar && currentViewletId ? [currentViewletId] : [],
+    args:
+      module === LayoutModules.SideBar && currentViewletId ? [currentViewletId, ...(fileReferenceUri === undefined ? [] : [fileReferenceUri])] : [],
     id: viewletModuleId,
     type: 0,
     // @ts-ignore
@@ -1004,7 +1005,12 @@ export const leaveSideBarFocusMode = async (state: LayoutState): Promise<LayoutS
   }
 }
 
-export const showSideBar = async (state: LayoutState, moduleId?: string, restore?: boolean): Promise<LayoutStateResult> => {
+export const showSideBar = async (
+  state: LayoutState,
+  moduleId?: string,
+  restore?: boolean,
+  fileReferenceUri?: string | null,
+): Promise<LayoutStateResult> => {
   const { restore: defaultRestore, sideBarView: currentSideBarView } = state
   const shouldRestore = restore ?? defaultRestore
   const sideBarView = moduleId || currentSideBarView || ViewletModuleId.Explorer
@@ -1013,9 +1019,15 @@ export const showSideBar = async (state: LayoutState, moduleId?: string, restore
   }
   if (state.sideBarVisible) {
     const switchResult =
-      state.sideBarView === sideBarView
+      state.sideBarView === sideBarView && fileReferenceUri === undefined
         ? { newState: state, commands: [] }
-        : await callGlobalEvent(state, 'handleSideBarViewletChange', sideBarView, shouldRestore)
+        : await callGlobalEvent(
+            state,
+            'handleSideBarViewletChange',
+            sideBarView,
+            shouldRestore,
+            ...(fileReferenceUri === undefined ? [] : [fileReferenceUri]),
+          )
     const newState = {
       ...switchResult.newState,
       sideBarView,
@@ -1028,7 +1040,7 @@ export const showSideBar = async (state: LayoutState, moduleId?: string, restore
     }
   }
   const sideBarState = sideBarView === state.sideBarView ? state : { ...state, sideBarView }
-  const { newState, commands } = await show(sideBarState, LayoutModules.SideBar, sideBarView, shouldRestore)
+  const { newState, commands } = await show(sideBarState, LayoutModules.SideBar, sideBarView, shouldRestore, fileReferenceUri)
   const activityBarCommands = await renderSideBarActivityBarCommands(newState.activityBarId, sideBarView, true)
   return {
     newState: {
@@ -3389,7 +3401,8 @@ export const getSideBarPosition = (state: LayoutState) => {
 }
 
 export const openSideBarView = async (state: LayoutState, moduleId, focus = false, args): Promise<LayoutStateResult> => {
-  const result = await showSideBar(state, moduleId)
+  const fileReferenceUri = moduleId === ViewletModuleId.References && focus ? (typeof args === 'string' && args ? args : null) : undefined
+  const result = await showSideBar(state, moduleId, fileReferenceUri === undefined ? undefined : false, fileReferenceUri)
   if (!focus) {
     return result
   }
