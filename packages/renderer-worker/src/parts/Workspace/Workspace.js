@@ -229,6 +229,13 @@ export const setUri = async (uri, connectionOrPathSeparator, legacyConnection, o
     await GlobalEventBus.emitEvent('workspace.beforeChange', state.workspacePath, path)
   }
   if (changeId !== workspaceChangeId) return false
+  // The SSH extension registers disposal after reload. The extension port is already routed by this URI.
+  const sameSshTransport =
+    protocol === 'remote-ssh' &&
+    uri === state.workspaceUri &&
+    path === state.workspacePath &&
+    !connection?.command &&
+    !WorkspaceConnection.getCommand()
   if (state.workspaceUri !== uri) await WorkspaceConnection.dispose(uri)
   if (changeId !== workspaceChangeId) return false
   state.workspacePath = path
@@ -253,7 +260,9 @@ export const setUri = async (uri, connectionOrPathSeparator, legacyConnection, o
     WorkspaceConnection.reset()
     RemoteCli.stop()
   }
-  await TerminalWorker.resetWorkspaceConnection()
+  if (!sameSshTransport) {
+    await TerminalWorker.resetWorkspaceConnection()
+  }
   await onWorkspaceChange()
   if (openUri) {
     await Command.execute('Main.openUri', openUri)

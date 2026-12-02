@@ -65,7 +65,17 @@ test('terminal tabs leave the scrollback thumb visible and draggable', { timeout
     await expect(terminal.locator('.xterm')).toBeVisible()
     await expect(tabs).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'New Terminal', exact: true }).click()
+    // Give the scrollback a known beginning on every platform, regardless of the default shell's startup output.
+    const script = join(profile, 'scrollback.cjs')
+    await writeFile(script, "for (let i = 0; i < 200; i++) console.log('terminal-line-' + i)\nprocess.stdin.resume()\n")
+    await page.evaluate(
+      async ({ command, script, cwd }) => {
+        const entry = [...document.querySelectorAll('script[type="module"]')].find((node) => node.src.includes('rendererProcessMain'))
+        const renderer = await import(entry.src)
+        await renderer.executeCommand('Terminals.addTerminal', cwd, { command, args: [script] })
+      },
+      { command: process.execPath, script, cwd: profile },
+    )
     await expect(tabs.locator('.TerminalTab')).toHaveCount(2)
     const sash = page.locator('.TerminalTabsSash')
     const initialTabs = await tabs.boundingBox()
@@ -80,9 +90,6 @@ test('terminal tabs leave the scrollback thumb visible and draggable', { timeout
     await expect.poll(async () => (await tabs.boundingBox())?.width).toBeGreaterThan(initialTabs.width)
 
     const screen = terminal.locator('.xterm-screen')
-    await screen.click()
-    await page.keyboard.type('node -e "for(let i=0;i<200;i++)console.log(\'terminal-line-\'+i)"')
-    await page.keyboard.press('Enter')
     const rows = terminal.locator('.xterm-rows')
     await expect(rows).toContainText('terminal-line-199', { timeout: 15_000 })
     await screen.hover()

@@ -92,6 +92,7 @@ beforeEach(() => {
   startRemoteCli.mockClear()
   stopRemoteCli.mockClear()
   GlobalEventBus.state.listenerMap = Object.create(null)
+  WorkspaceConnection.reset()
   Workspace.state.pathSeparator = '/'
   Workspace.state.workspacePath = ''
   Workspace.state.workspaceUri = ''
@@ -391,4 +392,36 @@ test('legacy recent remote paths use cancellable preparation too', async () => {
   await Workspace.setPath('remote-ssh://host/work')
   expect(Workspace.getPath()).toBe('/original')
   expect(prepareWorkspace).toHaveBeenCalledWith('remote-ssh.prepareWorkspace', 'remote-ssh://host/work')
+})
+
+test('restoring the currently hydrated SSH URI preserves its terminal connection', async () => {
+  const uri = 'remote-ssh://host/work'
+  Workspace.state.workspacePath = uri
+  Workspace.state.workspaceUri = uri
+  prepareWorkspace.mockResolvedValue({ disposeCommand: 'remote-ssh.disposeWorkspace' })
+
+  await expect(Workspace.setUri(uri)).resolves.toBe(true)
+
+  expect(prepareWorkspace).toHaveBeenCalledWith('remote-ssh.prepareWorkspace', uri)
+  expect(resetTerminalConnection).not.toHaveBeenCalled()
+})
+
+test('switching to a different SSH URI invalidates the old terminal connection', async () => {
+  Workspace.state.workspacePath = 'remote-ssh://host/old'
+  Workspace.state.workspaceUri = 'remote-ssh://host/old'
+  prepareWorkspace.mockResolvedValue({ disposeCommand: 'remote-ssh.disposeWorkspace' })
+
+  await expect(Workspace.setUri('remote-ssh://host/new')).resolves.toBe(true)
+
+  expect(resetTerminalConnection).toHaveBeenCalledTimes(1)
+})
+
+test('replacing the connection command at the same SSH URI invalidates the old connection', async () => {
+  const uri = 'remote-ssh://host/work'
+  Workspace.state.workspacePath = uri
+  Workspace.state.workspaceUri = uri
+
+  await expect(Workspace.setUri(uri, { command: 'remote-ssh.getWebSocketUrl' })).resolves.toBe(true)
+
+  expect(resetTerminalConnection).toHaveBeenCalledTimes(1)
 })
