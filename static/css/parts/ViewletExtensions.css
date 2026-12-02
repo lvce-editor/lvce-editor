@@ -216,6 +216,8 @@
   all: unset;
   width: 16px;
   height: 16px;
+  /* Clear the overlay scrollbar and leave room for the focus outline. */
+  margin-inline-end: 12px;
   contain: strict;
   background: #c5c5c5;
   mask: url(/icons/settings-gear.svg) 50% 50% / 16px no-repeat;
