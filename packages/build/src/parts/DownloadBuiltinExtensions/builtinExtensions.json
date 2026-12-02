@@ -537,8 +537,8 @@
   {
     "name": "builtin.prettier",
     "repository": "github.com/lvce-editor/prettier",
-    "version": "2.29.1",
-    "sha256": "05addedbc8eb4e674d190316efce22e59d1d397b0dc8033e50ca504c1e0d760b",
+    "version": "2.29.2",
+    "sha256": "71e83c6190ba4af8f09423af598ae2dd0c2cc9f7aee7407967c763729a8d50d6",
     "created": "2022-06-16"
   },
   {
