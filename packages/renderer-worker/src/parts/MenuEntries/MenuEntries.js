@@ -3,6 +3,7 @@ import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.j
 import * as ExtensionManagement from '../ExtensionManagement/ExtensionManagement.js'
 import * as I18NString from '../I18NString/I18NString.js'
 import * as MenuEntriesRegistryState from '../MenuEntriesRegistryState/MenuEntriesRegistryState.js'
+import * as MenuEntryId from '../MenuEntryId/MenuEntryId.js'
 import * as MenuItemFlags from '../MenuItemFlags/MenuItemFlags.js'
 import * as Platform from '../Platform/Platform.js'
 import { VError } from '../VError/VError.js'
@@ -41,6 +42,10 @@ export const getMenuEntries2 = async (uid, menuId, ...args) => {
     }
     // @ts-ignore
     const result = module.getMenuEntries(uid, ...args)
+    if (MenuEntryId.isSimpleBrowserChromeMenu(menuId) && instance?.state.chromeTheme === 'light') {
+      const [first, ...rest] = await result
+      return first ? [{ ...first, useLightBrowserTheme: true }, ...rest] : []
+    }
     if (instance?.moduleId !== ViewletModuleId.ActivityBar) {
       return result
     }
