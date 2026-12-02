@@ -164,7 +164,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/language-features-typescript
-          ref: 649d93da392a98cb94151dd4ffad88c07258ebd2
+          ref: 54c5ba0fd67b0fbb5d74b0fb286c22a192d7c995
           path: .tmp/typescript-file-references-tests
       - name: Test File References through the published TypeScript extension
         shell: bash

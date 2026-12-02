@@ -95,7 +95,7 @@
     "@lvce-editor/problems-view": "^1.42.0",
     "@lvce-editor/process-explorer-worker": "^3.37.6",
     "@lvce-editor/quick-pick-worker": "^4.33.3",
-    "@lvce-editor/references-view": "^2.19.0",
+    "@lvce-editor/references-view": "^2.19.1",
     "@lvce-editor/rename-worker": "^1.43.0",
     "@lvce-editor/renderer-process": "^30.85.0",
     "@lvce-editor/running-extensions-view": "^1.28.0",
