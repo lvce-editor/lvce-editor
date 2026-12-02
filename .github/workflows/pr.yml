@@ -160,6 +160,27 @@ jobs:
       - name: Remove staged HTML filesystem regression
         if: always()
         run: node .tmp/html-filesystem-tests/packages/e2e-integration/stage-html-tests.mjs . --clean
+      - name: Checkout owned TypeScript file references regression
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/language-features-typescript
+          ref: 54c5ba0fd67b0fbb5d74b0fb286c22a192d7c995
+          path: .tmp/typescript-file-references-tests
+      - name: Test File References through the published TypeScript extension
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: |
+          scenario=packages/extension-host-worker-tests/src/typescript.file-references.js
+          node --input-type=module - "$scenario" <<'JS'
+          import fs from 'node:fs'
+          import ts from 'typescript'
+          const source = fs.readFileSync('.tmp/typescript-file-references-tests/packages/e2e-integration/file-references/src/typescript.file-references.ts', 'utf8')
+          const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext }
+          fs.writeFileSync(process.argv[2], ts.transpileModule(source, { compilerOptions }).outputText)
+          JS
+          trap 'node -e "require(\"node:fs\").unlinkSync(process.argv[1])" "$scenario"' EXIT
+          npm run e2e:headless -w packages/extension-host-worker-tests -- --test-name-prefix=typescript.file-references
       - name: Checkout owned Electron tab move regressions
         uses: actions/checkout@v7
         with:

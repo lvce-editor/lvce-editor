@@ -180,6 +180,15 @@ test('loadContent opens explorer when restore is disabled', async () => {
   })
 })
 
+test('loadContent opens the requested file references from a hidden sidebar', async () => {
+  const state = ViewletSideBar.create(1, '', 0, 0, 300, 500)
+  const target = '/workspace/src/add.ts'
+
+  await ViewletSideBar.loadContent(state, { restore: false }, 'References', target)
+
+  expect(ViewletManager.load).toHaveBeenCalledWith(expect.objectContaining({ id: 'References', args: [target] }), false, false, { restore: false })
+})
+
 test('handleSideBarViewletChange uses child title', async () => {
   const state = ViewletSideBar.create(1, '', 0, 0, 300, 500)
   ViewletManager.load.mockResolvedValue([

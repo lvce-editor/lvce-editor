@@ -66,7 +66,10 @@ export const setComponentState = (currentState, componentState) => {
 //   return ViewletModuleId.Explorer
 // }
 
-export const loadContent = async (state, savedState, targetViewletId) => {
+export const loadContent = async (state, savedState, targetViewletId, fileReferenceUri) => {
+  if (fileReferenceUri !== undefined) {
+    return handleSideBarViewletChange(state, ViewletModuleId.References, false, fileReferenceUri)
+  }
   // TODO get it from layout state
   const restore = savedState?.restore !== false
   let savedViewletId = restore ? targetViewletId || (await Command.execute('Layout.getActiveSideBarView')) : ViewletModuleId.Explorer
@@ -132,7 +135,7 @@ const getExtensionViewMetadata = async (moduleId, applicationId) => {
 //   ]
 // }
 
-export const handleSideBarViewletChange = async (state, moduleId, restore = true) => {
+export const handleSideBarViewletChange = async (state, moduleId, restore = true, fileReferenceUri) => {
   if (typeof moduleId !== 'string') {
     moduleId = ViewletModuleId.Explorer
   }
@@ -187,7 +190,7 @@ export const handleSideBarViewletChange = async (state, moduleId, restore = true
       height: childDimensions.height,
       parentUid: uid,
       append: false,
-      args: [],
+      args: fileReferenceUri === undefined ? [] : [fileReferenceUri],
       uid: childUid,
       shouldRenderEvents: false,
     },
