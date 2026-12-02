@@ -99,6 +99,10 @@ export const enable = async (id) => {
   }
 }
 
+export const enableExtension = (id) => {
+  return ExtensionManagementWorker.invoke('Extensions.enable2', id, Platform.getPlatform())
+}
+
 export const getAllExtensions = async () => {
   if (Platform.getPlatform() === PlatformType.Web) {
     return []

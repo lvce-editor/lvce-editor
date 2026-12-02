@@ -8,6 +8,7 @@ export interface ViewletExtensionViewState {
   readonly credentialless: boolean
   readonly disabled?: boolean
   readonly dom: readonly unknown[]
+  readonly editorStorageKey?: string
   readonly eventListeners: readonly unknown[]
   readonly extensionId?: string
   readonly focusSelector: string

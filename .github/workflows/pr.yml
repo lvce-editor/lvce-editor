@@ -118,6 +118,14 @@ jobs:
         run: node --test scripts/test/quickpick-row-layout.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test extension settings scrollbar clearance
+        run: node --test scripts/test/extensions-cog-layout.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test terminal scrollbar clearance and dragging
+        run: node --test scripts/test/terminal-scrollbar.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test notification theme layout changes
         run: node --test scripts/test/notification-theme.test.mjs
         env:
@@ -152,6 +160,27 @@ jobs:
       - name: Remove staged HTML filesystem regression
         if: always()
         run: node .tmp/html-filesystem-tests/packages/e2e-integration/stage-html-tests.mjs . --clean
+      - name: Checkout owned TypeScript file references regression
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/language-features-typescript
+          ref: 54c5ba0fd67b0fbb5d74b0fb286c22a192d7c995
+          path: .tmp/typescript-file-references-tests
+      - name: Test File References through the published TypeScript extension
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: |
+          scenario=packages/extension-host-worker-tests/src/typescript.file-references.js
+          node --input-type=module - "$scenario" <<'JS'
+          import fs from 'node:fs'
+          import ts from 'typescript'
+          const source = fs.readFileSync('.tmp/typescript-file-references-tests/packages/e2e-integration/file-references/src/typescript.file-references.ts', 'utf8')
+          const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext }
+          fs.writeFileSync(process.argv[2], ts.transpileModule(source, { compilerOptions }).outputText)
+          JS
+          trap 'node -e "require(\"node:fs\").unlinkSync(process.argv[1])" "$scenario"' EXIT
+          npm run e2e:headless -w packages/extension-host-worker-tests -- --test-name-prefix=typescript.file-references
       - name: Checkout owned Electron tab move regressions
         uses: actions/checkout@v7
         with:
@@ -160,6 +189,9 @@ jobs:
           path: .tmp/electron-tab-move-tests
       - name: Install Electron for tab move regressions
         run: node node_modules/electron/install.js
+      - name: Test command-line layout selection in Electron
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node --test scripts/test/electron-startup-layout.test.mjs
       - name: Test Board window colors in Electron (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 5
@@ -458,6 +490,20 @@ jobs:
           app_path=$(find "$PWD/packages/build/.tmp/cpu-profile-deb" -type f -name lvce-oss -executable ! -path '*/resources/*' -print -quit)
           test -n "$app_path"
           LVCE_ELECTRON_PATH="$app_path" LVCE_CPU_PROFILE_PACKAGED=1 xvfb-run -a node scripts/test-startup-cpu-profile.mjs
+      - name: Checkout owned Simple Browser menu theme regression
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/simple-browser-view
+          ref: f3555b05fa35949e91307b55bad416126f5e690c
+          path: .tmp/simple-browser-menu-tests
+      - name: Test packaged Simple Browser menu theme
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          app_path=$(find "$PWD/packages/build/.tmp/cpu-profile-deb" -type f -name lvce-oss -executable ! -path '*/resources/*' -print -quit)
+          test -n "$app_path"
+          LVCE_ELECTRON_PATH="$app_path" xvfb-run -a node --test .tmp/simple-browser-menu-tests/packages/e2e/integration/test-simple-browser-menu-theme.mjs
       - name: Test packaged native font loading
         if: matrix.os == 'ubuntu-24.04'
         shell: bash

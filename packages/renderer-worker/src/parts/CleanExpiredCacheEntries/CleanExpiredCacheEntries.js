@@ -14,7 +14,8 @@ export const shouldClean = (lastCleanup, now) => {
   if (!lastCleanup) {
     return true
   }
-  const parsedLastCleanup = Number(lastCleanup)
+  const legacyTimestamp = Number(lastCleanup)
+  const parsedLastCleanup = Number.isNaN(legacyTimestamp) ? Date.parse(lastCleanup) : legacyTimestamp
   return !Number.isFinite(parsedLastCleanup) || parsedLastCleanup > now || now - parsedLastCleanup >= cleanupInterval
 }
 
@@ -25,7 +26,7 @@ export const cleanExpiredCacheEntries = async (now = Date.now()) => {
       return
     }
     await CacheStorage.deleteExpiredEntries(now)
-    await WebStorage.setText(WebStorageType.LocalStorage, lastCleanupKey, `${now}`)
+    await WebStorage.setText(WebStorageType.LocalStorage, lastCleanupKey, new Date(now).toISOString())
   } catch (error) {
     Logger.warn(`Failed to clean expired cache entries: ${error}`)
   }

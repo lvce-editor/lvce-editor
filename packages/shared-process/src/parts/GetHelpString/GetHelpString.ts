@@ -5,10 +5,19 @@ export const getHelpString = (): any => {
 
 Usage:
   ${Platform.applicationName} [path]
+  ${Platform.applicationName} --prompt <text> [--model <id>]
 
 General options:
+  --layout <ide|chat>     Choose the initial layout of a new window.
   --asar                  Run the application from a cached ASAR archive.
   --transient             Run with temporary data and extension directories.
+
+Prompt mode:
+  --prompt <text>         Run a chat task and print the final answer to stdout.
+  --model <id>            Select a chat model for the task.
+                         Use claude-opus-5-5-your-key for connected Claude Opus 5.5.
+  --session-log <path>    Write live chat messages and tool activity to a new JSONL file.
+  --subagents <count>     Set the delegation limit for read-only tasks (1 to 8).
 
 Extension development:
   --link <path|file-uri>    Link an extension for this run. May be repeated.

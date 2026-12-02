@@ -4,12 +4,8 @@ import * as PlatformType from '../PlatformType/PlatformType.js'
 import * as Preferences from '../Preferences/Preferences.js'
 import * as MenuEntryId from '../MenuEntryId/MenuEntryId.js'
 
-const isSimpleBrowserMenu = (menuId) => {
-  return menuId === MenuEntryId.SimpleBrowserTab || menuId === MenuEntryId.SimpleBrowserToolbar || menuId === MenuEntryId.SimpleBrowserDownloads
-}
-
 const hasContextMenuNativePreference = (menuId) => {
-  if (isSimpleBrowserMenu(menuId)) {
+  if (MenuEntryId.isSimpleBrowserChromeMenu(menuId)) {
     return Preferences.get('simpleBrowser.nativeContextMenu') === true
   }
   const value = Preferences.get('window.titleBarStyle')

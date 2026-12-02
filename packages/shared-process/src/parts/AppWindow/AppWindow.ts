@@ -40,6 +40,11 @@ const getAbsolutePath = (parsedArgs: any, workingDirectory: any): string => {
 const getAppWindowUrl = async (url: unknown, parsedArgs: any, workingDirectory: any): Promise<string> => {
   const parsedUrl = new URL(getValidatedAppUrl(url))
   const absolutePath = getAbsolutePath(parsedArgs, workingDirectory)
+  const layoutArg = parsedArgs?.layout
+  const layout = Array.isArray(layoutArg) ? layoutArg.at(-1) : layoutArg
+  if (layout === 'ide' || layout === 'chat') {
+    parsedUrl.searchParams.set('layout', layout)
+  }
   if (parsedArgs?.['no-cache-cleanup']) {
     parsedUrl.searchParams.set('noCacheCleanup', '1')
   }

@@ -36,7 +36,7 @@ const saveViewletStateAs = async (instanceId, storageId) => {
 
 export const saveViewletState = async (id) => {
   const instance = ViewletStates.getInstance(id)
-  const storageId = instance?.factory.getStorageKey ? instance.factory.getStorageKey(instance.state) : id
+  const storageId = instance?.factory.getStorageKey?.(instance.state) ?? id
   return saveViewletStateAs(id, storageId)
 }
 

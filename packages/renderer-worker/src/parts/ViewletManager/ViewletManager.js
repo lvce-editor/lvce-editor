@@ -808,11 +808,14 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
     const oldVersion = viewletState.version === undefined ? undefined : ++viewletState.version
     let instanceSavedState
     if (restore) {
-      const storageKey = module.getStorageKey ? module.getStorageKey(viewletState) : viewlet.id
-      instanceSavedState =
-        applicationId === undefined
-          ? await SaveState.getSavedViewletState(storageKey)
-          : await SaveState.getSavedViewletState(storageKey, applicationId)
+      const storageKey = module.getStorageKey?.(viewletState) ?? viewlet.id
+      instanceSavedState = await SaveState.getSavedViewletState(storageKey, applicationId)
+      if (instanceSavedState === undefined) {
+        const legacyStorageKey = module.getLegacyStorageKey?.(viewletState)
+        if (legacyStorageKey !== undefined) {
+          instanceSavedState = await SaveState.getSavedViewletState(legacyStorageKey, applicationId)
+        }
+      }
     } else if (restoreState) {
       instanceSavedState = restoreState
     }

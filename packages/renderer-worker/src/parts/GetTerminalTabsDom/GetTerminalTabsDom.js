@@ -116,19 +116,14 @@ export const hasVisibleTabs = (tabs) => {
   return tabs.reduce((count, tab) => count + getTerminalUids(tab).length, 0) > 1
 }
 
-export const getTerminalTabsDom = (tabs, x, y, width, height, selectedIndex, activeTerminalUids = [], renamingTabUid = -1) => {
-  Assert.number(x)
-  Assert.number(y)
+export const getTerminalTabsDom = (tabs, width, selectedIndex, activeTerminalUids = [], renamingTabUid = -1) => {
   Assert.number(width)
-  Assert.number(height)
   Assert.number(selectedIndex)
   const dom = [
     div(
       {
         className: ClassNames.TerminalTabs,
-        left: x,
         width,
-        height,
         role: AriaRoles.List,
         ariaLabel: 'Terminal tabs',
       },

@@ -57,8 +57,8 @@
   {
     "name": "builtin.chat-view-2",
     "repository": "github.com/lvce-editor/chat-view-2",
-    "version": "1.43.1",
-    "sha256": "185058ee351983f9033cc5046f77d6d915f2a7eb91a27ab0a9c23676c942cc03",
+    "version": "1.46.1",
+    "sha256": "3201646418dac53b34b382266f3422d6f1115772e90ba2333a31dc5a16ac1cd2",
     "created": "2026-11-14"
   },
   {
@@ -130,8 +130,8 @@
   {
     "name": "builtin.remote-ssh",
     "repository": "github.com/lvce-editor/remote-ssh",
-    "version": "0.28.2",
-    "sha256": "a5ba29c162bed7d37d1e8cd2d613f1bbc011a3e2fad2b37ba6d963419368c0bc",
+    "version": "0.28.3",
+    "sha256": "8cd7f5711d307a85944c448308c0632d446f4e93895060936686241e84b581a3",
     "created": "2026-10-29"
   },
   {
@@ -278,8 +278,8 @@
   {
     "name": "builtin.video-preview",
     "repository": "github.com/lvce-editor/video-preview",
-    "version": "1.24.1",
-    "sha256": "939b75aae8af519c5ece3cd9a3a5e9a00787f8351f470c213301e9e32cb3d172",
+    "version": "1.33.1",
+    "sha256": "6a3edfc7b04c926c9869023ccb881bd0218c0b30535fbe654292b31b869295be",
     "created": "2024-09-26"
   },
   {
@@ -467,8 +467,8 @@
   {
     "name": "builtin.language-basics-typescript",
     "repository": "github.com/lvce-editor/language-basics-typescript",
-    "version": "3.26.1",
-    "sha256": "74ab6e5a74c3323c20a4566759dd36fd15b49a2b0754e6921d049bed2e03d479",
+    "version": "3.26.4",
+    "sha256": "527a88439e65ec5c9a0f083845b0f9a0e87ef6995e7a7b6bad67c6649466ab9c",
     "created": "2022-06-26"
   },
   {
@@ -530,15 +530,15 @@
   {
     "name": "builtin.language-features-typescript",
     "repository": "github.com/lvce-editor/language-features-typescript",
-    "version": "5.38.2",
-    "sha256": "923b6a06707df782117ea2126ecb38e86f1446caa4b37bf604f187c49ad76db6",
+    "version": "5.38.5",
+    "sha256": "c700a7a80c259367772d9070ef63ceb2f22c0d05acc5e77e659aedcdcca2e4fb",
     "created": "2022-06-16"
   },
   {
     "name": "builtin.prettier",
     "repository": "github.com/lvce-editor/prettier",
-    "version": "2.29.1",
-    "sha256": "05addedbc8eb4e674d190316efce22e59d1d397b0dc8033e50ca504c1e0d760b",
+    "version": "2.29.3",
+    "sha256": "144c5d318a483e1acebd74c4906355fc8c3615b3fcbf861b5f59c98409c8856e",
     "created": "2022-06-16"
   },
   {
@@ -603,6 +603,13 @@
     "version": "0.12.0",
     "sha256": "61045dc36ef2bb8279d4f6c6530bde8d34818f050930bce751b23be7acc4a631",
     "created": "2022-06-16"
+  },
+  {
+    "name": "builtin.version-lens",
+    "repository": "github.com/lvce-editor/version-lens",
+    "version": "0.1.0",
+    "sha256": "6bd6d6e76697b523f74875a74648b1a898f856decc6ed5e8906cb1170f650354",
+    "created": "2026-12-02"
   },
   {
     "name": "builtin.vscode-icons",

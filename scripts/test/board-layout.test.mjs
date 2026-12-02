@@ -222,3 +222,57 @@ test('Boards waits for Chat only when switching to Chat layout', { timeout: 120_
     await testLayoutTransition(browser, `${url}/`)
   })
 })
+
+test('command palette follows the active IDE, Chat, and Board layouts', { timeout: 120_000 }, async () => {
+  await withWorkbench({ 'chat2.useMockBackend': true, 'chat2.experimentalFocusMode': true }, async (browser, url) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    await page.goto(url, { waitUntil: 'domcontentloaded' })
+    const explorerTab = page.locator('.ActivityBarLayout').getByRole('tab', { name: 'Explorer' })
+    const explorer = page.getByRole('tree', { name: 'Files Explorer' })
+    await expect(explorer).toBeVisible({ timeout: 15_000 })
+    await explorer.focus()
+    const search = page.locator('.QuickPick input')
+    const pick = (label) => page.locator('.QuickPick').getByText(label, { exact: true })
+    const expectCommand = async (label) => {
+      await search.fill(`>${label}`)
+      await expect(pick(label)).toBeVisible()
+    }
+    const expectHiddenCommand = async (label) => {
+      await search.fill(`>${label}`)
+      await expect(page.locator('.QuickPick').getByRole('listbox')).toHaveText('No Results')
+      await expect(pick(label)).toHaveCount(0)
+    }
+    const closeEditor = 'Main: Close Editor'
+    const changeLanguage = 'Change Language Mode'
+    const chatCommand = 'Chat 2: New Chat'
+    const globalCommand = 'Preferences: Color Theme'
+
+    await page.keyboard.press('F1')
+    await expectCommand(closeEditor)
+    await expectCommand(changeLanguage)
+    await expectCommand(globalCommand)
+    await expectCommand('View: Open Board Layout')
+    await pick('View: Open Board Layout').click()
+    await expect(page.locator('.Workbench.AiNativeLayout .BoardView')).toBeVisible()
+
+    await page.keyboard.press('F1')
+    await expectHiddenCommand(closeEditor)
+    await expectCommand(globalCommand)
+    await expectHiddenCommand('Main: Close all Editors')
+    await expectCommand(globalCommand)
+    await expectHiddenCommand(chatCommand)
+    await expectCommand('View: Open AI-Native Chat Layout')
+    await pick('View: Open AI-Native Chat Layout').click()
+    await expect(page.locator('.Workbench.AiNativeLayout .ChatAiNativeLayout')).toBeVisible()
+
+    await page.keyboard.press('F1')
+    await expectHiddenCommand(changeLanguage)
+    await expectCommand(chatCommand)
+    await expectCommand('View: Open IDE Layout')
+    await pick('View: Open IDE Layout').click()
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/')
+    await expect(explorerTab).toBeVisible()
+    await page.keyboard.press('F1')
+    await expectCommand(closeEditor)
+  })
+})

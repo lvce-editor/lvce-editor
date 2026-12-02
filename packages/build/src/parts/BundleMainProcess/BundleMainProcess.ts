@@ -5,6 +5,11 @@ import * as ReadFile from '../ReadFile/ReadFile.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as WriteFile from '../WriteFile/WriteFile.ts'
 
+const promptConsoleSetup = `if (process.argv.some((argument) => argument === '--prompt' || argument.startsWith('--prompt='))) {
+  console.info = () => {}
+}
+`
+
 export const bundleMainProcess = async ({
   cachePath,
   commitHash,
@@ -64,7 +69,7 @@ export const bundleMainProcess = async ({
   const mainProcessSource = await ReadFile.readFile(mainProcessPath)
   await WriteFile.writeFile({
     to: mainProcessPath,
-    content: PatchDefaultElectronCliArgs.patchDefaultElectronCliArgs(mainProcessSource),
+    content: promptConsoleSetup + PatchDefaultElectronCliArgs.patchDefaultElectronCliArgs(mainProcessSource),
   })
   await Replace.replace({
     path: `${cachePath}/dist/mainProcessMain.js`,

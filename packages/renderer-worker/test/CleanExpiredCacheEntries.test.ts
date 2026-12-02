@@ -30,12 +30,12 @@ test('shouldClean returns true when the cache has never been cleaned', () => {
   expect(CleanExpiredCacheEntries.shouldClean('', 100_000)).toBe(true)
 })
 
-test('shouldClean returns false when the cache was cleaned less than one week ago', () => {
-  expect(CleanExpiredCacheEntries.shouldClean('100000', 100_000 + 7 * 24 * 60 * 60 * 1000 - 1)).toBe(false)
+test.each(['100000', '1970-01-01T00:01:40.000Z'])('shouldClean returns false before the weekly interval for %s', (lastCleanup) => {
+  expect(CleanExpiredCacheEntries.shouldClean(lastCleanup, 100_000 + 7 * 24 * 60 * 60 * 1000 - 1)).toBe(false)
 })
 
-test('shouldClean returns true when the cache was cleaned one week ago', () => {
-  expect(CleanExpiredCacheEntries.shouldClean('100000', 100_000 + 7 * 24 * 60 * 60 * 1000)).toBe(true)
+test.each(['100000', '1970-01-01T00:01:40.000Z'])('shouldClean returns true at the weekly interval for %s', (lastCleanup) => {
+  expect(CleanExpiredCacheEntries.shouldClean(lastCleanup, 100_000 + 7 * 24 * 60 * 60 * 1000)).toBe(true)
 })
 
 test('shouldRunCleanup returns false for test runs', () => {
@@ -70,11 +70,11 @@ test('cleans expired entries and stores the successful cleanup time', async () =
   await CleanExpiredCacheEntries.cleanExpiredCacheEntries(100_000)
 
   expect(deleteExpiredEntries).toHaveBeenCalledWith(100_000)
-  expect(setText).toHaveBeenCalledWith(1, 'cacheStorage.lastCleanup', '100000')
+  expect(setText).toHaveBeenCalledWith(1, 'cacheStorage.lastCleanup', '1970-01-01T00:01:40.000Z')
 })
 
-test('skips cleanup when it ran less than one week ago', async () => {
-  getText.mockResolvedValue('90000')
+test.each(['90000', '1970-01-01T00:01:30.000Z'])('skips recent cleanup recorded as %s', async (lastCleanup) => {
+  getText.mockResolvedValue(lastCleanup)
 
   await CleanExpiredCacheEntries.cleanExpiredCacheEntries(100_000)
 

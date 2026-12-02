@@ -1,6 +1,7 @@
 import * as AssetDir from '../AssetDir/AssetDir.js'
 import * as Command from '../Command/Command.js'
 import * as ListIndex from '../ListIndex/ListIndex.js'
+import * as Logger from '../Logger/Logger.js'
 import * as LocationType from '../LocationType/LocationType.js'
 import * as Platform from '../Platform/Platform.js'
 import * as ReferencesWorker from '../ReferencesWorker/ReferencesWorker.js'
@@ -46,6 +47,7 @@ export const loadContent = async (state, savedState, locationType = 'references'
 }
 
 export const dispose = (state) => {
+  void ReferencesWorker.invoke('References.dispose', state.id).catch(Logger.error)
   return {
     ...state,
     disposed: true,
