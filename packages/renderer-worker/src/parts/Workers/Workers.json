@@ -879,7 +879,7 @@
       },
       "extraCommands": [{ "name": "handleExtensionsChanged", "method": "handleExtensionsChanged" }],
       "title": "Extensions: Installed",
-      "capabilities": { "directRender": true, "events": true, "render": true, "resize": true, "rootRender": true }
+      "capabilities": { "events": true, "render": true, "resize": true, "rootRender": true }
     }
   },
   {

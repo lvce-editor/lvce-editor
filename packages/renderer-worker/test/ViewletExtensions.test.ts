@@ -97,3 +97,7 @@ test('getCommands includes the extension change handler', async () => {
 
   expect(typeof ViewletExtensions.Commands['handleExtensionsChanged']).toBe('function')
 })
+
+test('routes extension search events through the renderer worker that owns sidebar titles', () => {
+  expect(ViewletExtensions.hasDirectRender).toBe(false)
+})
