@@ -64,6 +64,16 @@ export const createWebViewWorkerRpc2 = (rpcInfo: any, port: MessagePort): Promis
   return ExtensionManagementWorker.invokeAndTransfer('Extensions.createWebViewWorkerRpc2', rpcInfo, port)
 }
 
+const showMenu = (x, y, width, height, items, level, parentIndex, dom, ...options) => {
+  // The renderer owns the overlay element. Mark its first item so CSS can apply
+  // the browser palette to the whole menu through :has().
+  if (items[0]?.useLightBrowserTheme && dom?.[0]) {
+    const [first, ...rest] = dom
+    dom = [{ ...first, className: `${first.className} SimpleBrowserMenuLight` }, ...rest]
+  }
+  return RendererProcess.invoke('Menu.showMenu', x, y, width, height, items, level, parentIndex, dom, ...options)
+}
+
 export const compat = {
   sharedProcessInvoke(...args) {
     if (Platform.getPlatform() === PlatformType.Web) {
@@ -71,10 +81,13 @@ export const compat = {
     }
     return SharedProcess.invoke(...args)
   },
-  async rendererProcessInvoke(...args) {
-    const result = await RendererProcess.invoke(...args)
+  async rendererProcessInvoke(method, ...args) {
+    if (method === 'Menu.showMenu') {
+      return showMenu(...(args as Parameters<typeof showMenu>))
+    }
+    const result = await RendererProcess.invoke(method, ...args)
     // Menu actions close the menu through this bridge instead of Menu.hide in the renderer worker.
-    if (args[0] === 'Menu.hide') {
+    if (method === 'Menu.hide') {
       await SimpleBrowserOverlay.hide('menu')
     }
     return result

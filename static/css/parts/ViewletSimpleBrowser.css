@@ -517,6 +517,16 @@
   --FocusBorder: #1769ba;
 }
 
+.Menu:has(> .SimpleBrowserMenuLight) {
+  --MenuBackground: #ffffff;
+  --MenuForeground: #24292f;
+  --MenuBoxShadow: 0 2px 8px rgb(36 41 47 / 30%);
+  --MenuItemHoverBackground: #e8edf2;
+  --MenuItemHoverForeground: #24292f;
+  --MenuItemDisabledForeground: #68717d;
+  --MenuItemSeparatorBackground: #d7dce1;
+}
+
 .SimpleBrowserLight .SimpleBrowserHeader,
 .SimpleBrowserLight .SimpleBrowserTabSelected {
   background: #ffffff;
