@@ -8,6 +8,11 @@ jest.unstable_mockModule('../src/parts/GetExtensionViews/GetExtensionViews.ts', 
 const ViewletMap = await import('../src/parts/ViewletMap/ViewletMap.js')
 const ViewletModuleId = await import('../src/parts/ViewletModuleId/ViewletModuleId.js')
 
+test('audio - oga', async () => {
+  expect(await ViewletMap.getModuleId('/test/bell.oga')).toBe(ViewletModuleId.Audio)
+  expect(await ViewletMap.getModuleId('remote-ssh://example.com/test/bell.oga')).toBe(ViewletModuleId.Audio)
+})
+
 test('audio - ogg', async () => {
   expect(await ViewletMap.getModuleId('/test/file.ogg')).toBe(ViewletModuleId.Audio)
 })
