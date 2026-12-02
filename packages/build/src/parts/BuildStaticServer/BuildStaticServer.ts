@@ -493,6 +493,7 @@ export const shouldBeCopied = (extensionName) => {
     extensionName === 'builtin.video-preview' ||
     extensionName === 'builtin.vscode-icons' ||
     extensionName === 'builtin.language-features-json' ||
+    extensionName === 'builtin.version-lens' ||
     extensionName.startsWith('builtin.theme-') ||
     extensionName.startsWith('builtin.language-basics-')
   )

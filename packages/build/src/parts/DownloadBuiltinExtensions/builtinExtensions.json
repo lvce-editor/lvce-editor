@@ -605,6 +605,13 @@
     "created": "2022-06-16"
   },
   {
+    "name": "builtin.version-lens",
+    "repository": "github.com/lvce-editor/version-lens",
+    "version": "0.1.0",
+    "sha256": "6bd6d6e76697b523f74875a74648b1a898f856decc6ed5e8906cb1170f650354",
+    "created": "2026-12-02"
+  },
+  {
     "name": "builtin.vscode-icons",
     "repository": "github.com/lvce-editor/vscode-icons",
     "version": "2.9.1",
