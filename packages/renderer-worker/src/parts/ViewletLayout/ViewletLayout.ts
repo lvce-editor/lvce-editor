@@ -5,7 +5,7 @@ import * as BrowserFullWidth from '../BrowserFullWidth/BrowserFullWidth.js'
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
-import { boardViewId, isChatPath } from '../BoardLayout/BoardLayout.js'
+import { boardViewId, getIdePath, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
@@ -1065,6 +1065,22 @@ export const showSideBar = async (
     },
     commands: [...commands, ...activityBarCommands],
   }
+}
+
+export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
+  if (!state.aiNativeLayout || state.sideBarView !== boardViewId) {
+    return { newState: state, commands: [] }
+  }
+  const explorer = await showSideBar(state, ViewletModuleId.Explorer, true)
+  const ide = await leaveSideBarFocusMode(explorer.newState)
+  const url = new URL(await Location.getHref())
+  if (isBoardPath(url.pathname)) {
+    if (url.searchParams.get('layout') === 'board') {
+      url.searchParams.delete('layout')
+    }
+    await Location.setPathName(getIdePath(url.pathname) + url.search)
+  }
+  return { newState: ide.newState, commands: [...explorer.commands, ...ide.commands] }
 }
 
 const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState; commands: any }> => {

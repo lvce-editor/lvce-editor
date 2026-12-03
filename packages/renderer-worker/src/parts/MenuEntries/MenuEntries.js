@@ -1,4 +1,5 @@
 import * as AssetDir from '../AssetDir/AssetDir.js'
+import { boardViewId } from '../BoardLayout/BoardLayout.js'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagement from '../ExtensionManagement/ExtensionManagement.js'
 import * as I18NString from '../I18NString/I18NString.js'
@@ -55,9 +56,18 @@ export const getMenuEntries2 = async (uid, menuId, ...args) => {
     }
     const commands = await ExtensionHostCommands.getCommands(AssetDir.assetDir, Platform.getPlatform())
     const commandIds = new Set(commands.map(({ id }) => id))
-    const availableEntries = entries.map((entry) =>
-      entry.command === 'ExtensionHost.executeCommand' && !commandIds.has(entry.args?.[0]) ? { ...entry, flags: MenuItemFlags.Disabled } : entry,
-    )
+    const layout = ViewletStates.getInstance(ViewletModuleId.Layout, instance.state.applicationId)?.state
+    const inBoardLayout = layout?.aiNativeLayout && layout.sideBarView === boardViewId
+    const availableEntries = entries.map((entry) => {
+      if (entry.command !== 'ExtensionHost.executeCommand') {
+        return entry
+      }
+      const command = entry.args?.[0]
+      if (inBoardLayout && command === 'chat2.showIdeLayout') {
+        return { ...entry, args: [], command: 'Layout.leaveBoardLayout' }
+      }
+      return commandIds.has(command) ? entry : { ...entry, flags: MenuItemFlags.Disabled }
+    })
     if (availableEntries.some((entry) => entry.args?.[0] === chatLayoutCommand && entry.flags === MenuItemFlags.Disabled)) {
       const extension = await ExtensionManagement.getExtension2(chatExtensionId)
       if (extension?.disabled) {

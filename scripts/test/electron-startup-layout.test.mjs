@@ -81,7 +81,9 @@ test('Electron starts in the layout selected on the command line', { timeout: 18
           },
           { command, args },
         )
-      await execute('ExtensionHost.executeCommand', 'chat2.showIdeLayout')
+      await execute('Layout.leaveBoardLayout')
+      assert.equal(new URL(page.url()).pathname, '/')
+      assert.equal(new URL(page.url()).searchParams.get('layout'), null)
       const explorer = page.getByRole('tree', { name: 'Files Explorer' })
       await expect(explorer).toBeVisible()
       await execute('Main.openUri', pathToFileURL(join(workspace, 'example.js')).href)

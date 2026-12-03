@@ -97,6 +97,7 @@ export const CommandsWithSideEffects = {
   loadSecondarySideBarIfVisible: ViewletLayout.loadSecondarySideBarIfVisible,
   loadStatusBarIfVisible: ViewletLayout.loadStatusBarIfVisible,
   loadTitleBarIfVisible: ViewletLayout.loadTitleBarIfVisible,
+  leaveBoardLayout: ViewletLayout.leaveBoardLayout,
   leaveSideBarFocusMode: ViewletLayout.leaveSideBarFocusMode,
   moveSideBarLeft: ViewletLayout.moveSideBarLeft,
   moveSideBarRight: ViewletLayout.moveSideBarRight,
