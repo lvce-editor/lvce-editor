@@ -65,9 +65,18 @@ test('terminal tabs leave the scrollback thumb visible and draggable', { timeout
     await expect(terminal.locator('.xterm')).toBeVisible()
     await expect(tabs).toHaveCount(0)
 
-    // Give the scrollback a known beginning on every platform, regardless of the default shell's startup output.
+    // Start the fixture after resizing and clear startup output before writing scrollback.
     const script = join(profile, 'scrollback.cjs')
-    await writeFile(script, "for (let i = 0; i < 200; i++) console.log('terminal-line-' + i)\nprocess.stdin.resume()\n")
+    await writeFile(
+      script,
+      `process.stdout.write('terminal-ready')
+process.stdin.once('data', () => {
+  process.stdout.write('\\x1b[2J\\x1b[3J\\x1b[H')
+  for (let i = 0; i < 200; i++) console.log('terminal-line-' + i)
+})
+process.stdin.resume()
+`,
+    )
     await page.evaluate(
       async ({ command, script, cwd }) => {
         const entry = [...document.querySelectorAll('script[type="module"]')].find((node) => node.src.includes('rendererProcessMain'))
@@ -91,6 +100,9 @@ test('terminal tabs leave the scrollback thumb visible and draggable', { timeout
 
     const screen = terminal.locator('.xterm-screen')
     const rows = terminal.locator('.xterm-rows')
+    await expect(rows).toContainText('terminal-ready')
+    await screen.click()
+    await page.keyboard.press('Enter')
     await expect(rows).toContainText('terminal-line-199', { timeout: 15_000 })
     await screen.hover()
     const scrollbar = terminal.locator('.xterm .scrollbar.vertical')
@@ -108,7 +120,19 @@ test('terminal tabs leave the scrollback thumb visible and draggable', { timeout
     await page.mouse.down()
     await page.mouse.move(x, tabsBox.y + 2, { steps: 8 })
     await page.mouse.up()
-    await expect(rows).toContainText('terminal-line-0')
+    try {
+      await expect(rows).toContainText('terminal-line-0')
+    } catch (error) {
+      const geometry = await terminal.evaluate((element) =>
+        [...element.querySelectorAll('.xterm-scrollable-element, .scrollbar.vertical, .scrollbar.vertical .slider')].map((node) => ({
+          className: node.className,
+          style: node.getAttribute('style'),
+          scrollTop: node.scrollTop,
+          scrollHeight: node.scrollHeight,
+        })),
+      )
+      throw new Error(`Unexpected scrollback after dragging the thumb: ${JSON.stringify(geometry)}`, { cause: error })
+    }
   } finally {
     await browser?.close()
     if (server?.pid && server.exitCode === null && server.signalCode === null) {
