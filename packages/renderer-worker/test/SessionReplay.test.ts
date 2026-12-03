@@ -42,3 +42,16 @@ test('file replay opens a separate replay layout', async () => {
   await SessionReplay.openSession()
   expect(execute).toHaveBeenCalledWith('Open.openUrl', 'https://lvce-editor.dev/?sessionReplay=true')
 })
+
+test('replay current session flushes buffered events before opening the replay', async () => {
+  const GetSessionId = await import('../src/parts/GetSessionId/GetSessionId.js')
+  GetSessionId.state.sessionId = 'current-id'
+  get.mockImplementation((key) => key === 'sessionReplay.enabled')
+  invoke.mockReset()
+  execute.mockReset()
+  invoke.mockRejectedValue(new Error('upload failed'))
+  await SessionReplay.replayCurrentSession()
+  expect(invoke).toHaveBeenCalledWith('SessionReplay.flush')
+  expect(execute).toHaveBeenCalledWith('Open.openUrl', 'https://lvce-editor.dev/?replayId=current-id')
+  expect(invoke.mock.invocationCallOrder[0]).toBeLessThan(execute.mock.invocationCallOrder[0])
+})
