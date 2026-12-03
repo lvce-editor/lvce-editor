@@ -897,6 +897,44 @@ test('extension view render creates preview actions and adds them to the layout'
   expect(ViewletStates.getState(2).previewActionsUid).toBe(1)
 })
 
+test('repeated extension view action renders register preview action listeners only once', () => {
+  const eventListeners = [{ name: 'handleClick', params: ['handleClick', 'event.target.name'] }]
+  const parentState = {
+    ...ViewletLayout.create(2),
+    previewActionsEventListeners: eventListeners,
+    previewId: 7,
+    previewViewletId: 'ExtensionView',
+    previewVisible: true,
+  }
+  ViewletStates.set(2, {
+    factory: ViewletLayout,
+    renderedState: parentState,
+    state: parentState,
+  })
+
+  const commands = Array.from({ length: 20 }, (_, index) => {
+    const oldState = {
+      actionsDom: index === 0 ? [] : [`actions-${index - 1}`],
+      commands: [],
+      dom: [],
+      kind: 'virtualDom',
+      parentUid: 2,
+      patches: [],
+      title: 'Testing',
+    }
+    const newState = {
+      ...oldState,
+      actionsDom: [`actions-${index}`],
+    }
+    return ViewletManager.render(ViewletExtensionViewRender, oldState, newState, 7, 2)
+  }).flat()
+
+  const registerCommands = commands.filter((command) => command[0] === 'Viewlet.registerEventListeners')
+  expect(registerCommands).toEqual([['Viewlet.registerEventListeners', ViewletStates.getState(2).previewActionsUid, eventListeners]])
+  const actionsUid = ViewletStates.getState(2).previewActionsUid
+  expect(commands.filter((command) => command[0] === 'Viewlet.setDom2' && command[1] === actionsUid)).toHaveLength(20)
+})
+
 test('extension view render keeps the parent title state in sync', () => {
   const parentRenderedState = {
     childUid: 1,

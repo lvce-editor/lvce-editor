@@ -349,10 +349,59 @@ test('setActionsDom updates an existing actions root', () => {
     commands: [['Viewlet.setDom2', 3, ['updated-actions']]],
     handled: true,
     renderParent: false,
-    statePatch: {
-      actionsEventListeners: [],
-    },
+    statePatch: {},
   })
+})
+
+test('setActionsDom does not re-register unchanged listeners on an existing actions root', () => {
+  const eventListeners = [{ name: 'handleClick', params: ['handleClick', 'event.target.name'] }]
+  const state = {
+    ...ViewletSideBar.create(1, '', 0, 0, 300, 500),
+    actionsEventListeners: eventListeners,
+    actionsUid: 3,
+    childUid: 2,
+  }
+
+  const sameReference = ViewletSideBar.setActionsDom(state, ['updated-actions'], 2)
+  const structurallyEqual = ViewletSideBar.setActionsDom(state, ['updated-actions-2'], 2, [
+    { name: 'handleClick', params: ['handleClick', 'event.target.name'] },
+  ])
+
+  expect(sameReference).toEqual({
+    commands: [['Viewlet.setDom2', 3, ['updated-actions']]],
+    handled: true,
+    renderParent: false,
+    statePatch: {},
+  })
+  expect(structurallyEqual).toEqual({
+    commands: [['Viewlet.setDom2', 3, ['updated-actions-2']]],
+    handled: true,
+    renderParent: false,
+    statePatch: {},
+  })
+})
+
+test('setActionsDom registers listeners again for a recreated actions root', () => {
+  const eventListeners = [{ name: 'handleClick', params: ['handleClick'] }]
+  const state = {
+    ...ViewletSideBar.create(1, '', 0, 0, 300, 500),
+    actionsEventListeners: eventListeners,
+    actionsUid: 3,
+    childUid: 2,
+    currentViewletId: 'sample.views.main',
+  }
+  const first = ViewletSideBar.setActionsDom(state, ['a'], 2)
+  expect(first.commands).toEqual([['Viewlet.setDom2', 3, ['a']]])
+
+  // root got disposed and is recreated
+  const resetState = { ...state, actionsUid: -1 }
+  const second = ViewletSideBar.setActionsDom(resetState, ['b'], 2)
+  expect(second.commands).toEqual([
+    ['Viewlet.createFunctionalRoot', 'sample.views.main', second.statePatch.actionsUid, true],
+    ['Viewlet.registerEventListeners', second.statePatch.actionsUid, eventListeners],
+    ['Viewlet.setDom2', second.statePatch.actionsUid, ['b']],
+    ['Viewlet.setUid', second.statePatch.actionsUid, 2],
+  ])
 })
 
 test('setActionsDom creates an actions root when actions become available', () => {

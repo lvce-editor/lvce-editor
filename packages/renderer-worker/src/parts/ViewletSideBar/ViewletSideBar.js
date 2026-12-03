@@ -1,3 +1,4 @@
+import * as AreEventListenersEqual from '../AreEventListenersEqual/AreEventListenersEqual.ts'
 import * as Character from '../Character/Character.js'
 import * as Command from '../Command/Command.js'
 import * as GetExtensionViews from '../GetExtensionViews/GetExtensionViews.ts'
@@ -277,8 +278,11 @@ export const setActionsDom = (state, actionsDom, childUid, eventListeners = stat
     }
   }
   if (state.actionsUid !== -1) {
+    // The listeners stored in state were registered when this actions root was created
+    // (every root gets a fresh uid), so only re-register when they actually changed.
+    const listenersChanged = !AreEventListenersEqual.areEventListenersEqual(state.actionsEventListeners, eventListeners)
     const commands = []
-    if (eventListeners.length > 0) {
+    if (listenersChanged) {
       commands.push(['Viewlet.registerEventListeners', state.actionsUid, eventListeners])
     }
     commands.push(['Viewlet.setDom2', state.actionsUid, actionsDom])
@@ -286,9 +290,11 @@ export const setActionsDom = (state, actionsDom, childUid, eventListeners = stat
       commands,
       handled: true,
       renderParent: false,
-      statePatch: {
-        actionsEventListeners: eventListeners,
-      },
+      statePatch: listenersChanged
+        ? {
+            actionsEventListeners: eventListeners,
+          }
+        : {},
     }
   }
   if (actionsDom.length === 0) {
