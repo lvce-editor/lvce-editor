@@ -3,6 +3,7 @@ import * as Command from '../Command/Command.js'
 import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
 import * as Focus from '../Focus/Focus.js'
 import * as WhenExpression from '../WhenExpression/WhenExpression.js'
+import * as GetFontUrl from '../GetFontUrl/GetFontUrl.js'
 import * as GetTokenizePath from '../GetTokenizePath/GetTokenizePath.js'
 import * as Languages from '../Languages/Languages.js'
 import * as LanguagesState from '../LanguagesState/LanguagesState.js'
@@ -126,6 +127,10 @@ const handleUriChange = async (editor, editorUidOrNewUri, maybeNewUri) => {
   }
 }
 
+const updateEditorSettings = WrapEditorCommands.wrapEditorCommand('Editor.handleSettingsChanged', { preserveFocus: true })
+
+const handleSettingsChanged = (editor) => updateEditorSettings(editor, GetFontUrl.getFiraCodeFontUrl())
+
 const loadContentLater = async (editor) => {
   if (editor.applicationId !== undefined) {
     await Command.execute('Viewlet.executeViewletCommand', editor.uid, 'handleSettingsChanged')
@@ -203,7 +208,7 @@ export const getCommands = async () => {
     __renderPending: renderPending,
     handleFocus,
     handleMouseDown,
-    handleSettingsChanged: WrapEditorCommands.wrapEditorCommand('Editor.handleSettingsChanged', { preserveFocus: true }),
+    handleSettingsChanged,
     handleUriChange,
     handleWorkspaceRefresh,
     loadContent,

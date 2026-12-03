@@ -354,7 +354,7 @@ test('handleSettingsChanged updates and rerenders the editor worker', async () =
 
   const newState = await ViewletEditorText.handleSettingsChanged(state)
 
-  expect(editorWorkerInvoke).toHaveBeenNthCalledWith(1, 'Editor.handleSettingsChanged', 1)
+  expect(editorWorkerInvoke).toHaveBeenNthCalledWith(1, 'Editor.handleSettingsChanged', 1, "url('/fonts/files/fira-code-latin-wght-normal.woff2')")
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(2, 'Editor.diff2', 1)
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(3, 'Editor.render2', 1, [1])
   expect(newState.commands).toEqual(commands)
