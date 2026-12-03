@@ -166,6 +166,50 @@ test('setActionsDom updates existing preview actions and event listeners', () =>
   })
 })
 
+test('setActionsDom does not re-register unchanged preview action listeners', () => {
+  const eventListeners = [{ name: 'handleClick', params: ['handleClick', 'event.target.name'] }]
+  const state = {
+    ...ViewletLayout.create(12),
+    previewActionsEventListeners: eventListeners,
+    previewActionsUid: 8,
+    previewId: 7,
+  }
+
+  const sameReference = ViewletLayout.setActionsDom(state, ['updated-actions'], 7)
+  const structurallyEqual = ViewletLayout.setActionsDom(state, ['updated-actions-2'], 7, [
+    { name: 'handleClick', params: ['handleClick', 'event.target.name'] },
+  ])
+
+  expect(sameReference).toEqual({
+    commands: [['Viewlet.setDom2', 8, ['updated-actions']]],
+    handled: true,
+    renderParent: false,
+    statePatch: {},
+  })
+  expect(structurallyEqual).toEqual({
+    commands: [['Viewlet.setDom2', 8, ['updated-actions-2']]],
+    handled: true,
+    renderParent: false,
+    statePatch: {},
+  })
+})
+
+test('setActionsDom does not re-register unchanged secondary preview action listeners', () => {
+  const eventListeners = [{ name: 'handleClick' }]
+  const state = {
+    ...ViewletLayout.create(12),
+    previewId: 7,
+    secondaryPreviewActionsEventListeners: eventListeners,
+    secondaryPreviewActionsUid: 10,
+    secondaryPreviewId: 9,
+  }
+
+  const result = ViewletLayout.setActionsDom(state, ['voice-actions'], 9)
+
+  expect(result.commands).toEqual([['Viewlet.setDom2', 10, ['voice-actions']]])
+  expect(result.statePatch).toEqual({})
+})
+
 const mockActivityBarRender = () => {
   // @ts-ignore
   ActivityBarWorker.invoke.mockImplementation(async (method, ...args) => {

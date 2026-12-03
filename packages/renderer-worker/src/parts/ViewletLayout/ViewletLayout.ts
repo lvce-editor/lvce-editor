@@ -1,3 +1,4 @@
+import * as AreEventListenersEqual from '../AreEventListenersEqual/AreEventListenersEqual.ts'
 import * as AiNativeLayout from '../AiNativeLayout/AiNativeLayout.ts'
 import * as RuntimeConfig from '../RuntimeConfig/RuntimeConfig.ts'
 import * as HtmlPreviewUrl from '../HtmlPreviewUrl/HtmlPreviewUrl.js'
@@ -1937,16 +1938,23 @@ export const setActionsDom = (state: LayoutState, actionsDom: readonly unknown[]
   const actionsUidKey = secondary ? 'secondaryPreviewActionsUid' : 'previewActionsUid'
   const viewletId = secondary ? state.secondaryPreviewViewletId : state.previewViewletId
   if (actionsUid !== -1) {
+    // The listeners stored in state were registered when this actions root was created
+    // (every root gets a fresh uid), so only re-register when they actually changed.
+    const listenersChanged = !AreEventListenersEqual.areEventListenersEqual(currentEventListeners, nextEventListeners)
+    const commands: any[] = []
+    if (listenersChanged) {
+      commands.push(['Viewlet.registerEventListeners', actionsUid, nextEventListeners])
+    }
+    commands.push(['Viewlet.setDom2', actionsUid, actionsDom])
     return {
-      commands: [
-        ['Viewlet.registerEventListeners', actionsUid, nextEventListeners],
-        ['Viewlet.setDom2', actionsUid, actionsDom],
-      ],
+      commands,
       handled: true,
       renderParent: false,
-      statePatch: {
-        [actionsEventListenersKey]: nextEventListeners,
-      },
+      statePatch: listenersChanged
+        ? {
+            [actionsEventListenersKey]: nextEventListeners,
+          }
+        : {},
     }
   }
   if (actionsDom.length === 0) {
