@@ -66,6 +66,13 @@ test('getCommands registers worker commands, sub-widget commands, and local comm
   expect(commands.hotReload).toBeDefined()
 })
 
+test('application settings changes pass the bundled font URL to the editor worker', async () => {
+  editorWorkerInvoke.mockImplementation((method) => (method === 'Editor.getCommandIds' || method === 'Editor.renderDirect2' ? [] : undefined))
+  const commands = await ViewletEditorTextCommands.getCommands()
+  await commands.handleSettingsChanged({ uid: 42, applicationId: 'source', uri: 'memfs:///main.ts' })
+  expect(editorWorkerInvoke).toHaveBeenNthCalledWith(2, 'Editor.handleSettingsChanged', 42, "url('/fonts/files/fira-code-latin-wght-normal.woff2')")
+})
+
 test('a DOM focus event selects its application editor even if the worker returns no focus diff', async () => {
   editorWorkerInvoke.mockImplementation((method) => (method === 'Editor.getCommandIds' || method === 'Editor.renderDirect2' ? [] : undefined))
   const commands = await ViewletEditorTextCommands.getCommands()

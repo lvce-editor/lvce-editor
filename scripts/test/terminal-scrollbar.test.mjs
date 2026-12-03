@@ -65,31 +65,35 @@ test('terminal tabs leave the scrollback thumb visible and draggable', { timeout
     await expect(terminal.locator('.xterm')).toBeVisible()
     await expect(tabs).toHaveCount(0)
 
-    // Start the fixture after resizing and clear startup output before writing scrollback.
     const script = join(profile, 'scrollback.cjs')
     await writeFile(
       script,
-      `process.stdout.write('terminal-ready')
-process.stdin.once('data', () => {
-  process.stdout.write('\\x1b[2J\\x1b[3J\\x1b[H')
-  for (let i = 0; i < 200; i++) console.log('terminal-line-' + i)
-})
-process.stdin.resume()
-`,
+      [
+        'process.stdin.setRawMode(true)',
+        "process.stdin.once('data', () => {",
+        "  process.stdout.write('\\x1b[3J\\x1b[2J\\x1b[H')",
+        "  for (let i = 0; i < 200; i++) console.log('terminal-line-' + i)",
+        '})',
+        "console.log('terminal-ready')",
+      ].join('\n'),
     )
+    const rendererEntry = await page.locator('script[type="module"][src*="rendererProcessMain"]').evaluate((entry) => entry.src)
     await page.evaluate(
-      async ({ command, script, cwd }) => {
-        const entry = [...document.querySelectorAll('script[type="module"]')].find((node) => node.src.includes('rendererProcessMain'))
-        const renderer = await import(entry.src)
+      async ({ rendererEntry, command, script, cwd }) => {
+        const renderer = await import(rendererEntry)
         await renderer.executeCommand('Terminals.addTerminal', cwd, { command, args: [script] })
       },
-      { command: process.execPath, script, cwd: profile },
+      { rendererEntry, command: process.execPath, script, cwd: profile },
     )
+    const screen = terminal.locator('.xterm-screen')
+    const rows = terminal.locator('.xterm-rows')
+    await expect(rows).toContainText('terminal-ready', { timeout: 15_000 })
     await expect(tabs.locator('.TerminalTab')).toHaveCount(2)
     const sash = page.locator('.TerminalTabsSash')
     const initialTabs = await tabs.boundingBox()
     const sashBox = await sash.boundingBox()
-    assert.ok(initialTabs && sashBox)
+    const initialScreen = await screen.boundingBox()
+    assert.ok(initialTabs && sashBox && initialScreen)
     const sashX = sashBox.x + sashBox.width / 2
     const sashY = sashBox.y + sashBox.height / 2
     await page.mouse.move(sashX, sashY)
@@ -98,11 +102,12 @@ process.stdin.resume()
     await page.mouse.up()
     await expect.poll(async () => (await tabs.boundingBox())?.width).toBeGreaterThan(initialTabs.width)
 
-    const screen = terminal.locator('.xterm-screen')
-    const rows = terminal.locator('.xterm-rows')
-    await expect(rows).toContainText('terminal-ready')
-    await screen.click()
-    await page.keyboard.press('Enter')
+    await expect.poll(async () => (await screen.boundingBox())?.width).toBeLessThan(initialScreen.width)
+    // Keep resize output and startup blank lines out of the scrollback under test.
+    await page.evaluate(async (entry) => {
+      const renderer = await import(entry)
+      await renderer.executeCommand('Terminals.sendText', 's')
+    }, rendererEntry)
     await expect(rows).toContainText('terminal-line-199', { timeout: 15_000 })
     await screen.hover()
     const scrollbar = terminal.locator('.xterm .scrollbar.vertical')
@@ -120,19 +125,7 @@ process.stdin.resume()
     await page.mouse.down()
     await page.mouse.move(x, tabsBox.y + 2, { steps: 8 })
     await page.mouse.up()
-    try {
-      await expect(rows).toContainText('terminal-line-0')
-    } catch (error) {
-      const geometry = await terminal.evaluate((element) =>
-        [...element.querySelectorAll('.xterm-scrollable-element, .scrollbar.vertical, .scrollbar.vertical .slider')].map((node) => ({
-          className: node.className,
-          style: node.getAttribute('style'),
-          scrollTop: node.scrollTop,
-          scrollHeight: node.scrollHeight,
-        })),
-      )
-      throw new Error(`Unexpected scrollback after dragging the thumb: ${JSON.stringify(geometry)}`, { cause: error })
-    }
+    await expect(rows).toContainText('terminal-line-0')
   } finally {
     await browser?.close()
     if (server?.pid && server.exitCode === null && server.signalCode === null) {
