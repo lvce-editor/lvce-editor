@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - revision: baseline
-            sha: 98e390ff61bd
+            sha: 98e390ff61bdc3841b9f0e5ea6231729a73e1673
           - revision: candidate
             sha: bfb693783cc306866603d2e3d6fc8ea740736799
     name: Terminal scrollbar (${{ matrix.revision }})
