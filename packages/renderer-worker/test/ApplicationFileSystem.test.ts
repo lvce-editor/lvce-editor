@@ -19,6 +19,10 @@ const invokeFileSystem = jest.fn(async (command: string, id: string, method?: st
       if (!memory.has(key)) throw new Error('missing file')
       return memory.get(key)
     }
+    case 'stat': {
+      const content = memory.get(key)
+      return content === undefined ? { exists: false, size: 0 } : { exists: true, size: new Blob([content]).size }
+    }
     case 'remove':
       memory.delete(key)
       return
@@ -47,6 +51,8 @@ test('identical memory URIs belong to separate applications and disposal preserv
   await FileSystem.execute('preview', 'writeFile', 'memfs:///main.ts', 'preview')
   expect(await FileSystem.execute('source', 'readFile', 'memfs:///main.ts')).toBe('source')
   expect(await FileSystem.execute('preview', 'readFile', 'memfs:///main.ts')).toBe('preview')
+  expect(await FileSystem.execute('source', 'getFileSize', 'memfs:///main.ts')).toBe(6)
+  expect(await FileSystem.execute('preview', 'getFileSize', 'memfs:///main.ts')).toBe(7)
   await FileSystem.dispose('preview')
   expect(await FileSystem.execute('source', 'readFile', 'memfs:///main.ts')).toBe('source')
   expect(await FileSystem.execute('preview', 'exists', 'memfs:///main.ts')).toBe(false)
