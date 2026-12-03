@@ -16,6 +16,7 @@ import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
 import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
+import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
 import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
@@ -2978,12 +2979,18 @@ export const isSideBarVisible = (state: LayoutState) => {
   return sideBarVisible
 }
 
-export const getAllQuickPickMenuEntries = async (_state?: LayoutState, ifNonMatch?: string | null) => {
+export const getAllQuickPickMenuEntries = async (state?: LayoutState, ifNonMatch?: string | null) => {
   const entries = MenuEntriesState.getAll()
   const autoUpdateType = await GetAutoUpdateType.getAutoUpdateType()
   let commands = entries
   if (autoUpdateType === AutoUpdateType.Deb) {
     commands = entries.filter((entry) => entry.id !== 'AutoUpdater.checkForUpdates')
+  }
+  if (state?.aiNativeLayout && state.sideBarView === boardViewId) {
+    const extensionPicks = await ExtensionHostCommands.getCommands(assetDir, state.platform, state.applicationId, null)
+    if (!extensionPicks?.commands?.some(({ id }) => id === 'chat2.showIdeLayout')) {
+      commands = [...commands, { id: 'Layout.leaveBoardLayout', label: 'View: Open IDE Layout' }]
+    }
   }
   if (ifNonMatch === undefined) {
     return commands
