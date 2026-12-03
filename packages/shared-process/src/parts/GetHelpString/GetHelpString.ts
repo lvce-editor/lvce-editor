@@ -8,7 +8,7 @@ Usage:
   ${Platform.applicationName} --prompt <text> [--model <id>]
 
 General options:
-  --layout <ide|chat>     Choose the initial layout of a new window.
+  --layout <ide|chat|board>  Choose the initial layout of a new window.
   --asar                  Run the application from a cached ASAR archive.
   --transient             Run with temporary data and extension directories.
 

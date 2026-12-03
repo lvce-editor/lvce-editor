@@ -52,10 +52,42 @@ test('Electron starts in the layout selected on the command line', { timeout: 18
   try {
     await mkdir(config, { recursive: true })
     await mkdir(workspace)
-    await writeFile(join(config, 'settings.json'), JSON.stringify({ 'chat2.useMockBackend': true, 'sessionReplay.enabled': false }))
+    await writeFile(join(workspace, 'example.js'), 'export const answer = 42\n')
+    await writeFile(
+      join(config, 'settings.json'),
+      JSON.stringify({
+        'chat2.useMockBackend': true,
+        'sessionReplay.enabled': false,
+        // The Fira Code files are copied when packaging Electron.
+        'editor.fontFamily': 'monospace',
+      }),
+    )
     await launch(['--layout', 'chat'], async (page) => {
+      assert.equal(new URL(page.url()).pathname, '/chat.html')
       await expect(page.locator('.ChatAiNativeLayout')).toBeVisible({ timeout: 45_000 })
       await expect(page.locator('.Main')).toBeHidden()
+    })
+    await launch(['--layout=board'], async (page) => {
+      assert.equal(new URL(page.url()).pathname, '/board.html')
+      await expect(page.locator('.BoardSetupTitle')).toHaveText('Connect a board', { timeout: 45_000 })
+      const timeOrigin = await page.evaluate(() => performance.timeOrigin)
+      const execute = (command, ...args) =>
+        page.evaluate(
+          async ({ command, args }) => {
+            const script = document.querySelector('script[src*="rendererProcessMain"]')
+            const renderer = await import(script.src)
+            await renderer.ready
+            return renderer.executeCommand(command, ...args)
+          },
+          { command, args },
+        )
+      await execute('ExtensionHost.executeCommand', 'chat2.showIdeLayout')
+      const explorer = page.getByRole('tree', { name: 'Files Explorer' })
+      await expect(explorer).toBeVisible()
+      await execute('Main.openUri', pathToFileURL(join(workspace, 'example.js')).href)
+      await expect(page.locator('.EditorInput textarea')).toBeVisible()
+      await expect.poll(() => page.workers().some((worker) => worker.url().endsWith('/syntaxHighlightingWorkerMain.js'))).toBe(true)
+      assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin)
     })
     await launch(['--layout=chat', '--layout=ide'], async (page) => {
       await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 45_000 })

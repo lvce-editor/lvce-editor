@@ -62,6 +62,15 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
       const extensions = await execute(page, 'ExtensionManagement.getRunningExtensions')
       assert.ok(!extensions.some(({ id }) => id === 'builtin.remote-ssh'))
       await expect(page.getByText('Loading Remote SSH Workspace…')).toHaveCount(0)
+      const workers = page.workers().map((worker) => new URL(worker.url()).pathname)
+      assert.ok(
+        workers.some((path) => /\/rendererWorkerMain\.[jt]s$/.test(path)),
+        workers.join('\n'),
+      )
+      assert.deepEqual(
+        workers.filter((path) => /\/(?:gitMain|gitWorkerMain|editorWorkerMain|sourceControlWorkerMain|syntaxHighlightingWorkerMain)\.js$/.test(path)),
+        [],
+      )
     }
     for (let reload = 0; reload < 2; reload++) {
       await page.reload()
@@ -77,7 +86,14 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
       localStorage.removeItem('Layout')
       sessionStorage.removeItem('workspace')
     })
-    const boardUrl = new URL('/board', page.url())
+    const boardUrl = new URL('/board.html', page.url())
+    const rejectNavigation = await page.evaluate(async () => {
+      const current = location.href
+      location.assign('/manifest.json')
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      return location.href === current
+    })
+    assert.equal(rejectNavigation, true)
     boardUrl.searchParams.set('workspace', workspaceUri)
     await page.goto(boardUrl.href)
     await expectBoardsWithoutSsh()
