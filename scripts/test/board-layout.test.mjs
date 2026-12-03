@@ -261,6 +261,8 @@ test('command palette follows the active IDE, Chat, and Board layouts', { timeou
     await expectHiddenCommand('Main: Close all Editors')
     await expectCommand(globalCommand)
     await expectHiddenCommand(chatCommand)
+    await search.fill('>open ide')
+    await expect(pick('View: Open IDE Layout')).toHaveCount(1)
     await expectCommand('View: Open AI-Native Chat Layout')
     await pick('View: Open AI-Native Chat Layout').click()
     await expect(page.locator('.Workbench.AiNativeLayout .ChatAiNativeLayout')).toBeVisible()
