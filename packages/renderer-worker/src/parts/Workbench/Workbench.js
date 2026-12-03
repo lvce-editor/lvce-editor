@@ -1,5 +1,5 @@
 import * as Bounds from '../Bounds/Bounds.js'
-import { boardViewId, isBoardPath } from '../BoardLayout/BoardLayout.js'
+import { boardViewId, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import * as Application from '../Application/Application.ts'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
@@ -184,7 +184,12 @@ export const startup = async (initData, platform, assetDir) => {
   const isApplicationHost = platform === PlatformType.Web && searchParams.has('applicationHost')
   const restoreLayout = !cpuProfile && !detachedEditor
   const layoutArg = platform === PlatformType.Electron ? searchParams.get('layout') : null
-  const initialLayoutMode = layoutArg === 'ide' || layoutArg === 'chat' ? layoutArg : undefined
+  const initialLayoutMode =
+    layoutArg === 'ide' || layoutArg === 'chat' || layoutArg === 'board'
+      ? layoutArg
+      : platform === PlatformType.Electron && isBoardPath(startupPath)
+        ? 'board'
+        : undefined
   const canDeferRemoteSsh =
     platform === PlatformType.Electron && promptOptions === undefined && restoreLayout && !initData.Location.href.includes('/tests/')
   // Layout is stored globally so it can be read before resolving the workspace.
@@ -192,11 +197,11 @@ export const startup = async (initData, platform, assetDir) => {
   const deferRemoteSsh =
     canDeferRemoteSsh &&
     !searchParams.has('openUri') &&
-    (isBoardPath(startupPath) ||
+    (initialLayoutMode === 'board' ||
       (initialLayoutMode === undefined &&
         startupLayout?.aiNativeLayout === true &&
         startupLayout.sideBarView === boardViewId &&
-        !/\/chat\/?$/.test(startupPath)))
+        !isChatPath(startupPath)))
 
   Performance.mark(PerformanceMarkerType.WillOpenWorkspace)
   if (!isApplicationHost) {
@@ -314,11 +319,9 @@ export const startup = async (initData, platform, assetDir) => {
   await Location.hydrate()
   Performance.mark(PerformanceMarkerType.DidLoadLocation)
   const { pathname } = new URL(await Location.getHref())
-  const initialLayoutActivationEvent = isBoardPath(pathname)
-    ? 'onCommand:chat2.showBoardLayout'
-    : pathname.endsWith('/chat')
-      ? 'onCommand:chat2.show'
-      : undefined
+  const layoutToActivate = initialLayoutMode ?? (isBoardPath(pathname) ? 'board' : isChatPath(pathname) ? 'chat' : undefined)
+  const initialLayoutActivationEvent =
+    layoutToActivate === 'board' ? 'onCommand:chat2.showBoardLayout' : layoutToActivate === 'chat' ? 'onCommand:chat2.show' : undefined
   if (initialLayoutActivationEvent) {
     await ExtensionManagement.activateByEvent(initialLayoutActivationEvent, assetDir, platform)
   }

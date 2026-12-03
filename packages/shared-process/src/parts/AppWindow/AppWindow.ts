@@ -5,9 +5,19 @@ import * as DefaultUrl from '../DefaultUrl/DefaultUrl.ts'
 import * as GetAppWindowOptions from '../GetAppWindowOptions/GetAppWindowOptions.ts'
 import * as GetTitleBarItems from '../GetTitleBarItems/GetTitleBarItems.ts'
 import * as ParentIpc from '../MainProcess/MainProcess.ts'
+import * as Platform from '../Platform/Platform.ts'
 import * as Preferences from '../Preferences/Preferences.ts'
 import * as PreloadUrl from '../PreloadUrl/PreloadUrl.ts'
 import * as Screen from '../Screen/Screen.ts'
+
+const appPaths = new Set(['/', '/index.html', '/board.html', '/chat.html'])
+const appPathAliases = new Map([
+  ['/board', '/board.html'],
+  ['/boards', '/board.html'],
+  ['/chat', '/chat.html'],
+])
+const trailingSlash = /\/$/
+const testPath = /^\/tests\/[^/]+\.html$/
 
 const getValidatedAppUrl = (url: unknown): string => {
   if (typeof url !== 'string') {
@@ -22,6 +32,10 @@ const getValidatedAppUrl = (url: unknown): string => {
     parsedUrl.password === defaultUrl.password
   if (!isAppUrl) {
     throw new TypeError('Only application URLs can be opened in an app window')
+  }
+  parsedUrl.pathname = appPathAliases.get(parsedUrl.pathname.replace(trailingSlash, '')) ?? parsedUrl.pathname
+  if (!appPaths.has(parsedUrl.pathname) && (Platform.isProduction || !testPath.test(parsedUrl.pathname))) {
+    throw new TypeError('Only layout pages can be opened in an app window')
   }
   return parsedUrl.toString()
 }
@@ -42,7 +56,10 @@ const getAppWindowUrl = async (url: unknown, parsedArgs: any, workingDirectory: 
   const absolutePath = getAbsolutePath(parsedArgs, workingDirectory)
   const layoutArg = parsedArgs?.layout
   const layout = Array.isArray(layoutArg) ? layoutArg.at(-1) : layoutArg
-  if (layout === 'ide' || layout === 'chat') {
+  if (layout === 'ide' || layout === 'chat' || layout === 'board') {
+    if (parsedUrl.pathname === '/' && layout !== 'ide') {
+      parsedUrl.pathname = `/${layout}.html`
+    }
     parsedUrl.searchParams.set('layout', layout)
   }
   if (parsedArgs?.['no-cache-cleanup']) {

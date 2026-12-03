@@ -58,7 +58,8 @@ const getRemoteAbsolutePath = (pathName: string): string => {
 
 // TODO clean up this code
 export const getElectronFileResponseAbsolutePath = (pathName: any): any => {
-  if (appRoutePattern.test(removeQueryParameters(pathName))) {
+  const pathname = removeQueryParameters(pathName)
+  if (appRoutePattern.test(pathname) || pathname === '/board.html' || pathname === '/chat.html') {
     const staticPath = StaticPath.getStaticPath()
     return Path.join(staticPath, 'index.html')
   }

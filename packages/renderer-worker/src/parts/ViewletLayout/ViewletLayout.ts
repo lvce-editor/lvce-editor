@@ -5,7 +5,7 @@ import * as BrowserFullWidth from '../BrowserFullWidth/BrowserFullWidth.js'
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
-import { boardViewId, getIdePath, isBoardPath } from '../BoardLayout/BoardLayout.js'
+import { boardViewId, getIdePath, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
@@ -60,7 +60,6 @@ import type { LayoutState, LayoutStateResult, SideBarFocusModeLayoutStateSnapsho
 
 const mainMinWidth = 100
 const defaultSecondarySideBarViewletId = 'chat2.views.chat'
-const chatRoutePattern = /(?:^|\/)chat\/?$/u
 
 const isChatRoute = (uid: number): boolean => {
   const applicationId = ApplicationRegistry.getOwner(uid)
@@ -68,7 +67,7 @@ const isChatRoute = (uid: number): boolean => {
     return false
   }
   const { href } = applicationId === undefined ? locationState : ApplicationRegistry.get(applicationId)
-  return URL.canParse(href) && chatRoutePattern.test(new URL(href).pathname)
+  return URL.canParse(href) && isChatPath(new URL(href).pathname)
 }
 
 const getTwoPreviewAreasWidth = (state: LayoutState): number => {
@@ -538,7 +537,9 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const chatRoute = restore && initialLayoutMode === undefined && isChatRoute(state.uid)
   const useAiNativeLayout =
     restore &&
-    (initialLayoutMode === 'chat' || (initialLayoutMode !== 'ide' && (savedState.aiNativeLayout === true || standaloneMobile || chatRoute)))
+    (initialLayoutMode === 'board' ||
+      initialLayoutMode === 'chat' ||
+      (initialLayoutMode !== 'ide' && (savedState.aiNativeLayout === true || standaloneMobile || chatRoute)))
   const stateToRestore = restore ? savedState : undefined
   const {
     panelHeight,
@@ -675,7 +676,8 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
       aiNativeActivityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
       aiNativeLayout: true,
       aiNativeLayoutExited: false,
-      sideBarView: initialLayoutMode === 'chat' ? defaultSecondarySideBarViewletId : newState.sideBarView,
+      sideBarView:
+        initialLayoutMode === 'board' ? boardViewId : initialLayoutMode === 'chat' ? defaultSecondarySideBarViewletId : newState.sideBarView,
       activityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
       titleBarVisible: false,
       statusBarVisible: false,
@@ -1009,10 +1011,13 @@ export const leaveSideBarFocusMode = async (state: LayoutState): Promise<LayoutS
   if (state.aiNativeLayout) {
     await ColorTheme.setAiNativeLayout(false)
   }
-  return {
-    newState,
-    commands: [...restoredCommands, ...activityBarCommands, ...(await getResizeCommands(state, newState))],
+  const commands = [...restoredCommands, ...activityBarCommands, ...(await getResizeCommands(state, newState))]
+  if (state.platform === PlatformType.Electron && state.aiNativeLayout) {
+    const badgeResult = await refreshSourceControlBadgeCount(newState)
+    newState = badgeResult.newState
+    commands.push(...badgeResult.commands)
   }
+  return { newState, commands }
 }
 
 export const showSideBar = async (
@@ -1070,6 +1075,9 @@ export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateR
   const ide = await leaveSideBarFocusMode(explorer.newState)
   const url = new URL(await Location.getHref())
   if (isBoardPath(url.pathname)) {
+    if (url.searchParams.get('layout') === 'board') {
+      url.searchParams.delete('layout')
+    }
     await Location.setPathName(getIdePath(url.pathname) + url.search)
   }
   return { newState: ide.newState, commands: [...explorer.commands, ...ide.commands] }
@@ -3309,7 +3317,7 @@ export const handleSettingsChanged = async (state: LayoutState) => {
 }
 
 export const refreshSourceControlBadgeCount = async (state: LayoutState): Promise<LayoutStateResult> => {
-  if (!state.activityBarVisible) {
+  if (!state.activityBarVisible || (state.platform === PlatformType.Electron && state.aiNativeLayout)) {
     return { newState: state, commands: [] }
   }
   try {
