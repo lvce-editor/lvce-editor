@@ -1,3 +1,7 @@
 export const boardViewId = 'chat2.views.board'
 
-export const isBoardPath = (pathname) => /\/(?:board|boards)\/?$/.test(pathname)
+const boardPathSuffix = /\/(?:board|boards)\/?$/
+
+export const isBoardPath = (pathname) => boardPathSuffix.test(pathname)
+
+export const getIdePath = (pathname) => pathname.replace(boardPathSuffix, '/')

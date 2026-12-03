@@ -707,6 +707,7 @@ export const commandMap = {
   'Layout.loadSecondarySideBarIfVisible': lazy('Layout.loadSecondarySideBarIfVisible'),
   'Layout.loadStatusBarIfVisible': lazy('Layout.loadStatusBarIfVisible'),
   'Layout.loadTitleBarIfVisible': lazy('Layout.loadTitleBarIfVisible'),
+  'Layout.leaveBoardLayout': lazy('Layout.leaveBoardLayout'),
   'Layout.leaveSideBarFocusMode': lazy('Layout.leaveSideBarFocusMode'),
   'Layout.maximizePanel': lazy('Layout.maximizePanel'),
   'Layout.moveSideBarLeft': lazy('Layout.moveSideBarLeft'),
