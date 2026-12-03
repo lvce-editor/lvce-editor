@@ -67,6 +67,8 @@ test('AI-native settings keep sessions, edit preferences, resize, and return to 
     browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN })
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
     await page.goto(url)
+    // Wait for the initial sidebar to finish loading before switching views.
+    await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 20_000 })
     await page.getByRole('tab', { name: 'Chat 2', exact: true }).click()
     await page.getByRole('button', { name: 'Focus entirely on chat' }).click()
     await expect(page.locator('.Workbench')).toHaveClass(/AiNativeLayout/)
