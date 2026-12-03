@@ -1,0 +1,66 @@
+name: Diagnose terminal scrollbar
+on:
+  push:
+    branches: [diag/terminal-scrollbar-6b11930f]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - revision: baseline
+            sha: 98e390ff61bd
+          - revision: candidate
+            sha: bfb693783cc306866603d2e3d6fc8ea740736799
+    name: Terminal scrollbar (${{ matrix.revision }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@v6
+        id: python
+        with:
+          python-version: '3.11'
+      - run: node packages/build/src/parts/InstallDependencies/InstallDependencies.ts
+        env:
+          DOWNLOAD_BUILTIN_EXTENSIONS: 0
+          PYTHON: ${{ steps.python.outputs.python-path }}
+      - run: node packages/build/src/parts/DownloadBuiltinExtensions/DownloadBuiltinExtensions.ts
+      - run: node node_modules/playwright-core/cli.js install chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Record scrollback and run unchanged assertions
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const path = 'scripts/test/terminal-scrollbar.test.mjs'
+          const code = readFileSync(path, 'utf8')
+          const assertion = "    await expect(rows).toContainText('terminal-line-0')"
+          if (!code.includes(assertion)) throw new Error('Expected scrollback assertion is missing')
+          const instrumented = code.replace(assertion, `    try {
+              await expect(rows).toContainText('terminal-line-0')
+            } catch (error) {
+              console.log(JSON.stringify(await terminal.evaluate(element => ({
+                rows: [...element.querySelectorAll('.xterm-rows > div')].map(row => row.textContent),
+                positions: [...element.querySelectorAll('.xterm-viewport, .xterm-scrollable-element, .scrollbar.vertical, .scrollbar.vertical .slider')].map(node => ({
+                  className: node.className,
+                  scrollTop: node.scrollTop,
+                  scrollHeight: node.scrollHeight,
+                  height: node.clientHeight,
+                  style: node.getAttribute('style'),
+                })),
+              }))))
+              throw error
+            }`)
+          writeFileSync(path, instrumented)
+          JS
+          node --test scripts/test/terminal-scrollbar.test.mjs
