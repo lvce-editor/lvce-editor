@@ -53,6 +53,9 @@ export const replaySession = async (sessionId) => {
 export const replayCurrentSession = async () => {
   const sessionId = GetSessionId.state.sessionId
   if (!sessionId || !Preferences.get('sessionReplay.enabled')) throw new Error('Enable local session replay in settings first')
+  // The replay tab reads IndexedDB from its own worker; commit buffered events first.
+  // An upload failure must not block replaying the local recording.
+  await RendererProcess.invoke('SessionReplay.flush').catch(() => {})
   await replaySession(sessionId)
 }
 
