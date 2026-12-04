@@ -432,8 +432,8 @@
   {
     "name": "builtin.language-basics-zig",
     "repository": "github.com/lvce-editor/language-basics-zig",
-    "version": "0.3.0",
-    "sha256": "74507381f3dff48c93d3e5756bed3b99eb8529b7c20f89c8c46c2804d089b4ed",
+    "version": "0.8.0",
+    "sha256": "5943cda95e88981d5a51dc320fcf1de0b2905ba22ad0660f43f5ff9be224bda8",
     "created": "2026-08-13"
   },
   {
