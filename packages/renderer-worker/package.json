@@ -55,7 +55,7 @@
     "@lvce-editor/chat-tool-worker": "^9.26.0",
     "@lvce-editor/chat-view": "^10.22.5",
     "@lvce-editor/chat-view-model": "^10.22.5",
-    "@lvce-editor/clipboard-worker": "^1.32.0",
+    "@lvce-editor/clipboard-worker": "^1.33.0",
     "@lvce-editor/color-picker-worker": "^3.18.0",
     "@lvce-editor/completion-worker": "^4.27.2",
     "@lvce-editor/component-state-worker": "^0.22.0",
