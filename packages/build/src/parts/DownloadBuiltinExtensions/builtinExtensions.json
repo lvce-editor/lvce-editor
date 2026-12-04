@@ -411,8 +411,8 @@
   {
     "name": "builtin.language-basics-roc",
     "repository": "github.com/lvce-editor/language-basics-roc",
-    "version": "0.2.0",
-    "sha256": "08643368cfd8c4f78be1efae6b4b7a0fadc11f31f28753aca852e641e4893c63",
+    "version": "0.7.0",
+    "sha256": "78c182db8ce8850c21254715fe58810437ebcfc3a43b84fa8d786e8c497c959a",
     "created": "2026-08-15"
   },
   {
