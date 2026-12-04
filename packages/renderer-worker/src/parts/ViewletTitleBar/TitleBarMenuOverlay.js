@@ -1,17 +1,15 @@
 import * as TitleBarWorker from '../TitleBarWorker/TitleBarWorker.js'
 import * as SimpleBrowserOverlay from '../SimpleBrowserOverlay/SimpleBrowserOverlay.js'
 
-export const titleBarMenuOverlayId = 'title-bar-menu'
-
 export const show = () => {
-  return SimpleBrowserOverlay.show(titleBarMenuOverlayId)
+  return SimpleBrowserOverlay.show(SimpleBrowserOverlay.TitleBarMenu)
 }
 
 export const afterRender = async (oldState, newState) => {
   const wasTitleBarMenuOpen = oldState.titleBarMenuOpen === true
   const isTitleBarMenuOpen = newState.titleBarMenuOpen === true
   if (wasTitleBarMenuOpen && !isTitleBarMenuOpen) {
-    await SimpleBrowserOverlay.hide(titleBarMenuOverlayId)
+    await SimpleBrowserOverlay.hide(SimpleBrowserOverlay.TitleBarMenu)
   }
 }
 

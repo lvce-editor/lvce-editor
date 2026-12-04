@@ -91,7 +91,7 @@ test('renders a Simple Browser snapshot without dimming for the activity bar set
   )
 
   expect(dom.at(-1)).toMatchObject({
-    className: 'SimpleBrowserSnapshot SimpleBrowserSnapshotSettingsMenu',
+    className: 'SimpleBrowserSnapshot SimpleBrowserSnapshotUndimmed',
   })
 })
 
