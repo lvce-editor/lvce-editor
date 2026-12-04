@@ -65,6 +65,10 @@ export const execute = async (id: string, method: string, ...args: readonly any[
     return ''
   }
   if (uri.startsWith('memfs://')) {
+    if (method === 'getFileSize') {
+      const stat = await FileSystemWorker.invoke('ApplicationFileSystem.execute', id, 'stat', uri)
+      return stat.size
+    }
     return FileSystemWorker.invoke('ApplicationFileSystem.execute', id, method, ...args)
   }
   if (/^https?:/.test(uri) && method === 'getFileSize') {

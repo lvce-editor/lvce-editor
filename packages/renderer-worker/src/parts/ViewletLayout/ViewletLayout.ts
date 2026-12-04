@@ -3509,8 +3509,10 @@ export const getBadgeCounts = (state: LayoutState) => {
   return state.badgeCounts
 }
 
-export const getModuleId = (state: LayoutState, uri: string, opener?: string) => {
-  return ViewletMap.getModuleId(uri, opener, state.applicationId)
+export const getModuleId = (state: LayoutState, uri: string, opener?: string, includeLargeFileLimit = false) => {
+  return includeLargeFileLimit
+    ? ViewletMap.getEditorViewlet(uri, opener, state.applicationId)
+    : ViewletMap.getModuleId(uri, opener, state.applicationId)
 }
 
 export const getHref = (state: LayoutState) => {

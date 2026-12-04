@@ -287,7 +287,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/main-area-worker
-          ref: 7aab370e33858576d0fcb6d5b357f940fbc68254
+          ref: ed0fcca55dd5a6ad358a585dd468529566f3d96b
           path: .tmp/main-area-render-tests
       - name: Stage main-area render regressions
         shell: bash
@@ -304,6 +304,11 @@ jobs:
             await writeFile(target, stripTypeScriptTypes(await readFile(source, 'utf8')))
             paths.push(target)
           }
+          const heapSnapshotTest = 'viewlet.main-area-heap-snapshot-file-limit'
+          const source = `.tmp/main-area-render-tests/packages/e2e-integration/${heapSnapshotTest}.ts`
+          const target = `packages/extension-host-worker-tests/src/${heapSnapshotTest}.js`
+          await writeFile(target, stripTypeScriptTypes(await readFile(source, 'utf8')))
+          paths.push(target)
           await writeFile('.tmp/main-area-render-tests/staged-paths.json', JSON.stringify(paths))
           JS
       - name: Build static site

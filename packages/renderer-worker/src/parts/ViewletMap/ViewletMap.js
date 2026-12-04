@@ -13,6 +13,9 @@ const mapExtToEditorType = {
   '.weba': ViewletModuleId.Audio,
 }
 
+const heapSnapshotViewerId = 'builtin.heap-snapshot-viewer'
+const heapSnapshotLargeFileLimit = 750 * 1024 * 1024
+
 const getModuleIdForOpener = async (opener, applicationId) => {
   if (!opener) {
     return undefined
@@ -28,7 +31,7 @@ const getModuleIdForOpener = async (opener, applicationId) => {
   return undefined
 }
 
-export const getModuleId = async (uri, opener, applicationId) => {
+export const getEditorViewlet = async (uri, opener, applicationId) => {
   // TODO rename scheme to keybindings://
   if (uri === 'app://keybindings') {
     return ViewletModuleId.KeyBindings
@@ -111,7 +114,11 @@ export const getModuleId = async (uri, opener, applicationId) => {
   }
 
   const extensionViews = await GetExtensionViews.getExtensionViews(applicationId)
-  if (GetExtensionViews.findExtensionView(extensionViews, uri)) {
+  const view = GetExtensionViews.findExtensionView(extensionViews, uri)
+  if (view) {
+    if (view.id === heapSnapshotViewerId && view.extensionId === heapSnapshotViewerId) {
+      return { moduleId: ViewletModuleId.ExtensionView, largeFileLimit: heapSnapshotLargeFileLimit }
+    }
     return ViewletModuleId.ExtensionView
   }
 
@@ -135,4 +142,9 @@ export const getModuleId = async (uri, opener, applicationId) => {
     return type
   }
   return ViewletModuleId.EditorText
+}
+
+export const getModuleId = async (uri, opener, applicationId) => {
+  const viewlet = await getEditorViewlet(uri, opener, applicationId)
+  return typeof viewlet === 'string' ? viewlet : viewlet.moduleId
 }

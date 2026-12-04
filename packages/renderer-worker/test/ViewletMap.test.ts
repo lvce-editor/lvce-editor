@@ -100,3 +100,18 @@ test('explicit preview opener is resolved in the owning application', async () =
   expect(await ViewletMap.getModuleId('/workspace/first.count', 'sample.counter', 'preview')).toBe(ViewletModuleId.ExtensionView)
   expect(GetExtensionViews.getExtensionViews).toHaveBeenLastCalledWith('preview')
 })
+
+test('large-file limit follows the selected heap snapshot viewer', async () => {
+  const GetExtensionViews = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
+  const id = 'builtin.heap-snapshot-viewer'
+  const view = { extensionId: id, icon: '', id, title: 'Heap Snapshot Viewer', type: 'preview', selector: ['.heapsnapshot'] }
+  const uri = '/workspace/snapshot.heapsnapshot'
+  jest.mocked(GetExtensionViews.findExtensionView).mockReturnValueOnce(view).mockReturnValueOnce(view)
+
+  expect(await ViewletMap.getEditorViewlet(uri, undefined, 'preview')).toEqual({
+    moduleId: ViewletModuleId.ExtensionView,
+    largeFileLimit: 750 * 1024 * 1024,
+  })
+  expect(await ViewletMap.getModuleId(uri, undefined, 'preview')).toBe(ViewletModuleId.ExtensionView)
+  expect(await ViewletMap.getEditorViewlet(uri, undefined, 'source')).toBe(ViewletModuleId.EditorText)
+})
