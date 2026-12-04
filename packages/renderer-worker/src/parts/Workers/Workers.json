@@ -1633,7 +1633,7 @@
     "defaultPath": "/packages/renderer-worker/node_modules/@lvce-editor/references-view/dist/referencesViewWorkerMain.js",
     "productionPath": "/packages/references-view/dist/referencesViewWorkerMain.js",
     "settingName": "develop.referencesWorkerPath",
-    "hotReloadCommand": "Locations.hotReload",
+    "hotReloadCommand": "References.hotReload",
     "contentSecurityPolicy": ["default-src 'none'"]
   },
   {
