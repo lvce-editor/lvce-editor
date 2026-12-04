@@ -116,7 +116,7 @@
     "@lvce-editor/title-bar-worker": "^4.30.8",
     "@lvce-editor/update-worker": "^2.17.0",
     "@lvce-editor/virtual-dom-worker": "^11.25.3",
-    "@lvce-editor/workers-view": "^0.10.0"
+    "@lvce-editor/workers-view": "^0.11.1"
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2",
