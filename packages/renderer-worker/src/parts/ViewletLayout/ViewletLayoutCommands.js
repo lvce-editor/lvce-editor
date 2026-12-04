@@ -10,6 +10,7 @@ export const Commands = {
   beginBrowserTabDrag: ViewletLayout.beginBrowserTabDrag,
   endBrowserTabDrag: ViewletLayout.endBrowserTabDrag,
   handleBrowserTabDragOver: ViewletLayout.handleBrowserTabDragOver,
+  handleBrowserTabDragLeave: ViewletLayout.handleBrowserTabDragLeave,
   handleBrowserTabDrop: ViewletLayout.handleBrowserTabDrop,
   loadContentLater: BrowserFullWidth.loadContentLater,
   toggleSimpleBrowserFullWidth: BrowserFullWidth.toggle,

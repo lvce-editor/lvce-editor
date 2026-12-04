@@ -602,6 +602,7 @@ export const getLayoutVirtualDom = (state: LayoutState) => {
       className: returningToPreview ? 'BrowserPreviewDropTarget' : 'BrowserBottomLeftDropTarget',
       childCount: 0,
       onDragOver: 'handleBrowserTabDragOver',
+      onDragLeave: 'handleBrowserTabDragLeave',
       onDrop: 'handleBrowserTabDrop',
       role: 'region',
       ariaLabel: returningToPreview ? 'Move browser tab to preview' : 'Move browser tab below editor',

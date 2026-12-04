@@ -42,6 +42,7 @@ export interface LayoutState {
   readonly panelAlignment: 'center' | 'justify' | 'left' | 'right'
   readonly secondaryPreviewPlacement?: 'bottomLeft'
   readonly browserTabDragSource?: number
+  readonly browserTabDropTargetHovered?: boolean
 
   readonly browserFullWidth?: BrowserFullWidthState
 
