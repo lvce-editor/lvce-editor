@@ -523,8 +523,8 @@
   {
     "name": "builtin.language-features-nvmrc",
     "repository": "github.com/lvce-editor/language-features-nvmrc",
-    "version": "1.9.0",
-    "sha256": "e0a2695458f9494dbe6e5a01a388841af0b671892c75d9300287fcad2be86014",
+    "version": "1.11.0",
+    "sha256": "1c4a8987a30fc527c2362c82bcb51782842ad47becbef3d79a452f968dec87e6",
     "created": "2026-07-09"
   },
   {
