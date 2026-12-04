@@ -62,7 +62,7 @@
     "@lvce-editor/cookie-import-view": "^0.3.2",
     "@lvce-editor/debug-worker": "^4.18.0",
     "@lvce-editor/dialog-worker": "^1.8.1",
-    "@lvce-editor/diff-view": "^3.40.0",
+    "@lvce-editor/diff-view": "^3.41.0",
     "@lvce-editor/diff-worker": "^3.4.0",
     "@lvce-editor/drag-and-drop-worker": "^0.14.0",
     "@lvce-editor/editor-worker": "^19.80.3",
