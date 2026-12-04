@@ -54,6 +54,21 @@
   text-align: left;
 }
 
+.WorkersViewTable:has(.WorkersViewDisclosure) .WorkersViewNameCell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.WorkersViewDisclosure {
+  width: 16px;
+  min-width: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .WorkersViewMemoryTrend {
   margin-left: 8px;
   font-size: 12px;

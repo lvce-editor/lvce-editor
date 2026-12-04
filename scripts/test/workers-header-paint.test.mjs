@@ -17,8 +17,6 @@ for (const browserType of [chromium, firefox]) {
           html, body { margin: 0; height: 100%; font-family: sans-serif }
           :root { --MainBackground: #212425; --WorkbenchForeground: #ddd; --ListActiveSelectionBackground: #516059 }
           body { background: var(--MainBackground) }
-          .WorkersViewDisclosure { width: 16px; padding: 0; border: 0; background: transparent }
-          .WorkersViewIndent-2 { padding-left: 16px }
         </style>
         <div class="WorkersView"><div class="WorkersViewTableContainer"><table class="WorkersViewTable" tabindex="0"></table></div></div>`)
       await page.addStyleTag({ content: await readFile(new URL('../../static/css/parts/ViewletWorkers.css', import.meta.url), 'utf8') })
@@ -32,10 +30,14 @@ for (const browserType of [chromium, firefox]) {
         for (let index = 0; index < 40; index++) {
           const row = document.createElement('tr')
           row.className = 'WorkersViewWorkerRow WorkersViewWorkerRowSelected WorkersViewWorkerRowFocused'
-          row.innerHTML = `<td class="WorkersViewWorkerCell WorkersViewNameCell WorkersViewIndent-2"><button class="WorkersViewDisclosure">▾</button><span>Worker ${index}</span></td><td class="WorkersViewWorkerCell">${index} MB</td>`
+          row.innerHTML = `<td class="WorkersViewWorkerCell WorkersViewNameCell" style="padding-left: 16px"><button class="WorkersViewDisclosure">▾</button><span>Worker ${index}</span></td><td class="WorkersViewWorkerCell">${index} MB</td>`
           table.append(row)
         }
       })
+      const nameCell = page.locator('.WorkersViewNameCell').first()
+      const disclosure = nameCell.getByRole('button')
+      assert.equal(await nameCell.evaluate((cell) => getComputedStyle(cell).display), 'flex')
+      assert.equal(await disclosure.evaluate((button) => getComputedStyle(button).width), '16px')
       for (const width of [800, 360]) {
         await page.setViewportSize({ width, height: 120 })
         for (const scrollTop of [50, 83, 200, 0]) {
