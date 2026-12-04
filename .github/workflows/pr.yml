@@ -128,6 +128,10 @@ jobs:
         run: node --test scripts/test/terminal-scrollbar.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test editor tab scroll position in the real workbench
+        run: node --test scripts/test/editor-tab-scroll.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test notification theme layout changes
         run: node --test scripts/test/notification-theme.test.mjs
         env:
