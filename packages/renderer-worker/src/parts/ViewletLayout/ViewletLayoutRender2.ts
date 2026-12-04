@@ -199,6 +199,7 @@ const getCss = (newState: LayoutState) => {
   const appHeight = explicitBounds ? getPixelValue(windowHeight) : '100%'
   const rootId = newState.applicationId === undefined ? 'Workbench' : `Workbench-${newState.uid}`
   return `#${rootId} {
+  --BrowserDropOpacity: ${newState.browserTabDropTargetHovered ? 1 : 0};
   --BrowserDropWidth: ${getPixelValue(newState.previewLeft)};
   --BrowserDropTop: ${getPixelValue((newState.windowHeight + (newState.titleBarVisible ? newState.titleBarHeight : 0)) / 2)};
   --BrowserReturnDropTop: ${getPixelValue(newState.titleBarVisible ? newState.titleBarHeight : 0)};
@@ -249,6 +250,7 @@ export const renderEventListeners = () => {
     },
     { name: 'handleActivityBarWheel', params: ['handleActivityBarWheel', 'event.deltaY'] },
     { name: 'handleBrowserTabDragOver', params: ['handleBrowserTabDragOver'], preventDefault: true, stopPropagation: true },
+    { name: 'handleBrowserTabDragLeave', params: ['handleBrowserTabDragLeave'], stopPropagation: true },
     { name: 'handleBrowserTabDrop', params: ['handleBrowserTabDrop', 'event.clientX', 'event.clientY'], preventDefault: true, stopPropagation: true },
     {
       name: DomEventListenersFunctions.HandleClickClose,

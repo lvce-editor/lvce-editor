@@ -50,6 +50,7 @@ test('renderCss serializes valid layout bounds', () => {
       'Viewlet.setCss',
       1,
       `#Workbench {
+  --BrowserDropOpacity: 0;
   --BrowserDropWidth: 799.6px;
   --BrowserDropTop: 0px;
   --BrowserReturnDropTop: 0px;
@@ -115,6 +116,7 @@ test('renderCss serializes explicit application bounds', () => {
       'Viewlet.setCss',
       1,
       `#Workbench-1 {
+  --BrowserDropOpacity: 0;
   --BrowserDropWidth: 799.6px;
   --BrowserDropTop: 160px;
   --BrowserReturnDropTop: 0px;

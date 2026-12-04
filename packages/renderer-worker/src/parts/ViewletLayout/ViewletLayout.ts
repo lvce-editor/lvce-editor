@@ -3593,17 +3593,29 @@ export const endBrowserTabDrag = async (state: LayoutState, sourceUid: number): 
   if (sourceUid === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft') {
     await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
   }
-  return { newState: { ...state, browserTabDragSource: undefined }, commands: [] }
+  return { newState: { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined }, commands: [] }
 }
 
-export const handleBrowserTabDragOver = (state: LayoutState): LayoutStateResult => ({ newState: state, commands: [] })
+export const handleBrowserTabDragOver = (state: LayoutState): LayoutStateResult => {
+  if (state.browserTabDragSource === undefined || state.browserTabDropTargetHovered) {
+    return { newState: state, commands: [] }
+  }
+  return { newState: { ...state, browserTabDropTargetHovered: true }, commands: [] }
+}
+
+export const handleBrowserTabDragLeave = (state: LayoutState): LayoutStateResult => {
+  if (!state.browserTabDropTargetHovered) {
+    return { newState: state, commands: [] }
+  }
+  return { newState: { ...state, browserTabDropTargetHovered: undefined }, commands: [] }
+}
 
 export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: number): Promise<LayoutStateResult> => {
   const sourceUid = state.browserTabDragSource
   const source = sourceUid === undefined ? undefined : ViewletStates.getInstance(sourceUid)?.state
   const browserViewId = source?.draggedTab?.browserViewId
   const top = (state.windowHeight + (state.titleBarVisible ? state.titleBarHeight : 0)) / 2
-  const cleanState = { ...state, browserTabDragSource: undefined }
+  const cleanState = { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined }
   if (sourceUid === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft') {
     if (
       !browserViewId ||

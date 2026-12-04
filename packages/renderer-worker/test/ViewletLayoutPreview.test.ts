@@ -38,6 +38,7 @@ const GetWebAssetUrl = await import('../src/parts/GetWebAssetUrl/GetWebAssetUrl.
 const SideBarLocationType = await import('../src/parts/SideBarLocationType/SideBarLocationType.js')
 const LayoutPoints = await import('../src/parts/ViewletLayout/LayoutPoints.ts')
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
+const ViewletLayoutRender2 = await import('../src/parts/ViewletLayout/ViewletLayoutRender2.ts')
 const ViewletStates = await import('../src/parts/ViewletStates/ViewletStates.js')
 
 beforeEach(() => {
@@ -1152,4 +1153,31 @@ test('restores the right preview after a cancelled return drag', async () => {
   const result = await ViewletLayout.endBrowserTabDrag(state, 3)
   expect(result.newState).toEqual({ ...state, browserTabDragSource: undefined })
   expect(Viewlet.executeViewletCommand).toHaveBeenCalledWith(4, 'showAfterTabDrag')
+})
+
+test('paints the browser tab transfer target only while the drag is over it', async () => {
+  const source = { draggedTab: { browserViewId: 10 }, isDraggingTab: true, loginChallenges: [] }
+  // @ts-ignore
+  ViewletStates.getInstance.mockReturnValue({ state: source })
+  const initial = { ...ViewletLayout.create(1), previewId: 3 }
+  const dragging = (await ViewletLayout.beginBrowserTabDrag(initial, 3)).newState
+  expect(dragging.browserTabDragSource).toBe(3)
+  expect(ViewletLayoutRender2.render[1].apply(initial, dragging)[0][2]).toContain('--BrowserDropOpacity: 0;')
+
+  const overTarget = ViewletLayout.handleBrowserTabDragOver(dragging).newState
+  expect(ViewletLayoutRender2.render[1].apply(dragging, overTarget)[0][2]).toContain('--BrowserDropOpacity: 1;')
+  expect(ViewletLayoutRender2.render[0].isEqual(dragging, overTarget)).toBe(true)
+  expect(ViewletLayout.handleBrowserTabDragOver(overTarget).newState).toBe(overTarget)
+
+  const outsideTarget = ViewletLayout.handleBrowserTabDragLeave(overTarget).newState
+  expect(outsideTarget.browserTabDragSource).toBe(3)
+  expect(ViewletLayoutRender2.render[1].apply(overTarget, outsideTarget)[0][2]).toContain('--BrowserDropOpacity: 0;')
+
+  const cancelled = (await ViewletLayout.endBrowserTabDrag(overTarget, 3)).newState
+  const dropped = (await ViewletLayout.handleBrowserTabDrop(overTarget, -1, -1)).newState
+  for (const finished of [cancelled, dropped]) {
+    expect(finished.browserTabDragSource).toBeUndefined()
+    expect(ViewletLayoutRender2.render[1].apply(overTarget, finished)[0][2]).toContain('--BrowserDropOpacity: 0;')
+    expect(ViewletLayout.handleBrowserTabDragOver(finished).newState).toBe(finished)
+  }
 })

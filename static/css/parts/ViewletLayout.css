@@ -270,6 +270,7 @@
   bottom: 0;
   width: var(--BrowserDropWidth);
   z-index: 100;
+  opacity: var(--BrowserDropOpacity, 0);
   background: var(--EditorDropBackground, #3879d94d);
   outline: 2px solid var(--FocusBorder, #007fd4);
   outline-offset: -2px;
@@ -282,6 +283,7 @@
   right: 0;
   bottom: 0;
   z-index: 100;
+  opacity: var(--BrowserDropOpacity, 0);
   background: var(--EditorDropBackground, #3879d94d);
   outline: 2px solid var(--FocusBorder, #007fd4);
   outline-offset: -2px;
