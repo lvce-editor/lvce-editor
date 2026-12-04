@@ -222,8 +222,8 @@
   {
     "name": "builtin.language-basics-gleam",
     "repository": "github.com/lvce-editor/language-basics-gleam",
-    "version": "1.13.0",
-    "sha256": "5987a4dc9c0d228ba5692b8406af23d729750a74426887f0a7910c9cf3b34482",
+    "version": "1.15.0",
+    "sha256": "3681946814d0e6e9c48c975613c713205886bf9d9c7caabfd8155e31dc3ce984",
     "created": "2025-06-23"
   },
   {
