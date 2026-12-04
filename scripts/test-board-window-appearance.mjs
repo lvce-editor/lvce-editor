@@ -58,10 +58,25 @@ test('native window colors follow the Board layout', { timeout: 180_000 }, async
 
     for (let index = 0; index < 2; index++) {
       await selectLayout(page, 'chat2.showBoardLayout')
-      await expect(page.locator('.BoardView')).toBeVisible()
-      await expect(page.locator('.BoardToolbarWithoutBoard')).toHaveCSS('app-region', 'drag')
+      const board = page.locator('.BoardView')
+      await expect(board).toBeVisible()
+      const toolbar = board.locator('.BoardToolbarWithoutBoard')
+      await expect(toolbar).toHaveCSS('app-region', 'drag')
       await expect.poll(background).toBe('#ffffff')
-      await expect.poll(overlay).toEqual({ color: '#ffffff', symbolColor: '#202124', height: 29 })
+      await expect.poll(overlay).toEqual({ color: '#ffffff66', symbolColor: '#000000', height: 29 })
+
+      const activityBar = page.locator('.AiNativeLayout .ActivityBarLayout')
+      await expect(activityBar.getByRole('button', { name: 'Settings', exact: true })).toBeVisible()
+      const overlayBottom = await page.evaluate(() => navigator.windowControlsOverlay.getTitlebarAreaRect().bottom)
+      assert.equal(overlayBottom, 29)
+      const boardBounds = await board.boundingBox()
+      const toolbarBounds = await toolbar.boundingBox()
+      const activityBarBounds = await activityBar.boundingBox()
+      assert.equal(boardBounds.y, 0)
+      assert.equal(boardBounds.x + boardBounds.width, activityBarBounds.x + activityBarBounds.width)
+      assert.equal(toolbarBounds.x + toolbarBounds.width, activityBarBounds.x)
+      assert.equal(toolbarBounds.y, overlayBottom)
+      assert.equal(activityBarBounds.y, overlayBottom)
 
       await selectLayout(page, 'chat2.showIdeLayout')
       await expect(page.locator('.BoardView')).toBeHidden()

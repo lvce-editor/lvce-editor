@@ -315,6 +315,31 @@
   --ActivityBarForeground: #5f6368;
 }
 
+.AiNativeLayout .BoardView {
+  box-sizing: border-box;
+  border-block-start: 0;
+  padding-block-start: env(titlebar-area-height, 0px);
+}
+
+.AiNativeLayoutRight .ContentArea:has(> .SideBar > .BoardView):has(> .ActivityBarLayout) {
+  /* Let the board paint under the entire overlay, including above the activity bar. */
+  --BoardOverlayActivityBarWidth: calc(var(--ActivityBarWidth) * sign(env(titlebar-area-height, 0px)));
+}
+
+.AiNativeLayoutRight .ContentArea:has(> .ActivityBarLayout) > .SideBar:has(> .BoardView) {
+  width: calc(var(--SideBarWidth) + var(--BoardOverlayActivityBarWidth));
+  margin-right: calc(-1 * var(--BoardOverlayActivityBarWidth));
+}
+
+.AiNativeLayoutRight .ContentArea:has(> .ActivityBarLayout) > .SideBar > .BoardView {
+  padding-right: var(--BoardOverlayActivityBarWidth);
+}
+
+.AiNativeLayoutRight .ContentArea:has(> .SideBar > .BoardView) > .ActivityBarLayout {
+  position: relative;
+  margin-top: env(titlebar-area-height, 0px);
+}
+
 .AiNativeSettings {
   position: relative;
   display: flex;

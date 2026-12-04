@@ -10,7 +10,8 @@ const boardBackground = '#ffffff'
 const appearanceByName = {
   board: {
     backgroundColor: boardBackground,
-    titleBarOverlay: { color: boardBackground, symbolColor: '#202124' },
+    // Let the board show through while keeping dark symbols legible on dark colors and photos.
+    titleBarOverlay: { color: '#ffffff66', symbolColor: '#000000' },
   },
 }
 
