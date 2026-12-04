@@ -24,8 +24,8 @@
   {
     "name": "builtin.devcontainer",
     "repository": "github.com/lvce-editor/devcontainer",
-    "version": "0.19.1",
-    "sha256": "01d9f47d866fc897eb322fc3e52ce804c2a4b465d17f6b6e2904503d48ebc0bf",
+    "version": "0.20.0",
+    "sha256": "428cd95f08f0a2a933edb3616506437906adc7002ee104c8a7cc368c61d94aff",
     "created": "2026-09-06",
     "outputChannelOptions": {
       "dev-containers": {
