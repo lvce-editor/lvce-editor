@@ -51,6 +51,26 @@ jest.unstable_mockModule('../src/parts/PrettyError/PrettyError.js', () => {
   }
 })
 
+const referencesStates = new Map<number, { newState: { focusedIndex: number } }>()
+const invokeReferences = async (command: string, uid: number) => {
+  switch (command) {
+    case 'References.create':
+      referencesStates.set(uid, { newState: { focusedIndex: 2 } })
+      return
+    case 'References.dispose':
+      referencesStates.delete(uid)
+      return
+    case 'References.saveState': {
+      const { newState } = referencesStates.get(uid)!
+      return newState
+    }
+    default:
+      return []
+  }
+}
+
+jest.unstable_mockModule('../src/parts/ReferencesWorker/ReferencesWorker.js', () => ({ invoke: invokeReferences }))
+
 const RendererProcess = await import('../src/parts/RendererProcess/RendererProcess.js')
 
 const Command = await import('../src/parts/Command/Command.js')
@@ -58,6 +78,20 @@ const ViewletManager = await import('../src/parts/ViewletManager/ViewletManager.
 const Viewlet = await import('../src/parts/Viewlet/Viewlet.js')
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ipc.js')
+
+test('workspace serialization saves live references and skips the view after disposal', async () => {
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  const References = await import('../src/parts/ViewletReferences/ViewletReferences.js')
+  const SerializeViewlet = await import('../src/parts/SerializeViewlet/SerializeViewlet.js')
+  const uid = 71
+  await ViewletManager.load({ getModule: async () => References, id: 'References', uid, type: 0 })
+  const live = await SerializeViewlet.serializeInstances(ViewletStates.getAllInstances())
+
+  Viewlet.disposeFunctional(uid)
+
+  await expect(SerializeViewlet.serializeInstances(ViewletStates.getAllInstances())).resolves.toEqual({})
+  expect(live).toEqual({ References: { focusedIndex: 2 } })
+})
 
 test('focus rerenders its commands when load already requested the same focus', async () => {
   jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
