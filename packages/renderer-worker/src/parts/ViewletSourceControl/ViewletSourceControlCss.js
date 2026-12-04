@@ -12,4 +12,5 @@ export const Css = [
   '/css/parts/TreeItem.css',
   '/css/parts/ViewletList.css',
   '/css/parts/ViewletSourceControl.css',
+  '/css/parts/Welcome.css',
 ]
