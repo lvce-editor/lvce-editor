@@ -179,10 +179,10 @@
   {
     "name": "builtin.language-basics-cobol",
     "repository": "github.com/lvce-editor/language-basics-cobol",
-    "version": "1.8.0",
-    "assetName": "language-basics-c-v1.8.0.tar.br",
-    "sha256": "123264f757a41928090d67632585e74766718a5a3ee2f862ebbe89982e6d7a38",
-    "created": "2026-05-18"
+    "version": "1.12.0",
+    "sha256": "64360caeb6ebe39893d4621808f0f7c1bcaf59bfb8d8e01b6c49f3e39f3f0745",
+    "created": "2026-05-18",
+    "assetName": "language-basics-c-v1.12.0.tar.br"
   },
   {
     "name": "builtin.language-basics-docker",
