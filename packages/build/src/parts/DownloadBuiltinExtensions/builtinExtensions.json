@@ -2,8 +2,8 @@
   {
     "name": "builtin.performance-profile-view",
     "repository": "github.com/lvce-editor/performance-profile-view",
-    "version": "0.2.1",
-    "sha256": "bea3d65f3abb86613bfe65abfc4a78c28bf583167e5efcff48a7bbb439844933",
+    "version": "0.6.0",
+    "sha256": "99fd78fdfd46cdd7e4f5d596e339ab1199e16785d2189835959fce7e127f6192",
     "created": "2026-09-29"
   },
   {
@@ -17,15 +17,15 @@
   {
     "name": "builtin.git",
     "repository": "github.com/lvce-editor/git",
-    "version": "5.45.1",
-    "sha256": "844003ae9dc0c0877de461feafd172db9b6136ee2cc5fa2ec96232995f2dd12f",
+    "version": "5.46.0",
+    "sha256": "515e163daaf2cdc6b4ac012431f6c8262a07433e9f6538efab8fb70ae1094f70",
     "created": "2022-07-02"
   },
   {
     "name": "builtin.devcontainer",
     "repository": "github.com/lvce-editor/devcontainer",
-    "version": "0.19.1",
-    "sha256": "01d9f47d866fc897eb322fc3e52ce804c2a4b465d17f6b6e2904503d48ebc0bf",
+    "version": "0.20.0",
+    "sha256": "428cd95f08f0a2a933edb3616506437906adc7002ee104c8a7cc368c61d94aff",
     "created": "2026-09-06",
     "outputChannelOptions": {
       "dev-containers": {
@@ -36,8 +36,8 @@
   {
     "name": "builtin.csv-viewer",
     "repository": "github.com/lvce-editor/csv-viewer",
-    "version": "2.17.0",
-    "sha256": "ea0b63344c643c1c095e13753926f3865b264008b51e7f3490d99b825241c0d6",
+    "version": "2.19.0",
+    "sha256": "66210f1a537286590fc78e599fe822f82d9796eb21824b423cabfa6053511045",
     "created": "2024-10-13"
   },
   {
@@ -57,8 +57,8 @@
   {
     "name": "builtin.chat-view-2",
     "repository": "github.com/lvce-editor/chat-view-2",
-    "version": "1.46.1",
-    "sha256": "3201646418dac53b34b382266f3422d6f1115772e90ba2333a31dc5a16ac1cd2",
+    "version": "1.47.0",
+    "sha256": "16a86d34c738ccb63176b4d0528ce1b98ad845be4197ae9227bde028d13b56d8",
     "created": "2026-11-14"
   },
   {
@@ -72,8 +72,8 @@
   {
     "name": "builtin.pull-request-github",
     "repository": "github.com/lvce-editor/pull-request-github",
-    "version": "1.8.3",
-    "sha256": "69697995589db4e46f070c3e11bf36ebdad68b8f19ffba99e15dece7be2b1e3b",
+    "version": "1.13.0",
+    "sha256": "ed4ecdbfefe12bd274cedb9b0331d0b2e8ed289ce7a60d58b4a6a5d0a86b71ad",
     "created": "2026-08-19",
     "enabled": false
   },
@@ -87,8 +87,8 @@
   {
     "name": "builtin.language-basics-c",
     "repository": "github.com/lvce-editor/language-basics-c",
-    "version": "0.15.4",
-    "sha256": "8e2b1c02159f0e7cd2691e087b6949248bba542440311acfd7bd0f953257048d",
+    "version": "0.16.0",
+    "sha256": "d63b70377b5ff9a7e6bb1e77a27edacd13e3b1b09f2ec9b1dbed842442287f11",
     "created": "2022-06-16"
   },
   {
@@ -130,8 +130,8 @@
   {
     "name": "builtin.remote-ssh",
     "repository": "github.com/lvce-editor/remote-ssh",
-    "version": "0.28.3",
-    "sha256": "8cd7f5711d307a85944c448308c0632d446f4e93895060936686241e84b581a3",
+    "version": "0.29.0",
+    "sha256": "f4bae9b56b1cd7b07e1a0d8a40449a3b7be205888f42c3cfaa6a5ce53e2b96c9",
     "created": "2026-10-29"
   },
   {
@@ -179,10 +179,10 @@
   {
     "name": "builtin.language-basics-cobol",
     "repository": "github.com/lvce-editor/language-basics-cobol",
-    "version": "1.8.0",
-    "assetName": "language-basics-c-v1.8.0.tar.br",
-    "sha256": "123264f757a41928090d67632585e74766718a5a3ee2f862ebbe89982e6d7a38",
-    "created": "2026-05-18"
+    "version": "1.12.0",
+    "sha256": "64360caeb6ebe39893d4621808f0f7c1bcaf59bfb8d8e01b6c49f3e39f3f0745",
+    "created": "2026-05-18",
+    "assetName": "language-basics-c-v1.12.0.tar.br"
   },
   {
     "name": "builtin.language-basics-docker",
@@ -194,8 +194,8 @@
   {
     "name": "builtin.language-basics-dotenv",
     "repository": "github.com/lvce-editor/language-basics-dotenv",
-    "version": "1.17.2",
-    "sha256": "02ba64b16470252c71ce61ecc390945254b5c50ac0dcde4d2ecc2aff96f2a6aa",
+    "version": "1.18.0",
+    "sha256": "14f0e137fc32ca6140f4ec6bf82ca23ead35f8ef5113d843d65f79a1cc6260b3",
     "created": "2022-06-16"
   },
   {
@@ -208,8 +208,8 @@
   {
     "name": "builtin.language-basics-elixir",
     "repository": "github.com/lvce-editor/language-basics-elixir",
-    "version": "0.15.0",
-    "sha256": "72fbd9b85f52aedadd2113cc469a4b29ea76adb09aa5aca39c4397d1a855a313",
+    "version": "0.18.0",
+    "sha256": "b93dd08fc9bd2b1382881fb1e8535bbb78e286f12e9c4f1e52367d49c0603493",
     "created": "2022-06-16"
   },
   {
@@ -222,8 +222,8 @@
   {
     "name": "builtin.language-basics-gleam",
     "repository": "github.com/lvce-editor/language-basics-gleam",
-    "version": "1.13.0",
-    "sha256": "5987a4dc9c0d228ba5692b8406af23d729750a74426887f0a7910c9cf3b34482",
+    "version": "1.15.0",
+    "sha256": "3681946814d0e6e9c48c975613c713205886bf9d9c7caabfd8155e31dc3ce984",
     "created": "2025-06-23"
   },
   {
@@ -257,15 +257,15 @@
   {
     "name": "builtin.language-basics-graphql",
     "repository": "github.com/lvce-editor/language-basics-graphql",
-    "version": "0.12.0",
-    "sha256": "98cb3f10026e96c8e7eb90faab8b501c0f79f5f95db0fa74b2e9843c77425d69",
+    "version": "0.15.0",
+    "sha256": "79be0a47c79226c0d1b28f39e71491e680c70fce1e7ac56a02824ede28f0fd51",
     "created": "2022-10-07"
   },
   {
     "name": "builtin.language-basics-html",
     "repository": "github.com/lvce-editor/language-basics-html",
-    "version": "1.12.1",
-    "sha256": "f9a3d834b9da908a636c548e28b5772f923a0240ea0dc0569d76cedfb8fe234d",
+    "version": "1.13.0",
+    "sha256": "2a4da834eb8c83f72b273ed548fe7439966059b48c24bd587606061147c7fe8a",
     "created": "2022-06-16"
   },
   {
@@ -292,8 +292,8 @@
   {
     "name": "builtin.language-basics-java",
     "repository": "github.com/lvce-editor/language-basics-java",
-    "version": "0.17.0",
-    "sha256": "7d29baad356217de52200ce9ef9d619dd4c9bbafddfd9d290c73414a66e2eb92",
+    "version": "0.21.0",
+    "sha256": "7fbbdd4bd77af750b005881b1fdbf1fbeadc930921b7a0190f633e9df740930a",
     "created": "2022-06-16"
   },
   {
@@ -320,8 +320,8 @@
   {
     "name": "builtin.language-basics-jsx",
     "repository": "github.com/lvce-editor/language-basics-jsx",
-    "version": "1.11.0",
-    "sha256": "c5f2df967faf755fc2d1aca108659f375a6a9807eed952d3f90b995a3dd78e7d",
+    "version": "1.15.0",
+    "sha256": "75679d276b0f5ce74d4529bb039f90bdbdf36f4a043dfae71611d6fb151c7efb",
     "created": "2023-01-30"
   },
   {
@@ -348,8 +348,8 @@
   {
     "name": "builtin.language-basics-markdown",
     "repository": "github.com/lvce-editor/language-basics-markdown",
-    "version": "0.15.1",
-    "sha256": "f2c062856888026a5a6e541529350a2f0ec0d32f00f18daa6a9a53b4c5dee7a4",
+    "version": "0.17.0",
+    "sha256": "cacff44ac5f1c8828cdb9fd2f40449aaa2197cee292af202d3d24dd8591fab48",
     "created": "2022-08-17"
   },
   {
@@ -369,8 +369,8 @@
   {
     "name": "builtin.language-basics-nvmrc",
     "repository": "github.com/lvce-editor/language-basics-nvmrc",
-    "version": "0.13.0",
-    "sha256": "08ea9835f546a54c1eff7cc73d1ff44eacd321d0794d10b198ad020f3c7392d0",
+    "version": "0.15.0",
+    "sha256": "533d3427a7797c6073d55feecb59d8eb8129be7e2b707adcbe42d41fa780353a",
     "created": "2022-09-20"
   },
   {
@@ -411,8 +411,8 @@
   {
     "name": "builtin.language-basics-roc",
     "repository": "github.com/lvce-editor/language-basics-roc",
-    "version": "0.2.0",
-    "sha256": "08643368cfd8c4f78be1efae6b4b7a0fadc11f31f28753aca852e641e4893c63",
+    "version": "0.7.0",
+    "sha256": "78c182db8ce8850c21254715fe58810437ebcfc3a43b84fa8d786e8c497c959a",
     "created": "2026-08-15"
   },
   {
@@ -432,8 +432,8 @@
   {
     "name": "builtin.language-basics-zig",
     "repository": "github.com/lvce-editor/language-basics-zig",
-    "version": "0.3.0",
-    "sha256": "74507381f3dff48c93d3e5756bed3b99eb8529b7c20f89c8c46c2804d089b4ed",
+    "version": "0.8.0",
+    "sha256": "5943cda95e88981d5a51dc320fcf1de0b2905ba22ad0660f43f5ff9be224bda8",
     "created": "2026-08-13"
   },
   {
@@ -474,8 +474,8 @@
   {
     "name": "builtin.language-basics-vue",
     "repository": "github.com/lvce-editor/language-basics-vue",
-    "version": "0.12.0",
-    "sha256": "f260c24f7f2890590f2bc8b0d54fe8333a4077e71ab544b1b7e6a07598d827a8",
+    "version": "0.16.0",
+    "sha256": "adaa37e6a8c4b2b59cc1113b71387f7404fca1c05f620b5ab4c419a55be2287e",
     "created": "2023-01-21"
   },
   {
@@ -502,8 +502,8 @@
   {
     "name": "builtin.language-features-css",
     "repository": "github.com/lvce-editor/language-features-css",
-    "version": "1.22.1",
-    "sha256": "4f1b2dc1ff195906a954a46cace1ffb3cc51e8621a4719c218e142124dca644e",
+    "version": "1.24.0",
+    "sha256": "887f236c63e28fbe3b8bbe372961fb4b470cbadfe6fef7686fa96c38aee1ebf6",
     "created": "2022-06-16"
   },
   {
@@ -523,15 +523,15 @@
   {
     "name": "builtin.language-features-nvmrc",
     "repository": "github.com/lvce-editor/language-features-nvmrc",
-    "version": "1.9.0",
-    "sha256": "e0a2695458f9494dbe6e5a01a388841af0b671892c75d9300287fcad2be86014",
+    "version": "1.11.0",
+    "sha256": "1c4a8987a30fc527c2362c82bcb51782842ad47becbef3d79a452f968dec87e6",
     "created": "2026-07-09"
   },
   {
     "name": "builtin.language-features-typescript",
     "repository": "github.com/lvce-editor/language-features-typescript",
-    "version": "5.38.5",
-    "sha256": "c700a7a80c259367772d9070ef63ceb2f22c0d05acc5e77e659aedcdcca2e4fb",
+    "version": "5.39.0",
+    "sha256": "5dfe2d6f0577e93198a533a46871bbe092c85eef1452dc20975b599b2a94d79e",
     "created": "2022-06-16"
   },
   {
@@ -551,22 +551,22 @@
   {
     "name": "builtin.theme-ayu",
     "repository": "github.com/lvce-editor/theme-ayu",
-    "version": "1.14.0",
-    "sha256": "c1320bed8753c1b2d3c9396a271102126f99e4d72375a3834aa1e11c70b8bc03",
+    "version": "1.16.0",
+    "sha256": "aa56a479b5f8a0dbbdddf532e63615b638968fb62f07eb6ae6d20e519c7a2155",
     "created": "2022-06-16"
   },
   {
     "name": "builtin.theme-cobalt2",
     "repository": "github.com/lvce-editor/theme-cobalt2",
-    "version": "1.11.0",
-    "sha256": "ee19c8e68af35809f88a52058d8e2b725edda186a8d47329f86f93c01377d6a9",
+    "version": "1.15.0",
+    "sha256": "ff7b7efe78c7c1f9288eac7773f1fb2aae18f46b3b51bf85df57dce626408bb7",
     "created": "2022-06-16"
   },
   {
     "name": "builtin.theme-gruvbox",
     "repository": "github.com/lvce-editor/theme-gruvbox",
-    "version": "1.17.0",
-    "sha256": "31ca8e6a97ece254558e1f47dbc84241e509683b2b8888a90d445ef7b4702c17",
+    "version": "1.18.0",
+    "sha256": "f489b88f656cb9ff0362618fe3f44ff22a9e5d771d13e1101077d0ab21526ef7",
     "created": "2022-10-06"
   },
   {
@@ -586,8 +586,8 @@
   {
     "name": "builtin.theme-monokai",
     "repository": "github.com/lvce-editor/theme-monokai",
-    "version": "0.17.0",
-    "sha256": "1fc9f326d61879b7fdef05269f82c71b95a5d25f79a9ff749e15ef0438b10f12",
+    "version": "0.21.0",
+    "sha256": "77814c8782d6db2a51884b4179e4a99eb27df9f5c0640146c77cfe24cf96eec9",
     "created": "2022-06-16"
   },
   {
@@ -600,22 +600,22 @@
   {
     "name": "builtin.theme-palenight",
     "repository": "github.com/lvce-editor/theme-palenight",
-    "version": "0.12.0",
-    "sha256": "61045dc36ef2bb8279d4f6c6530bde8d34818f050930bce751b23be7acc4a631",
+    "version": "0.14.0",
+    "sha256": "41870a7a973f046ba00c8f3e7797bdf7f0ae6c4f32a7051d9f3d76282cadc7f6",
     "created": "2022-06-16"
   },
   {
     "name": "builtin.version-lens",
     "repository": "github.com/lvce-editor/version-lens",
-    "version": "0.1.0",
-    "sha256": "6bd6d6e76697b523f74875a74648b1a898f856decc6ed5e8906cb1170f650354",
+    "version": "0.2.0",
+    "sha256": "cc264e94a67af73ac9412568e99486e56c947af5331e4b36e5884fc0a3f78cff",
     "created": "2026-12-02"
   },
   {
     "name": "builtin.vscode-icons",
     "repository": "github.com/lvce-editor/vscode-icons",
-    "version": "2.9.1",
-    "sha256": "c3f73f69766973183fd9ac7cff785bd4d7a8ca993f15ffcaf54afb03305dd771",
+    "version": "2.12.0",
+    "sha256": "e61c76bf4f4593aef16b7bfd736f080d1f1dfcfb6d24c621810b90d7ad439af2",
     "created": "2022-06-16"
   }
 ]
