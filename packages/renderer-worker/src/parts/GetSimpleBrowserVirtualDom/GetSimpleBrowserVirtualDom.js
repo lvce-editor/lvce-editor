@@ -455,7 +455,7 @@ export const getSimpleBrowserVirtualDom = (
       },
       {
         type: VirtualDomElements.Img,
-        className: `SimpleBrowserSnapshot${suggestions.length > 0 ? ' SimpleBrowserSnapshotSearchSuggestions' : ''}${undimmedSnapshot ? ' SimpleBrowserSnapshotSettingsMenu' : ''}`,
+        className: `SimpleBrowserSnapshot${suggestions.length > 0 ? ' SimpleBrowserSnapshotSearchSuggestions' : ''}${undimmedSnapshot ? ' SimpleBrowserSnapshotUndimmed' : ''}`,
         src: snapshot,
         draggable: false,
         childCount: 0,

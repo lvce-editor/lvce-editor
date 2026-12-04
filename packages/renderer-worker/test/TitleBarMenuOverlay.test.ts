@@ -1,6 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 
 jest.unstable_mockModule('../src/parts/SimpleBrowserOverlay/SimpleBrowserOverlay.js', () => ({
+  TitleBarMenu: 'title-bar-menu',
   hide: jest.fn(),
   show: jest.fn(),
 }))

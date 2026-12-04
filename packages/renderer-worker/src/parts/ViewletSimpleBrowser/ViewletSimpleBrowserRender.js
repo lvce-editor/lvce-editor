@@ -244,7 +244,7 @@ const getDom = (state) => {
     state.loginChallenges?.[0],
     state.historyScrollTop,
     state.historyViewportHeight,
-    state.overlayIds?.includes(SimpleBrowserOverlay.SettingsMenu) ?? false,
+    state.overlayIds?.some((id) => id === SimpleBrowserOverlay.SettingsMenu || id === SimpleBrowserOverlay.TitleBarMenu) ?? false,
     state.downloadStates,
   )
 }

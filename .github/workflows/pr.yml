@@ -515,6 +515,13 @@ jobs:
           app_path=$(find "$PWD/packages/build/.tmp/cpu-profile-deb" -type f -name lvce-oss -executable ! -path '*/resources/*' -print -quit)
           test -n "$app_path"
           LVCE_ELECTRON_PATH="$app_path" xvfb-run -a node --test .tmp/simple-browser-menu-tests/packages/e2e/integration/test-simple-browser-menu-theme.mjs
+      - name: Test packaged Simple Browser with the File menu
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          app_path=$(find "$PWD/packages/build/.tmp/cpu-profile-deb" -type f -name lvce-oss -executable ! -path '*/resources/*' -print -quit)
+          test -n "$app_path"
+          LVCE_ELECTRON_PATH="$app_path" xvfb-run -a node --test scripts/test/simple-browser-file-menu.test.mjs
       - name: Test packaged native font loading
         if: matrix.os == 'ubuntu-24.04'
         shell: bash

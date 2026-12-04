@@ -3,6 +3,7 @@ import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
 export const SettingsMenu = 'settings-menu'
+export const TitleBarMenu = 'title-bar-menu'
 
 const run = async (method, overlayId) => {
   const instances = new Set(ViewletStates.getValues())
