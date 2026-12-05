@@ -600,8 +600,8 @@
   {
     "name": "builtin.theme-palenight",
     "repository": "github.com/lvce-editor/theme-palenight",
-    "version": "0.14.0",
-    "sha256": "41870a7a973f046ba00c8f3e7797bdf7f0ae6c4f32a7051d9f3d76282cadc7f6",
+    "version": "0.15.0",
+    "sha256": "cbfd377d89f3768f59737f86eb738711b1b39738ea96e27ef7816641503b2bed",
     "created": "2022-06-16"
   },
   {
