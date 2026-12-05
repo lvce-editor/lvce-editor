@@ -257,8 +257,8 @@
   {
     "name": "builtin.language-basics-graphql",
     "repository": "github.com/lvce-editor/language-basics-graphql",
-    "version": "0.15.0",
-    "sha256": "79be0a47c79226c0d1b28f39e71491e680c70fce1e7ac56a02824ede28f0fd51",
+    "version": "0.16.0",
+    "sha256": "754c709692ba7fdcba9740e78346e68b49e866a8976c0f6ff1c880e2592f629b",
     "created": "2022-10-07"
   },
   {
