@@ -36,8 +36,8 @@
   {
     "name": "builtin.csv-viewer",
     "repository": "github.com/lvce-editor/csv-viewer",
-    "version": "2.19.0",
-    "sha256": "66210f1a537286590fc78e599fe822f82d9796eb21824b423cabfa6053511045",
+    "version": "2.20.0",
+    "sha256": "e01c9af5c8108e3b04e1a41687f25007a61d65164b69aef3b2a0134e6a93b251",
     "created": "2024-10-13"
   },
   {
