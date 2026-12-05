@@ -24,8 +24,8 @@
     "@electron/osx-sign": "^2.7.2",
     "@electron/rebuild": "^4.2.1",
     "@jest/globals": "^30.5.2",
-    "@rollup/plugin-babel": "^7.1.0",
-    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-babel": "^7.2.0",
+    "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@types/bytes": "^3.1.7",
     "@types/fs-extra": "^11.0.4",
@@ -35,12 +35,12 @@
     "electron-builder": "^26.18.1",
     "execa": "^9.6.1",
     "extract-zip": "^2.0.1",
-    "glob": "^14.0.6"
+    "glob": "^15.0.0"
   },
   "dependencies": {
     "@fontsource-variable/fira-code": "^5.3.0",
     "@lvce-editor/assert": "^1.11.0",
-    "@lvce-editor/session-replay-worker": "^1.6.1",
+    "@lvce-editor/session-replay-worker": "^1.9.0",
     "@lvce-editor/verror": "^1.7.0",
     "bytes": "^3.1.2",
     "esbuild": "^0.28.2",
@@ -48,7 +48,7 @@
     "got": "^16.2.0",
     "gzip-size": "^7.0.0",
     "minimist": "^1.2.8",
-    "p-map": "^7.1.1",
+    "p-map": "^7.1.2",
     "pretty-bytes": "^7.2.0",
     "rollup": "^4.68.8",
     "tar-fs": "^3.1.4"
