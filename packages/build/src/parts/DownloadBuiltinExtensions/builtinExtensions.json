@@ -264,8 +264,8 @@
   {
     "name": "builtin.language-basics-html",
     "repository": "github.com/lvce-editor/language-basics-html",
-    "version": "1.13.0",
-    "sha256": "2a4da834eb8c83f72b273ed548fe7439966059b48c24bd587606061147c7fe8a",
+    "version": "1.14.0",
+    "sha256": "eb84152c2437be554df13a36045f157e6becdcc2f77e6287192a74951d6bd66c",
     "created": "2022-06-16"
   },
   {
