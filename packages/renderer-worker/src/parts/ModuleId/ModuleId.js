@@ -130,3 +130,5 @@ export const SideBar = 161
 
 
 export const Authentication = 163
+
+export const Diagnostics = 164
