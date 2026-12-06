@@ -12,6 +12,8 @@ export const load = (moduleId) => {
       return import('../Audio/Audio.ipc.js')
     case ModuleId.AutoUpdater:
       return import('../AutoUpdater/AutoUpdater.ipc.js')
+    case ModuleId.Diagnostics:
+      return import('../Diagnostics/Diagnostics.ipc.ts')
     case ModuleId.GetActiveEditor:
       return import('../GetActiveEditor/GetActiveEditor.ipc.js')
     case ModuleId.Document:

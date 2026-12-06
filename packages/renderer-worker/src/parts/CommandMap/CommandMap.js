@@ -279,6 +279,7 @@ export const commandMap = {
   'Focus.removeAdditionalFocus': lazy('Focus.removeAdditionalFocus'),
   'Focus.setAdditionalFocus': lazy('Focus.setAdditionalFocus'),
   'Focus.setFocus': lazy('Focus.setFocus'),
+  'Diagnostics.getDiagnostics': lazy('Diagnostics.getDiagnostics'),
   'GetActiveEditor.getActiveEditorInfo': lazy('GetActiveEditor.getActiveEditorInfo'),
   'GetActiveEditor.openColorPicker': lazy('GetActiveEditor.openColorPicker'),
   'GetActiveEditor.getActiveEditorId': lazy('GetActiveEditor.getActiveEditorId'),

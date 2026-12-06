@@ -42,6 +42,8 @@ export const getModuleId = (commandId) => {
       return ModuleId.Document
     case 'Blob':
       return ModuleId.Blob
+    case 'Diagnostics':
+      return ModuleId.Diagnostics
     case 'GetActiveEditor':
       return ModuleId.GetActiveEditor
     case 'BulkReplacement':

@@ -33,6 +33,7 @@ jest.unstable_mockModule('../src/parts/ViewletManager/ViewletManager.js', () => 
 jest.unstable_mockModule('../src/parts/GetActiveEditor/GetActiveEditor.js', () => ({
   getActiveEditorInfo: jest.fn(async () => ({ id: 42, uri: 'memfs:///preview.css' })),
   getOpenEditorUris: jest.fn(async () => ['memfs:///source.ts', 'memfs:///hidden.ts']),
+  getOpenTextDocument: jest.fn(async (uri) => ({ id: 42, uri, text: 'let x: number = ""', modified: false })),
   openColorPicker: jest.fn(async () => {}),
   getSelections: jest.fn(async () => [0, 1, 0, 4]),
   setSelections: jest.fn(async () => {}),
@@ -47,6 +48,7 @@ const ViewletManager = await import('../src/parts/ViewletManager/ViewletManager.
 const Viewlet = await import('../src/parts/Viewlet/Viewlet.js')
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
 const ExtensionHostCommands = await import('../src/parts/ExtensionHost/ExtensionHostCommands.js')
+const LanguagesState = await import('../src/parts/LanguagesState/LanguagesState.js')
 
 const options = (id: string) => ({
   id,
@@ -391,5 +393,24 @@ test('open editor snapshot includes inactive tabs from the requesting applicatio
   jest.clearAllMocks()
   await expect(Application.execute('source', 'GetActiveEditor.getOpenEditorUris')).resolves.toEqual(['memfs:///source.ts', 'memfs:///hidden.ts'])
   expect(GetActiveEditor.getOpenEditorUris).toHaveBeenCalledWith('source')
+  expect(ViewletManager.executeForApplication).not.toHaveBeenCalled()
+})
+
+test('diagnostics consumer api runs diagnostic providers in the requesting application', async () => {
+  await Application.create(options('preview'))
+  LanguagesState.addExtension('.ts', 'typescript')
+  jest.clearAllMocks()
+  const diagnostic = { columnIndex: 4, message: "Type 'string' is not assignable to type 'number'.", rowIndex: 0, type: 'error' }
+  jest.mocked(ExtensionManagementWorker.invoke).mockResolvedValueOnce([diagnostic])
+  await expect(Application.execute('preview', 'Diagnostics.getDiagnostics', ['memfs:///preview/a.ts'])).resolves.toEqual([
+    { ...diagnostic, uri: 'memfs:///preview/a.ts' },
+  ])
+  expect(GetActiveEditor.getOpenTextDocument).toHaveBeenCalledWith('memfs:///preview/a.ts', 'preview')
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
+    'Extensions.invokeForApplication',
+    'preview',
+    'Extensions.executeDiagnosticProvider',
+    { documentId: 42, languageId: 'typescript', text: 'let x: number = ""', uri: 'memfs:///preview/a.ts' },
+  )
   expect(ViewletManager.executeForApplication).not.toHaveBeenCalled()
 })
