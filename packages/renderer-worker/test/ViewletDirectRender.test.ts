@@ -1,7 +1,6 @@
 import { expect, test } from '@jest/globals'
 import * as ViewletAbout from '../src/parts/ViewletAbout/ViewletAbout.ipc.ts'
 import * as ViewletActivityBar from '../src/parts/ViewletActivityBar/ViewletActivityBar.ipc.ts'
-import * as ViewletChat from '../src/parts/ViewletChat/ViewletChat.ipc.ts'
 import * as ViewletChatDebug from '../src/parts/ViewletChatDebug/ViewletChatDebug.ipc.js'
 import * as ViewletDiffEditor2 from '../src/parts/ViewletDiffEditor2/ViewletDiffEditor2.ipc.js'
 import * as ViewletExtensionDetail from '../src/parts/ViewletExtensionDetail/ViewletExtensionDetail.ipc.ts'
@@ -26,7 +25,6 @@ import * as ViewletTitleBar from '../src/parts/ViewletTitleBar/ViewletTitleBar.i
 test.each([
   ['about', ViewletAbout],
   ['activity bar', ViewletActivityBar],
-  ['chat', ViewletChat],
   ['chat debug', ViewletChatDebug],
   ['diff', ViewletDiffEditor2],
   ['extension detail', ViewletExtensionDetail],

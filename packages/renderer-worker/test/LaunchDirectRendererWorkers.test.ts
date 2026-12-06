@@ -44,7 +44,6 @@ const JsonRpc = await import('../src/parts/JsonRpc/JsonRpc.js')
 const LaunchAboutViewWorker = await import('../src/parts/LaunchAboutViewWorker/LaunchAboutViewWorker.js')
 const LaunchActivityBarWorker = await import('../src/parts/LaunchActivityBarWorker/LaunchActivityBarWorker.ts')
 const LaunchChatDebugViewWorker = await import('../src/parts/LaunchChatDebugViewWorker/LaunchChatDebugViewWorker.js')
-const LaunchChatViewWorker = await import('../src/parts/LaunchChatViewWorker/LaunchChatViewWorker.js')
 const LaunchDiffViewWorker = await import('../src/parts/LaunchDiffViewWorker/LaunchDiffViewWorker.js')
 const LaunchExtensionSearchViewWorker = await import('../src/parts/LaunchExtensionSearchViewWorker/LaunchExtensionSearchViewWorker.js')
 const LaunchKeyBindingsViewWorker = await import('../src/parts/LaunchKeyBindingsViewWorker/LaunchKeyBindingsViewWorker.js')
@@ -82,7 +81,6 @@ test.each([
 
   ['about', LaunchAboutViewWorker.launchAboutViewWorker, 'About.handleMessagePort', 'About'],
   ['activity bar', LaunchActivityBarWorker.launchActivityBarWorker, 'ActivityBar.handleMessagePort', 'ActivityBar'],
-  ['chat', LaunchChatViewWorker.launchChatViewWorker, 'Chat.handleMessagePort', 'Chat'],
   ['chat debug', LaunchChatDebugViewWorker.launchChatDebugViewWorker, 'ChatDebug.handleMessagePort', 'ChatDebug'],
   ['diff', LaunchDiffViewWorker.launchDiffViewWorker, 'DiffView.handleMessagePort', 'DiffView'],
   ['extension search', LaunchExtensionSearchViewWorker.launchExtensionSearchViewWorker, 'SearchExtensions.handleMessagePort', 'SearchExtensions'],

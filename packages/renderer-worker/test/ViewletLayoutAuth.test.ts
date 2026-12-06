@@ -1,6 +1,5 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 import * as PlatformType from '../src/parts/PlatformType/PlatformType.js'
-import * as ViewletModuleId from '../src/parts/ViewletModuleId/ViewletModuleId.js'
 
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
   return {
@@ -54,21 +53,6 @@ jest.unstable_mockModule('../src/parts/ActivityBarWorker/ActivityBarWorker.js', 
   }
 })
 
-jest.unstable_mockModule('../src/parts/ChatViewWorker/ChatViewWorker.js', () => {
-  return {
-    invoke: jest.fn(async (command) => {
-      switch (command) {
-        case 'Chat.diff2':
-          return [1]
-        case 'Chat.render2':
-          return [['Chat.rendered']]
-        default:
-          return undefined
-      }
-    }),
-  }
-})
-
 jest.unstable_mockModule('../src/parts/Location/Location.js', () => {
   return {
     getHref: jest.fn(() => {
@@ -80,7 +64,6 @@ jest.unstable_mockModule('../src/parts/Location/Location.js', () => {
 const Command = await import('../src/parts/Command/Command.js')
 const AuthWorker = await import('../src/parts/AuthWorker/AuthWorker.js')
 const ActivityBarWorker = await import('../src/parts/ActivityBarWorker/ActivityBarWorker.js')
-const ChatViewWorker = await import('../src/parts/ChatViewWorker/ChatViewWorker.js')
 const Location = await import('../src/parts/Location/Location.js')
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
 
@@ -190,8 +173,7 @@ test('account layout commands delegate selection and removal to auth worker', as
   AuthWorker.removeAccount.mockResolvedValue({ authAccessToken: '', userName: '', userState: 'loggedOut' })
 
   const accounts = await ViewletLayout.getAccounts()
-  const stateWithChat = { ...ViewletLayout.create(20), secondarySideBarId: 3, secondarySideBarView: ViewletModuleId.Chat }
-  const selected = await ViewletLayout.useAccount(stateWithChat, 'account-2')
+  const selected = await ViewletLayout.useAccount(ViewletLayout.create(20), 'account-2')
   const removed = await ViewletLayout.removeAccount(ViewletLayout.create(21), 'account-1')
 
   expect(accounts).toEqual([{ active: true, id: 'account-1' }])
@@ -200,14 +182,6 @@ test('account layout commands delegate selection and removal to auth worker', as
   expect(AuthWorker.removeAccount).toHaveBeenCalledWith('account-1')
   expect(selected.newState).toMatchObject({ userName: 'User Two', userState: 'loggedIn' })
   expect(removed.newState).toMatchObject({ userName: '', userState: 'loggedOut' })
-  expect(ChatViewWorker.invoke).toHaveBeenCalledWith('Chat.handleAuthStateChange', 3, {
-    authAccessToken: 'token-2',
-    authErrorMessage: '',
-    userName: 'User Two',
-    userState: 'loggedIn',
-    userSubscriptionPlan: '',
-    userUsedTokens: 0,
-  })
 })
 
 test('connected provider accounts are listed without secrets and disconnect through auth worker', async () => {
@@ -280,12 +254,10 @@ test('openCommandPalette delegates to QuickPick.showCommands', async () => {
   })
 })
 
-test('setAuthState fans auth changes out to activity bar and chat when visible', async () => {
+test('setAuthState updates the activity bar when it is visible', async () => {
   const state = {
     ...ViewletLayout.create(1),
     activityBarId: 2,
-    secondarySideBarId: 3,
-    secondarySideBarView: 'Chat',
   }
 
   const result = await ViewletLayout.setAuthState(state, {
@@ -310,14 +282,6 @@ test('setAuthState fans auth changes out to activity bar and chat when visible',
     },
     'Lvce Editor - OSS',
   )
-  expect(ChatViewWorker.invoke).toHaveBeenCalledWith('Chat.handleAuthStateChange', 3, {
-    authAccessToken: 'token-1',
-    authErrorMessage: '',
-    userName: 'Test User',
-    userState: 'loggedIn',
-    userSubscriptionPlan: 'pro',
-    userUsedTokens: 42,
-  })
   expect(Array.isArray(result.commands)).toBe(true)
 })
 

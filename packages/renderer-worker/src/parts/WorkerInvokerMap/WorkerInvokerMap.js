@@ -2,7 +2,6 @@ import * as AboutViewWorker from '../AboutViewWorker/AboutViewWorker.js'
 import * as AccountsViewWorker from '../AccountsViewWorker/AccountsViewWorker.ts'
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ChatDebugViewWorker from '../ChatDebugViewWorker/ChatDebugViewWorker.js'
-import * as ChatViewWorker from '../ChatViewWorker/ChatViewWorker.js'
 import * as CookieImportViewWorker from '../CookieImportViewWorker/CookieImportViewWorker.ts'
 import * as ComponentStateWorker from '../ComponentStateWorker/ComponentStateWorker.js'
 import * as DialogWorker from '../DialogWorker/DialogWorker.js'
@@ -37,7 +36,6 @@ const workerInvokers = {
   accountsView: AccountsViewWorker,
   activityBar: ActivityBarWorker,
   chatDebug: ChatDebugViewWorker,
-  chatView: ChatViewWorker,
   cookieImportView: CookieImportViewWorker,
   componentState: ComponentStateWorker,
   dialogWorker: DialogWorker,
