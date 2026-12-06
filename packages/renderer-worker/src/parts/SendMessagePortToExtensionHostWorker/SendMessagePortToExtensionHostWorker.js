@@ -11,8 +11,6 @@ import * as ChatMessageParsingWorker from '../ChatMessageParsingWorker/ChatMessa
 import * as ChatNetworkWorker from '../ChatNetworkWorker/ChatNetworkWorker.js'
 import * as ChatStorageWorker from '../ChatStorageWorker/ChatStorageWorker.js'
 import * as ChatToolWorker from '../ChatToolWorker/ChatToolWorker.js'
-import * as ChatViewModelWorker from '../ChatViewModelWorker/ChatViewModelWorker.js'
-import * as ChatViewWorker from '../ChatViewWorker/ChatViewWorker.js'
 import * as ClipBoardWorker from '../ClipBoardWorker/ClipBoardWorker.js'
 import * as ComponentStateWorker from '../ComponentStateWorker/ComponentStateWorker.js'
 import * as CookieImportViewWorker from '../CookieImportViewWorker/CookieImportViewWorker.ts'
@@ -64,7 +62,6 @@ const directViewWorkers = {
   About: [AboutViewWorker, 'About.handleMessagePort'],
   Accounts: [AccountsViewWorker, 'Accounts.handleMessagePort'],
   ActivityBar: [ActivityBarWorker, 'ActivityBar.handleMessagePort'],
-  Chat: [ChatViewWorker, 'Chat.handleMessagePort'],
   ChatDebug: [ChatDebugViewWorker, 'ChatDebug.handleMessagePort'],
   ComponentState: [ComponentStateWorker, 'ComponentState.handleMessagePort'],
   CookieImportView: [CookieImportViewWorker, 'CookieImportView.handleMessagePort'],
@@ -283,12 +280,6 @@ export const sendMessagePortToChatStorageWorker = async (port, initialCommand, r
   Assert.object(port)
   Assert.string(initialCommand)
   await ChatStorageWorker.invokeAndTransfer(initialCommand, port, rpcId)
-}
-
-export const sendMessagePortToChatViewModel = async (port, initialCommand, rpcId) => {
-  Assert.object(port)
-  Assert.string(initialCommand)
-  await ChatViewModelWorker.invokeAndTransfer(initialCommand, port, rpcId)
 }
 
 export const sendMessagePortToChatCoordinatorWorker = async (port, initialCommand, rpcId) => {
