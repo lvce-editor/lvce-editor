@@ -9,6 +9,10 @@ test('avif', () => {
   expect(GetMimeType.getMimeType('.avif')).toBe('image/avif')
 })
 
+test('wasm', () => {
+  expect(GetMimeType.getMimeType('.wasm')).toBe('application/wasm')
+})
+
 test.each([
   ['unknown extension', '.unknown', 'application/octet-stream'],
   ['JavaScript', '.js', 'text/javascript'],
