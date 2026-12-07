@@ -42,6 +42,17 @@ test('json', () => {
   expect(GetMimeType.getMimeType('.json')).toBe('application/json')
 })
 
+test('wasm', () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    expect(GetMimeType.getMimeType('.wasm')).toBe('application/wasm')
+    expect(GetMimeType.getMimeType('.WASM')).toBe('application/wasm')
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    warn.mockRestore()
+  }
+})
+
 test.each([
   ['.mp4', 'video/mp4'],
   ['.oga', 'audio/ogg'],

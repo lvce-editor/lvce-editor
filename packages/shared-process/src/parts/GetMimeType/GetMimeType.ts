@@ -53,6 +53,8 @@ export const getMimeType = (fileExtension: string): string => {
       return MimeType.ImageTiff
     case '.ttf':
       return MimeType.FontTtf
+    case '.wasm':
+      return MimeType.ApplicationWasm
     case '.wav':
       return MimeType.AudioWav
     case '.webm':

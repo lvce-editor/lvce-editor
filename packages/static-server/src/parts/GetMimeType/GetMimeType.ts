@@ -29,6 +29,8 @@ export const getMimeType = (fileExtension: string): string => {
       return MimeType.ApplicationJson
     case '.mp3':
       return MimeType.AudioMpeg
+    case '.wasm':
+      return MimeType.ApplicationWasm
     case '.webm':
       return MimeType.VideoWebm
     case '.ico':
