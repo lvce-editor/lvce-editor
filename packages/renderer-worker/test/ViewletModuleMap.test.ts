@@ -97,7 +97,6 @@ const genericWorkerViewlets = [
   ViewletModuleId.About,
   ViewletModuleId.Accounts,
   ViewletModuleId.ActivityBar,
-  ViewletModuleId.Chat,
   ViewletModuleId.ChatDebug,
   ViewletModuleId.ComponentState,
   ViewletModuleId.Dialog,
