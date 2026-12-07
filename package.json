@@ -46,7 +46,7 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@lvce-editor/eslint-config": "^19.2.0",
+    "@lvce-editor/eslint-config": "^18.17.0",
     "@lvce-editor/rpc": "^6.25.0",
     "@playwright/test": "1.65.2",
     "@types/jest": "^30.0.0",
