@@ -783,6 +783,30 @@ test('openSideBarView reloads a visible References view with the new file target
   expect(handleSideBarViewletChange).toHaveBeenCalledWith(sideBarState, 'References', false, '/workspace/target.ts')
 })
 
+test('openSideBarView reloads a visible References view for the active editor when focused', async () => {
+  mockActivityBarRender()
+  const handleSideBarViewletChange = jest.fn((state: any, _moduleId: string, _restore: boolean, _fileReferenceUri: null) => state)
+  const sideBarState = {}
+  // @ts-ignore
+  ViewletStates.getAllInstances.mockReturnValue({
+    12: {
+      factory: { Commands: { handleSideBarViewletChange } },
+      renderedState: sideBarState,
+      state: sideBarState,
+    },
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    sideBarView: 'References',
+    sideBarVisible: true,
+  }
+
+  await ViewletLayout.openSideBarView(state, 'References', true, undefined)
+
+  expect(handleSideBarViewletChange).toHaveBeenCalledWith(sideBarState, 'References', false, null)
+})
+
 test('openSideBarView does not request focus by default', async () => {
   mockActivityBarRender()
   const state = {
