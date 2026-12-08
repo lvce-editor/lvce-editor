@@ -72,8 +72,8 @@
   {
     "name": "builtin.pull-request-github",
     "repository": "github.com/lvce-editor/pull-request-github",
-    "version": "1.13.0",
-    "sha256": "ed4ecdbfefe12bd274cedb9b0331d0b2e8ed289ce7a60d58b4a6a5d0a86b71ad",
+    "version": "1.13.1",
+    "sha256": "e927e6446ae0f131d86d938c599b8fad901a2eea097d45f287ca426a48d6d3b6",
     "created": "2026-08-19",
     "enabled": false
   },
