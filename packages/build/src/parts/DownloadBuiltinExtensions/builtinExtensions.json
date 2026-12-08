@@ -530,8 +530,8 @@
   {
     "name": "builtin.language-features-typescript",
     "repository": "github.com/lvce-editor/language-features-typescript",
-    "version": "5.39.0",
-    "sha256": "5dfe2d6f0577e93198a533a46871bbe092c85eef1452dc20975b599b2a94d79e",
+    "version": "5.42.0",
+    "sha256": "0affa699b25e829ed816bb0591a098ea5f9d6d69115afce0c938c115c42f5c5a",
     "created": "2022-06-16"
   },
   {
