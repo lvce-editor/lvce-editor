@@ -14,6 +14,7 @@ import * as AutoUpdateType from '../AutoUpdateType/AutoUpdateType.js'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
+import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
 import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
@@ -3385,7 +3386,19 @@ const getActiveSideBarExtensionId = (state: LayoutState): string => {
   return sideBarInstance?.state?.currentExtensionId || ''
 }
 
+// Code lenses are owned by the editor worker. Re-query them so lenses from an extension
+// that was just disabled disappear without reopening the document. Do not block layout on it.
+// If the editor worker was never started there are no open editors, so nothing to refresh.
+// Do not start it here: board setup must not load the editor worker before a workspace opens.
+const refreshCodeLensesInBackground = (): void => {
+  if (!EditorWorker.isCreated()) {
+    return
+  }
+  void Promise.try(() => EditorWorker.invoke('Editor.refreshCodeLensAll')).catch(() => {})
+}
+
 export const handleExtensionsChanged = async (state: LayoutState, extensionId?: string, disabled?: boolean): Promise<LayoutStateResult> => {
+  refreshCodeLensesInBackground()
   const globalEventResult = await callGlobalEvent(state, 'handleExtensionsChanged', extensionId, disabled)
   // Workers have already queued these transactions. Commit them before an extension
   // provider query can delay every subsequent direct render of the same views.
