@@ -6,6 +6,7 @@ const cacheName = 'editor-file-cache'
 const maxBytes = 10 * 1024 * 1024
 const expiresIn = 90 * 24 * 60 * 60 * 1000
 const uriSuffixRegex = /[?#]/
+const nonPrintableAsciiRegex = /[^\x20-\x7e]/gu
 const writeQueues = new Map()
 const writeVersions = new Map()
 
@@ -56,6 +57,19 @@ const getContentType = (uri) => {
   const path = uri.split(uriSuffixRegex, 1)[0]
   const contentType = path.endsWith('.json') ? 'application/json' : 'text/plain'
   return `${contentType}; charset=utf-8`
+}
+
+// HTTP header values must be ByteStrings without control characters,
+// so percent-encode any character outside printable ASCII to keep writes from failing.
+const toHeaderValue = (value) => {
+  return value.replace(nonPrintableAsciiRegex, (char) => {
+    try {
+      return encodeURIComponent(char)
+    } catch {
+      // lone surrogates cannot be encoded
+      return '?'
+    }
+  })
 }
 
 const getStat = (applicationId, uri) =>
@@ -131,6 +145,7 @@ export const set = async (applicationId, uri, fingerprint, content) => {
       expires,
       'x-lvce-created-at': createdAtHeader,
       'x-lvce-editor-file-stat': fingerprint,
+      'x-lvce-uri': toHeaderValue(uri),
     })
     if (!result?.success) {
       throw new Error(result?.errorMessage || 'Failed to cache editor file')
