@@ -45,7 +45,7 @@ test('openFolder - unsupported', async () => {
 
   expect(Command.execute).toHaveBeenNthCalledWith(2, 'Dialog.showWarning', {
     message: "Your browser doesn't support opening local folders.",
-    title: 'Opening Local Folders is Unsupported',
+    title: 'Open folders is unsupported on this browser',
   })
 })
 
@@ -57,7 +57,7 @@ test('openFolder - unsupported in Firefox', async () => {
 
   expect(Command.execute).toHaveBeenNthCalledWith(2, 'Dialog.showWarning', {
     message: "Firefox doesn't support opening local folders.",
-    title: 'Opening Local Folders is Unsupported',
+    title: 'Open folders is unsupported on Firefox',
   })
 })
 
@@ -69,7 +69,7 @@ test('openFolder - unsupported in Safari', async () => {
 
   expect(Command.execute).toHaveBeenNthCalledWith(2, 'Dialog.showWarning', {
     message: "Safari doesn't support opening local folders.",
-    title: 'Opening Local Folders is Unsupported',
+    title: 'Open folders is unsupported on Safari',
   })
 })
 
