@@ -333,7 +333,8 @@ export const setTitle = (state, title) => {
 
 // TODO no default parameter -> monomorphism
 export const openViewlet = async (state, moduleId, focus = false, args) => {
-  await Command.execute('Layout.openSideBarViewlet', moduleId)
+  // Forward focus so Find All References reloads an already open References view.
+  await Command.execute('Layout.openSideBarViewlet', moduleId, focus, args)
 
   return state
 }
