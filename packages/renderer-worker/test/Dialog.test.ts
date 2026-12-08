@@ -257,7 +257,7 @@ test('showMessageBox ends type-ahead when the dialog fails', async () => {
   const showMessageBox = jest.fn(async () => {
     throw new Error('dialog failed')
   })
-  const invoke = jest.fn(async () => {})
+  const invoke = jest.fn(async (method: string) => {})
   jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showMessageBox }))
   jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke }))
   const Dialog = await import('../src/parts/Dialog/Dialog.js')
