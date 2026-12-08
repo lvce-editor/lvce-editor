@@ -3388,7 +3388,12 @@ const getActiveSideBarExtensionId = (state: LayoutState): string => {
 
 // Code lenses are owned by the editor worker. Re-query them so lenses from an extension
 // that was just disabled disappear without reopening the document. Do not block layout on it.
+// If the editor worker was never started there are no open editors, so nothing to refresh.
+// Do not start it here: board setup must not load the editor worker before a workspace opens.
 const refreshCodeLensesInBackground = (): void => {
+  if (!EditorWorker.isCreated()) {
+    return
+  }
   void Promise.try(() => EditorWorker.invoke('Editor.refreshCodeLensAll')).catch(() => {})
 }
 
