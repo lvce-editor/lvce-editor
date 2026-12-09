@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
+import * as UtilityProcessWorker from '../UtilityProcessWorker/UtilityProcessWorker.ts'
 
 // Experimental memory optimized build (`--memory-optimized`): the main process
 // and the shared process are bundled into one file. Forking the shared process
@@ -78,10 +79,18 @@ export const createInProcessUtilityProcess = ({ argv, start }: { argv: readonly 
   return child
 }
 
-export const install = (utilityProcess: any, start: Start = startSharedProcess): void => {
+export interface InstallOptions {
+  /** Electron's `MessageChannelMain`. When set, selected helper processes run in worker threads. */
+  readonly MessageChannelMain?: any
+}
+
+export const install = (utilityProcess: any, start: Start = startSharedProcess, { MessageChannelMain }: InstallOptions = {}): void => {
   const originalFork = utilityProcess.fork
   utilityProcess.fork = (path: string, args: readonly string[] = [], options?: any): any => {
     if (!isSharedProcessPath(path)) {
+      if (MessageChannelMain && UtilityProcessWorker.isWorkerPath(path, options)) {
+        return UtilityProcessWorker.create(path, args, options, MessageChannelMain)
+      }
       return originalFork.call(utilityProcess, path, args, options)
     }
     // The utility process would see [execPath, modulePath, ...args] as argv.

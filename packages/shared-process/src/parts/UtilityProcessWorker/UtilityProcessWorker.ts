@@ -1,0 +1,184 @@
+import { EventEmitter } from 'node:events'
+import { MessageChannel, Worker } from 'node:worker_threads'
+
+// Experimental memory optimized build (`--memory-optimized`): some helper
+// processes which the main process would fork as Electron utility processes
+// run in Node worker threads of the main process instead. A worker thread
+// keeps its own module instances, globals, `process.argv` and `process.env`,
+// and an uncaught error only ends the worker, but it needs much less memory
+// than a separate Chromium utility process.
+//
+// The worker sees the same API as a utility process: `process.parentPort`
+// receives `{ data, ports }` message events and transferred Electron
+// `MessagePortMain` objects are bridged to Node message ports.
+
+const workerPathRegexes: readonly RegExp[] = [
+  /[\\/]node_modules[\\/]@lvce-editor[\\/]file-system-process[\\/]dist[\\/]index\.js$/,
+  /[\\/]node_modules[\\/]@lvce-editor[\\/]file-watcher-process[\\/]dist[\\/]index\.js$/,
+  /[\\/]node_modules[\\/]@lvce-editor[\\/]search-process[\\/]dist[\\/]index\.js$/,
+  /[\\/]extensions[\\/]builtin\.git[\\/]node[\\/]gitProcess\.js$/,
+]
+
+/**
+ * Only helpers which are known to work in a worker thread are moved. Others,
+ * e.g. processes with native modules or third party extension code, keep
+ * their utility process.
+ */
+export const isWorkerPath = (path: string, options?: any): boolean => {
+  if (options && Array.isArray(options.execArgv) && options.execArgv.length > 0) {
+    return false
+  }
+  return workerPathRegexes.some((regex) => regex.test(path))
+}
+
+export const portsKey = '__lvceMemoryOptimizedPorts'
+
+const isPortsMessage = (message: any): boolean => {
+  return Boolean(message) && typeof message === 'object' && message[portsKey] === true
+}
+
+/**
+ * Runs in the worker before the helper module. Installs a replacement for
+ * the `process.parentPort` of a utility process.
+ */
+export const workerBootstrap = `'use strict'
+const { EventEmitter } = require('node:events')
+const { parentPort: realParentPort, workerData } = require('node:worker_threads')
+const { pathToFileURL } = require('node:url')
+const portsKey = ${JSON.stringify(portsKey)}
+const isPortsMessage = (message) => Boolean(message) && typeof message === 'object' && message[portsKey] === true
+class MessagePortMain extends EventEmitter {
+  constructor(port) {
+    super()
+    this._port = port
+    port.on('message', (message) => this.emit('message', toEvent(message)))
+    port.on('close', () => this.emit('close'))
+  }
+  postMessage(data, transfer) {
+    send(this._port, data, transfer)
+  }
+  start() {
+    this._port.start()
+  }
+  close() {
+    this._port.close()
+  }
+}
+const toEvent = (message) => {
+  if (isPortsMessage(message)) {
+    return { data: message.data, ports: message.ports.map((port) => new MessagePortMain(port)) }
+  }
+  return { data: message, ports: [] }
+}
+const send = (target, data, transfer) => {
+  if (!transfer || transfer.length === 0) {
+    target.postMessage(data)
+    return
+  }
+  const ports = transfer.map((port) => port._port)
+  target.postMessage({ [portsKey]: true, data, ports }, ports)
+}
+const parentPort = new EventEmitter()
+realParentPort.on('message', (message) => parentPort.emit('message', toEvent(message)))
+parentPort.postMessage = (data) => realParentPort.postMessage(data)
+parentPort.start = () => {}
+parentPort.close = () => realParentPort.close()
+process.parentPort = parentPort
+import(pathToFileURL(workerData.path).href).catch((error) => {
+  process.nextTick(() => {
+    throw error
+  })
+})
+`
+
+/**
+ * Connects an Electron `MessagePortMain` with a Node message port, in both
+ * directions. Ports transferred in messages are bridged as well.
+ */
+export const bridgePorts = (mainPort: any, nodePort: any, MessageChannelMain: any): void => {
+  mainPort.on('message', (event: any) => {
+    const ports = (event.ports || []).map((port: any) => toNodePort(port, MessageChannelMain))
+    if (ports.length === 0) {
+      nodePort.postMessage(event.data)
+      return
+    }
+    nodePort.postMessage({ data: event.data, ports, [portsKey]: true }, ports)
+  })
+  nodePort.on('message', (message: any) => {
+    if (isPortsMessage(message)) {
+      mainPort.postMessage(
+        message.data,
+        message.ports.map((port: any) => toMainPort(port, MessageChannelMain)),
+      )
+      return
+    }
+    mainPort.postMessage(message)
+  })
+  let closed = false
+  const close = (): void => {
+    if (closed) {
+      return
+    }
+    closed = true
+    mainPort.close()
+    nodePort.close()
+  }
+  mainPort.on('close', close)
+  nodePort.on('close', close)
+  mainPort.start()
+}
+
+export const toNodePort = (mainPort: any, MessageChannelMain: any): any => {
+  const { port1, port2 } = new MessageChannel()
+  bridgePorts(mainPort, port2, MessageChannelMain)
+  return port1
+}
+
+const toMainPort = (nodePort: any, MessageChannelMain: any): any => {
+  const { port1, port2 } = new MessageChannelMain()
+  bridgePorts(port2, nodePort, MessageChannelMain)
+  return port1
+}
+
+/**
+ * Starts the helper in a worker thread and returns an object with the parts
+ * of Electron's `UtilityProcess` which the IPC uses.
+ */
+export const create = (path: string, args: readonly string[], options: any, MessageChannelMain: any): any => {
+  const worker = new Worker(workerBootstrap, {
+    argv: [...args],
+    env: options?.env || process.env,
+    eval: true,
+    name: options?.serviceName,
+    stderr: true,
+    stdout: true,
+    workerData: { path },
+  })
+  const child: any = new EventEmitter()
+  // There is no separate process id; the process explorer lists the main process.
+  child.pid = undefined
+  child.stdout = worker.stdout
+  child.stderr = worker.stderr
+  child.postMessage = (message: unknown, transfer: readonly unknown[] = []): void => {
+    if (transfer.length === 0) {
+      worker.postMessage(message)
+      return
+    }
+    const ports = transfer.map((port) => toNodePort(port, MessageChannelMain))
+    worker.postMessage({ data: message, ports, [portsKey]: true }, ports)
+  }
+  child.kill = (): boolean => {
+    void worker.terminate()
+    return true
+  }
+  worker.on('message', (message) => {
+    child.emit('message', message)
+  })
+  worker.on('error', (error) => {
+    console.error(error)
+  })
+  worker.on('exit', (code) => {
+    child.emit('exit', code)
+  })
+  return child
+}
