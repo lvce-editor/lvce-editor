@@ -85,6 +85,7 @@
     "@lvce-editor/markdown-worker": "^4.16.0",
     "@lvce-editor/menu-worker": "^4.23.0",
     "@lvce-editor/opener-worker": "^1.19.0",
+    "@lvce-editor/outline-view": "^0.1.0",
     "@lvce-editor/output-view": "^2.27.0",
     "@lvce-editor/panel-worker": "^2.20.0",
     "@lvce-editor/ports-view": "^0.17.0",

@@ -66,6 +66,8 @@ export const None = ''
 
 export const Noop = 'Noop'
 
+export const Outline = 'Outline'
+
 export const Output = 'Output'
 
 export const Panel = 'Panel'

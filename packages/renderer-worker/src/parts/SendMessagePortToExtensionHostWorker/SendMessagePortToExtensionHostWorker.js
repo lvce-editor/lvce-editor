@@ -35,6 +35,7 @@ import * as MainAreaWorker from '../MainAreaWorker/MainAreaWorker.js'
 import * as MarkdownWorker from '../MarkdownWorker/MarkdownWorker.js'
 import * as MenuWorker from '../MenuWorker/MenuWorker.js'
 import * as OpenerWorker from '../OpenerWorker/OpenerWorker.js'
+import * as OutlineViewWorker from '../OutlineViewWorker/OutlineViewWorker.ts'
 import * as OutputViewWorker from '../OutputViewWorker/OutputViewWorker.js'
 import * as PanelWorker from '../PanelWorker/PanelWorker.js'
 import * as PortsViewWorker from '../PortsViewWorker/PortsViewWorker.ts'
@@ -73,6 +74,7 @@ const directViewWorkers = {
   KeyBindings: [KeyBindingsViewWorker, 'KeyBindings.handleMessagePort'],
   LanguageModels: [LanguageModelsViewWorker, 'LanguageModels.handleMessagePort'],
   MainArea: [MainAreaWorker, 'MainArea.handleMessagePort'],
+  Outline: [OutlineViewWorker, 'Outline.handleMessagePort'],
   Output: [OutputViewWorker, 'Output.handleMessagePort'],
   Panel: [PanelWorker, 'Panel.handleMessagePort'],
   Ports: [PortsViewWorker, 'Ports.handleMessagePort'],

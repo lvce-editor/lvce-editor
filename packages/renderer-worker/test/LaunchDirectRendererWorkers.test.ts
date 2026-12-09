@@ -63,6 +63,7 @@ const LaunchTextSearchViewWorker = await import('../src/parts/LaunchTextSearchVi
 const LaunchTitleBarWorker = await import('../src/parts/LaunchTitleBarWorker/LaunchTitleBarWorker.js')
 const RendererProcess = await import('../src/parts/RendererProcess/RendererProcess.js')
 
+const LaunchOutlineViewWorker = await import('../src/parts/LaunchOutlineViewWorker/LaunchOutlineViewWorker.ts')
 const LaunchPortsViewWorker = await import('../src/parts/LaunchPortsViewWorker/LaunchPortsViewWorker.ts')
 const LaunchPreviewWorker = await import('../src/parts/LaunchPreviewWorker/LaunchPreviewWorker.js')
 const LaunchComponentStateWorker = await import('../src/parts/LaunchComponentStateWorker/LaunchComponentStateWorker.js')
@@ -74,6 +75,7 @@ beforeEach(() => {
 })
 
 test.each([
+  ['Outline', LaunchOutlineViewWorker.launchOutlineViewWorker, 'Outline.handleMessagePort', 'Outline'],
   ['Ports', LaunchPortsViewWorker.launchPortsViewWorker, 'Ports.handleMessagePort', 'Ports'],
   ['Preview', LaunchPreviewWorker.launchPreviewWorker, 'Preview.handleMessagePort', 'Preview'],
   ['ComponentState', LaunchComponentStateWorker.launchComponentStateWorker, 'ComponentState.handleMessagePort', 'ComponentState'],
