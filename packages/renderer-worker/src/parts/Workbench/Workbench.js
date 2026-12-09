@@ -209,6 +209,8 @@ export const startup = async (initData, platform, assetDir) => {
       ...initData.Location,
       workspaceUri: initData.Config?.workspaceUri,
       deferRemoteSsh,
+      // The board view owns the title; the workspace name would briefly replace it.
+      keepWindowTitle: initialLayoutMode === 'board' || isBoardPath(startupPath),
     })
   }
   Performance.mark(PerformanceMarkerType.DidOpenWorkspace)
