@@ -70,6 +70,10 @@ export const getTestRequestResponse = async (request: any, indexHtmlPath: any): 
       return {
         body: 'Not Found',
         init: {
+          headers: {
+            [HttpHeader.CrossOriginEmbedderPolicy]: CrossOriginEmbedderPolicy.value,
+            [HttpHeader.CrossOriginResourcePolicy]: CrossOriginResourcePolicy.value,
+          },
           status: HttpStatusCode.NotFound,
         },
       }
