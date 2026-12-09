@@ -51,9 +51,9 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
     const page = await app.firstWindow()
     await expect(page.locator('.Main')).toBeVisible({ timeout: 90_000 })
     await page.evaluate((uri) => {
-      localStorage.setItem('Layout', JSON.stringify({ aiNativeLayout: true, sideBarView: 'chat2.views.board' }))
       sessionStorage.setItem('workspace', JSON.stringify({ homeDir: '', path: uri, pathSeparator: '/', uri }))
     }, workspaceUri)
+    const boardUrl = new URL('/board.html', page.url())
 
     const expectBoardsWithoutSsh = async () => {
       await expect(page.locator('.BoardSetupTitle')).toHaveText('Connect a board', { timeout: 30_000 })
@@ -72,6 +72,10 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
         [],
       )
     }
+    // The layout is inferred from the path, so Boards starts from its own page with its own worker preloads.
+    await page.goto(boardUrl.href)
+    await expectBoardsWithoutSsh()
+    await execute(page, 'SaveState.handleVisibilityChange', 'hidden')
     for (let reload = 0; reload < 2; reload++) {
       await page.reload()
       await expectBoardsWithoutSsh()
@@ -86,7 +90,6 @@ test('Boards defers the saved Remote SSH workspace and allows native window clos
       localStorage.removeItem('Layout')
       sessionStorage.removeItem('workspace')
     })
-    const boardUrl = new URL('/board.html', page.url())
     const rejectNavigation = await page.evaluate(async () => {
       const current = location.href
       location.assign('/manifest.json')
