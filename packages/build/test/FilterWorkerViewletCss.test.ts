@@ -77,3 +77,41 @@ test('preserves workers without viewlet CSS', () => {
 
   expect(filterWorkerViewletCss(workers)).toEqual(workers)
 })
+
+test('removes eagerly loaded CSS from every viewlet of a worker', () => {
+  const workers = [
+    {
+      id: 'panel',
+      secondarySideBarViewlet: {
+        css: ['/css/parts/ViewletSideBar.css', '/css/parts/Actions.css'],
+        name: 'SecondarySideBar',
+      },
+      sideBarViewlet: {
+        css: ['/css/parts/ViewletSideBar.css', '/css/parts/IconButton.css'],
+        name: 'SideBar',
+      },
+      viewlet: {
+        css: ['/css/parts/ViewletPanel.css'],
+        name: 'Panel',
+      },
+    },
+  ]
+
+  expect(filterWorkerViewletCss(workers)).toEqual([
+    {
+      id: 'panel',
+      secondarySideBarViewlet: {
+        css: [],
+        name: 'SecondarySideBar',
+      },
+      sideBarViewlet: {
+        css: [],
+        name: 'SideBar',
+      },
+      viewlet: {
+        css: [],
+        name: 'Panel',
+      },
+    },
+  ])
+})
