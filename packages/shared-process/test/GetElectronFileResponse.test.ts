@@ -68,3 +68,23 @@ test('getElectronFileResponse - malformed remote path', async () => {
   const response = await GetElectronFileResponse.getElectronFileResponse('/remote/D:asample.js', undefined)
   expect(response.init.status).toBe(400)
 })
+
+test('getElectronFileResponse - missing file returns 404 with cross-origin isolation headers', async () => {
+  const error: any = new Error('ENOENT: no such file or directory')
+  error.code = 'ENOENT'
+  jest.mocked(GetElectronFileResponseContent.getElectronFileResponseContent).mockRejectedValue(error)
+
+  const response = await GetElectronFileResponse.getElectronFileResponse('/remote/missing.js', undefined)
+
+  expect(response).toEqual({
+    body: 'not-found',
+    init: {
+      headers: {
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+      },
+      status: 404,
+      statusText: 'not-found',
+    },
+  })
+})

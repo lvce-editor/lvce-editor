@@ -130,6 +130,23 @@ test('getTestRequestResponse - error in createTestOverview', async () => {
   })
 })
 
+test('getTestRequestResponse - missing index html returns 404 with cross-origin isolation headers', async () => {
+  const request = {
+    url: '/tests/_all.html',
+  }
+  jest.spyOn(GetPathName, 'getPathName').mockReturnValue('/tests/_all.html')
+  expect(await GetTestRequestResponse.getTestRequestResponse(request, '/nonexistent-directory/index.html')).toEqual({
+    body: 'Not Found',
+    init: {
+      headers: {
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+      },
+      status: 404,
+    },
+  })
+})
+
 test.each(['/tests/_all.html', '/tests/status-bar.problems-diagnostic-counts.html'])(
   'getTestRequestResponse - %s uses the development server runtime',
   async (url) => {
