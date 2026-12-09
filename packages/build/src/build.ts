@@ -60,7 +60,7 @@ const getBuildModule = (target) => {
 }
 
 // Targets which support the experimental --memory-optimized flag
-const memoryOptimizedTargets = ['static', 'bundle/static', 'bundle/electron', 'electron-bundle']
+const memoryOptimizedTargets = ['static', 'bundle/static', 'bundle/electron', 'electron-bundle', 'electron-deb']
 
 // TODO warn when build dependencies are not yet installed
 

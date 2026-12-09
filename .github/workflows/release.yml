@@ -334,6 +334,78 @@ jobs:
           path: ./packages/build/.tmp/server
           include-hidden-files: true
 
+  build-memory-optimized-deb:
+    name: build-memory-optimized-deb
+    needs: ['create-release']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # The --memory-optimized build is experimental: a failure here only omits
+    # its asset and does not block the release.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+      - name: Setup Python 3
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Compute node modules cache key
+        id: nodeModulesCacheKey
+        run: echo "value=$(node packages/build/src/parts/ComputeNodeModulesCacheKey/ComputeNodeModulesCacheKey.ts)" >> $GITHUB_OUTPUT
+        shell: bash
+      - uses: actions/cache@v6
+        id: npm-cache
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        with:
+          path: '**/node_modules'
+          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - uses: actions/cache@v6
+        id: build-cache
+        with:
+          path: '.tmp/native'
+          key: ${{ runner.os }}-build-cache-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - name: npm ci
+        run: node packages/build/src/parts/InstallDependencies/InstallDependencies.ts
+        if: steps.npm-cache.outputs.cache-hit != 'true'
+        env:
+          DOWNLOAD_BUILTIN_EXTENSIONS: 0
+          PYTHON: ${{ steps.python.outputs.python-path }}
+      - name: Compute builtin extensions cache key
+        id: builtinExtensionsCacheKey
+        run: echo "value=$(node packages/build/src/parts/ComputeBuiltinExtensionsCacheKey/ComputeBuiltinExtensionsCacheKey.ts)" >> $GITHUB_OUTPUT
+        shell: bash
+      - uses: actions/cache@v6
+        id: builtin-extensions-cache
+        with:
+          path: extensions
+          key: builtinExtensions-${{ steps.builtinExtensionsCacheKey.outputs.value }}
+      - name: Download Builtin Extensions
+        run: node packages/build/src/parts/DownloadBuiltinExtensions/DownloadBuiltinExtensions.ts
+        if: steps.builtin-extensions-cache.outputs.cache-hit != 'true'
+      - name: Build memory optimized Electron App (deb, x64)
+        run: npm run build:electron:deb:x64 -- --product=lvce --memory-optimized
+        env:
+          HIGHEST_COMPRESSION: 1
+      - name: Rename memory optimized Electron App (deb, x64)
+        shell: bash
+        run: |
+          staging="lvce-memory-optimized-${{ needs.create-release.outputs.rg_version }}_amd64.deb"
+          mv "packages/build/.tmp/releases/lvce-amd64.deb" "$staging"
+          echo "ASSET_MEMORY_OPTIMIZED_DEB_X64=$staging" >> $GITHUB_ENV
+      - name: Release memory optimized Electron App (deb, x64)
+        uses: actions/upload-release-asset@v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: ${{ env.ASSET_MEMORY_OPTIMIZED_DEB_X64 }}
+          asset_name: ${{ env.ASSET_MEMORY_OPTIMIZED_DEB_X64 }}
+          asset_content_type: application/octet-stream
+
   publish-packages:
     name: publish-packages
     needs: ['create-release', 'build-release']
@@ -381,7 +453,9 @@ jobs:
 
   publish-release:
     name: publish-release
-    needs: ['create-release', 'build-release', 'publish-packages', 'publish-cloudsmith']
+    needs: ['create-release', 'build-release', 'build-memory-optimized-deb', 'publish-packages', 'publish-cloudsmith']
+    # Wait for the experimental memory optimized asset, but publish even if it failed.
+    if: ${{ !cancelled() && needs.create-release.result == 'success' && needs.build-release.result == 'success' && needs.publish-packages.result == 'success' && needs.publish-cloudsmith.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -393,6 +467,7 @@ jobs:
 
   prune-cloudsmith:
     needs: publish-release
+    if: ${{ !cancelled() && needs.publish-release.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
