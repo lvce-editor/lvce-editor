@@ -117,6 +117,8 @@ const runFnInternal = async (instance, id, key, fn, args) => {
     if (
       key === 'getActiveSideBarView' ||
       key === 'getActiveSecondarySideBarView' ||
+      key === 'getSideBarViewInfo' ||
+      key === 'getSideBarViewTitle' ||
       key === 'getActivePanelView' ||
       key === 'getAllQuickPickMenuEntries' ||
       key === 'getAssetDir' ||
@@ -406,7 +408,9 @@ const getRenderCommands = (module, oldState, newState, uid = newState.uid || mod
     const title = module.renderTitle.apply(oldState, newState)
     if (parentId > 0) {
       const parentInstance = ViewletStates.getInstance(parentId)
-      if (parentInstance?.factory?.setChildTitle) {
+      if (parentInstance?.factory?.handleChildTitleChange) {
+        parentInstance.factory.handleChildTitleChange(parentInstance.state, uid, title)
+      } else if (parentInstance?.factory?.setChildTitle) {
         const oldParentState = parentInstance.state
         const oldParentRenderedState = parentInstance.renderedState
         const newParentState = parentInstance.factory.setChildTitle(oldParentState, uid, title)

@@ -83,10 +83,10 @@ export const validateWorkerViewletConfig = (workerId, viewlet) => {
   return viewlet
 }
 
-export const getWorkerViewletConfig = (workerId) => {
+export const getWorkerViewletConfig = (workerId, viewletKey = 'viewlet') => {
   const worker = workers.find((candidate) => candidate.id === workerId)
   if (!worker) {
     throw new Error(`worker not found: ${workerId}`)
   }
-  return validateWorkerViewletConfig(workerId, worker.viewlet)
+  return validateWorkerViewletConfig(workerId, worker[viewletKey])
 }
