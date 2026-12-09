@@ -16,6 +16,7 @@ import * as HttpStatusCode from '../HttpStatusCode/HttpStatusCode.ts'
 import * as IsEnoentError from '../IsEnoentError/IsEnoentError.ts'
 import * as IsTypeScriptSyntaxError from '../IsTypeScriptSyntaxError/IsTypeScriptSyntaxError.ts'
 import * as Logger from '../Logger/Logger.ts'
+import * as Platform from '../Platform/Platform.ts'
 
 export const resolveElectronFileUri = (url: string): string => {
   const pathName = GetElectronFileResponseRelativePath.getElectronFileResponseRelativePath(url)
@@ -28,7 +29,9 @@ export const resolveElectronFileUri = (url: string): string => {
 export const getElectronFileResponse = async (url: any, request: any): Promise<any> => {
   try {
     const pathName = GetElectronFileResponseRelativePath.getElectronFileResponseRelativePath(url)
-    let absolutePath = GetElectronFileResponseAbsolutePath.getElectronFileResponseAbsolutePath(pathName)
+    // Packaged Electron builds contain one page per layout, each with its own worker preloads.
+    const useLayoutPages = Platform.isProduction && request?.platform !== 'remote'
+    let absolutePath = GetElectronFileResponseAbsolutePath.getElectronFileResponseAbsolutePath(pathName, useLayoutPages)
     let etag
     let preparedContent
     let stats

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 const inject = jest.fn<(html: unknown, config: unknown) => Promise<string>>()
 jest.unstable_mockModule('../src/parts/AddCustomPathsToIndexHtml/AddCustomPathsToIndexHtml.ts', () => ({ addCustomPathsToIndexHtml: inject }))
 const { getElectronFileResponseContent } = await import('../src/parts/GetElectronFileResponseContent/GetElectronFileResponseContent.ts')
+const configPattern = /<script id="Config" type="application\/json">([\s\S]*?)<\/script>/
 let directory: string
 let path: string
 beforeEach(async () => {
@@ -60,4 +61,29 @@ test.each([
     preloadWorkers: ['rendererWorker', 'extensionManagementWorker', 'activityBarWorker', 'mainAreaWorker', 'statusBarWorker', 'iconThemeWorker'],
     workspaceUri: url.includes('workspace=') ? 'file:///workspace' : undefined,
   })
+})
+
+test.each([
+  ['lvce-oss://-/chat.html?layout=chat', ['rendererWorker', 'mainAreaWorker']],
+  ['lvce-oss://-/board.html', ['rendererWorker']],
+  ['lvce-oss://-/?layout=board', ['rendererWorker']],
+  ['lvce-oss://-/board.html?layout=ide', ['rendererWorker', 'editorWorker', 'mainAreaWorker', 'statusBarWorker']],
+])('serves the Electron worker preloads for the layout of %s', async (url, preloadWorkers) => {
+  const config = { platform: 'electron', preloadWorkers: ['rendererWorker', 'editorWorker', 'mainAreaWorker', 'statusBarWorker'] }
+  await writeFile(path, `<script id="Config" type="application/json">${JSON.stringify(config)}</script>`)
+
+  await getElectronFileResponseContent({}, path, url)
+
+  const html = inject.mock.calls[0][0] as string
+  expect(JSON.parse(html.match(configPattern)![1])).toEqual({ ...config, preloadWorkers })
+  expect(html).not.toContain('startupWorkerPreloads')
+})
+
+test('keeps remote worker preloads for Electron layout pages', async () => {
+  const html = `<script id="Config" type="application/json">${JSON.stringify({ preloadWorkers: ['editorWorker'] })}</script>`
+  await writeFile(path, html)
+
+  await getElectronFileResponseContent({ platform: 'remote', url: '/board.html' }, path, '/board.html')
+
+  expect(inject).toHaveBeenCalledWith(html, { platform: 'remote', workspaceUri: undefined })
 })

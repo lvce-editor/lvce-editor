@@ -1,5 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { addElectronStartupWorkerPreloads } from '../../../../shared-process/src/parts/AddElectronStartupWorkerPreloads/AddElectronStartupWorkerPreloads.js'
+import {
+  electronLayouts,
+  getElectronLayoutHtml,
+  getElectronLayoutPage,
+} from '../../../../shared-process/src/parts/ElectronLayoutPage/ElectronLayoutPage.js'
 import { existsSync } from 'node:fs'
 import * as AddRootPackageJson from '../AddRootPackageJson/AddRootPackageJson.ts'
 import * as Assert from '../Assert/Assert.ts'
@@ -173,10 +177,10 @@ const copyStaticFiles = async ({ resourcesPath, commitHash }) => {
     platform: 'electron',
     assetDir: `/${commitHash}`,
   })
+  // Each layout page is served with the worker preloads it needs, so no startup script has to adjust them.
   const staticRoot = `${resourcesPath}/app/static`
   const html = await readFile(`${staticRoot}/index.html`, 'utf8')
-  const electronHtml = addElectronStartupWorkerPreloads(html, `/${commitHash}`)
-  await Promise.all(['index.html', 'board.html', 'chat.html'].map((file) => writeFile(`${staticRoot}/${file}`, electronHtml)))
+  await Promise.all(electronLayouts.map((layout) => writeFile(`${staticRoot}/${getElectronLayoutPage(layout)}`, getElectronLayoutHtml(html, layout))))
   await Remove.remove(`${resourcesPath}/app/static/manifest.json`)
   await Remove.remove(`${resourcesPath}/app/static/favicon.ico`)
   await Remove.remove(`${resourcesPath}/app/static/images`)
