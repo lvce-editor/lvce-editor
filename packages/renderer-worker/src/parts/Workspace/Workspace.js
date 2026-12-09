@@ -321,9 +321,11 @@ const getTitle = (workspacePath, pathSeparator) => {
   return workspacePath.slice(workspacePath.lastIndexOf(pathSeparator) + 1)
 }
 
-const updateWindowTitle = async (workspacePath, pathSeparator) => {
-  const title = getTitle(workspacePath, pathSeparator)
-  await WindowTitle.set(title)
+const updateWindowTitle = async (workspacePath, pathSeparator, keepWindowTitle = false) => {
+  if (!keepWindowTitle) {
+    const title = getTitle(workspacePath, pathSeparator)
+    await WindowTitle.set(title)
+  }
   await GlobalEventBus.emitEvent('workspace.titleChange', workspacePath)
 }
 
@@ -347,7 +349,8 @@ const onWorkspaceChange = async () => {
   await GlobalEventBus.emitEvent('workspace.change', workspacePath)
 }
 
-export const hydrate = async ({ href, workspaceUri = '', deferRemoteSsh = false }) => {
+// `keepWindowTitle` leaves the window title to a view that owns it, such as the board layout.
+export const hydrate = async ({ href, workspaceUri = '', deferRemoteSsh = false, keepWindowTitle = false }) => {
   if (state.workspacePath) {
     return
   }
@@ -367,7 +370,7 @@ export const hydrate = async ({ href, workspaceUri = '', deferRemoteSsh = false 
     deferredWorkspaceRoot = resolvedRoot
     return
   }
-  await restoreResolvedRoot(resolvedRoot)
+  await restoreResolvedRoot(resolvedRoot, keepWindowTitle)
 }
 
 export const getWorkspaceToSave = () => ({
@@ -385,7 +388,7 @@ export const resumeDeferredWorkspace = async () => {
   }
 }
 
-const restoreResolvedRoot = async (resolvedRoot) => {
+const restoreResolvedRoot = async (resolvedRoot, keepWindowTitle = false) => {
   if (!FileSystem.canBeRestored(resolvedRoot.path)) {
     return
   }
@@ -422,7 +425,7 @@ const restoreResolvedRoot = async (resolvedRoot) => {
       await Notification.create('warning', 'The remote session could not be restored. Connect with a fresh pairing URL.')
     }
   }
-  await updateWindowTitle(state.workspacePath, state.pathSeparator)
+  await updateWindowTitle(state.workspacePath, state.pathSeparator, keepWindowTitle)
   await onWorkspaceChange()
 }
 

@@ -90,6 +90,30 @@ test('hydrate', async () => {
   expect(windowTitleCalls).toEqual([['WindowTitle.set', 'some-folder']])
 })
 
+test('hydrate - keeps the window title owned by the board layout', async () => {
+  // @ts-ignore
+  SharedProcess.invoke.mockImplementation((method) => {
+    switch (method) {
+      case 'Workspace.resolveRoot':
+        return {
+          homeDir: '~',
+          path: '/tmp/playground',
+          pathSeparator: '/',
+          source: 'shared-process',
+          uri: 'file:///tmp/playground',
+        }
+      default:
+        throw new Error('unexpected message')
+    }
+  })
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation(() => {})
+  await Workspace.hydrate({ href: 'http://localhost:3000/boards/', keepWindowTitle: true })
+  expect(Workspace.state.workspacePath).toBe('/tmp/playground')
+  const windowTitleCalls = jest.mocked(RendererProcess.invoke).mock.calls.filter(([method]) => method === 'WindowTitle.set')
+  expect(windowTitleCalls).toEqual([])
+})
+
 test('hydrate - path changed in the meantime', async () => {
   let _resolve: () => void = () => {}
   // @ts-ignore
