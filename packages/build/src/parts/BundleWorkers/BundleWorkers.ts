@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import * as BundleBuiltinSettings from '../BundleBuiltinSettings/BundleBuiltinSettings.ts'
+import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
 import * as BundleRendererProcessCached from '../BundleRendererProcessCached/BundleRendererProcessCached.ts'
 import * as BundleRendererWorkerCached from '../BundleRendererWorkerCached/BundleRendererWorkerCached.ts'
 import * as Copy from '../Copy/Copy.ts'
@@ -68,7 +69,7 @@ const copyWorkers = async ({ product, toRoot, platform, workers }) => {
   }
 }
 
-export const bundleWorkers = async ({ commitHash, platform, assetDir, version, date, product, toRoot, iconThemeEtag }) => {
+export const bundleWorkers = async ({ commitHash, platform, assetDir, version, date, product, toRoot, iconThemeEtag, memoryOptimized = false }) => {
   const workers = await JsonFile.readJson(workersJsonPath)
   const rendererProcessCachePath = await BundleRendererProcessCached.bundleRendererProcessCached({
     commitHash,
@@ -98,6 +99,18 @@ export const bundleWorkers = async ({ commitHash, platform, assetDir, version, d
   })
 
   await copyWorkers({ platform, product, toRoot, workers })
+  if (memoryOptimized) {
+    console.time('bundleInProcessWorkers')
+    await BundleInProcessWorkers.bundleInProcessWorkers({
+      toRoot,
+      workers,
+      getWorkerSourcePath: (worker) => {
+        const sourcePath = getWorkerSourcePath(worker.defaultPath)
+        return sourcePath ? Path.absolute(sourcePath) : ''
+      },
+    })
+    console.timeEnd('bundleInProcessWorkers')
+  }
   await BundleBuiltinSettings.bundleBuiltinSettings({ toRoot, workers })
 
   await Copy.copy({

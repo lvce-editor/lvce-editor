@@ -59,21 +59,32 @@ const getBuildModule = (target) => {
   }
 }
 
+// Targets which support the experimental --memory-optimized flag
+const memoryOptimizedTargets = ['static', 'bundle/static', 'bundle/electron', 'electron-bundle']
+
 // TODO warn when build dependencies are not yet installed
 
 const main = async () => {
   const argv = minimist(Process.argv.slice(2), {
-    boolean: ['asar'],
+    boolean: ['asar', 'memory-optimized'],
     default: {
       asar: false,
+      'memory-optimized': false,
     },
   })
   const target = argv.target
   const arch = argv.arch || process.arch
   const asar = argv.asar
+  // Experimental: run the shared process inside the main process and several
+  // workers inside the renderer worker, to measure the memory savings.
+  const memoryOptimized = argv['memory-optimized']
   if (!target) {
     console.error('Error: target not specified')
     console.error(`Hint: Try using "node build.ts --target=static"`)
+    Process.exit(ExitCode.Error)
+  }
+  if (memoryOptimized && !memoryOptimizedTargets.includes(target)) {
+    console.error(`Error: --memory-optimized is only supported for targets ${memoryOptimizedTargets.join(', ')}`)
     Process.exit(ExitCode.Error)
   }
   SetStackTraceLimit.setStackTraceLimit(100)
@@ -82,7 +93,7 @@ const main = async () => {
   const module = await getBuildModule(target)
   try {
     // @ts-ignore
-    await module.build({ product, arch, target, asar })
+    await module.build({ product, arch, target, asar, memoryOptimized })
   } catch (error) {
     console.error(`Build failed:`)
     console.error(error)

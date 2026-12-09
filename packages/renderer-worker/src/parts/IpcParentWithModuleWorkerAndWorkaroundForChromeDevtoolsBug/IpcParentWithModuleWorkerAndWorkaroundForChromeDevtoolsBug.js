@@ -2,6 +2,7 @@ import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 import * as RendererProcessIpcParentType from '../RendererProcessIpcParentType/RendererProcessIpcParentType.js'
 import * as GetPortTuple from '../GetPortTuple/GetPortTuple.js'
 import * as GetTransferrables from '../GetTransferrables/GetTransferrables.ts'
+import * as InProcessWorker from '../InProcessWorker/InProcessWorker.ts'
 import * as IpcTrace from '../IpcTrace/IpcTrace.js'
 
 /** @param {any} options */
@@ -16,6 +17,12 @@ export const create = async (options) => {
     port: port2,
     traceId,
   })
+  // Only defined in the experimental memory optimized build.
+  const inProcessWorker = rpcId === undefined ? InProcessWorker.getEntry(url) : undefined
+  if (inProcessWorker) {
+    await InProcessWorker.launch({ entry: inProcessWorker, name, port: workerPort })
+    return port1
+  }
   await RendererProcess.invokeAndTransfer('IpcParent.create', {
     method: RendererProcessIpcParentType.ModuleWorkerWithMessagePort,
     url,

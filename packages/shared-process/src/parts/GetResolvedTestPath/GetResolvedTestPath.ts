@@ -1,8 +1,9 @@
 import { isAbsolute, join } from 'node:path'
+import * as Process from '../Process/Process.ts'
 import * as Root from '../Root/Root.ts'
 
 const getCliTestPath = (): any => {
-  for (const arg of process.argv.slice(2)) {
+  for (const arg of Process.argv.slice(2)) {
     if (arg.startsWith('--test-path=')) {
       return arg.slice('--test-path='.length)
     }

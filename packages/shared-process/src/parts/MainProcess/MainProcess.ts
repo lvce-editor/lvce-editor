@@ -15,11 +15,15 @@ export const state: any = {
 }
 
 // TODO maybe rename to hydrate
-export const listen = async (): Promise<any> => {
-  const method = IpcChildType.Auto()
-  const ipc = await IpcChild.listen({
-    method,
-  })
+export const listen = async (parentPort?: any): Promise<any> => {
+  const ipc = parentPort
+    ? await IpcChild.listen({
+        method: IpcChildType.InProcess,
+        parentPort,
+      })
+    : await IpcChild.listen({
+        method: IpcChildType.Auto(),
+      })
   HandleIpc.handleIpc(ipc)
   // @ts-ignore
   state.ipc = ipc
