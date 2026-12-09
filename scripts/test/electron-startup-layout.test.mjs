@@ -49,6 +49,20 @@ test('Electron starts in the layout selected on the command line', { timeout: 18
     }
   }
 
+  // The served page already contains the worker preloads for its layout; no startup script adjusts them.
+  const expectPreloadWorkers = async (page, { included, excluded }) => {
+    const { preloadWorkers, scripts } = await page.evaluate(() => ({
+      preloadWorkers: JSON.parse(document.getElementById('Config').textContent).preloadWorkers,
+      scripts: [...document.scripts].map((script) => script.src).filter(Boolean),
+    }))
+    for (const worker of included) assert.ok(preloadWorkers.includes(worker), `${worker} missing from ${preloadWorkers}`)
+    for (const worker of excluded) assert.ok(!preloadWorkers.includes(worker), `${worker} unexpectedly preloaded`)
+    assert.deepEqual(
+      scripts.filter((src) => src.includes('startupWorkerPreloads')),
+      [],
+    )
+  }
+
   try {
     await mkdir(config, { recursive: true })
     await mkdir(workspace)
@@ -64,11 +78,19 @@ test('Electron starts in the layout selected on the command line', { timeout: 18
     )
     await launch(['--layout', 'chat'], async (page) => {
       assert.equal(new URL(page.url()).pathname, '/chat.html')
+      await expectPreloadWorkers(page, {
+        included: ['rendererWorker', 'mainAreaWorker'],
+        excluded: ['editorWorker', 'syntaxHighlightingWorker', 'statusBarWorker'],
+      })
       await expect(page.locator('.ChatAiNativeLayout')).toBeVisible({ timeout: 45_000 })
       await expect(page.locator('.Main')).toBeHidden()
     })
     await launch(['--layout=board'], async (page) => {
       assert.equal(new URL(page.url()).pathname, '/board.html')
+      await expectPreloadWorkers(page, {
+        included: ['rendererWorker'],
+        excluded: ['editorWorker', 'syntaxHighlightingWorker', 'statusBarWorker', 'mainAreaWorker'],
+      })
       await expect(page.locator('.BoardSetupTitle')).toHaveText('Connect a board', { timeout: 45_000 })
       const timeOrigin = await page.evaluate(() => performance.timeOrigin)
       const execute = (command, ...args) =>
@@ -92,6 +114,10 @@ test('Electron starts in the layout selected on the command line', { timeout: 18
       assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin)
     })
     await launch(['--layout=chat', '--layout=ide'], async (page) => {
+      await expectPreloadWorkers(page, {
+        included: ['rendererWorker', 'editorWorker', 'syntaxHighlightingWorker', 'mainAreaWorker', 'statusBarWorker'],
+        excluded: [],
+      })
       await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 45_000 })
       await expect(page.locator('.Main')).toBeVisible()
       await expect(page.locator('.ChatAiNativeLayout')).toBeHidden()

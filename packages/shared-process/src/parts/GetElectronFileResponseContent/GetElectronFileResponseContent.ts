@@ -1,7 +1,7 @@
 import { open, readFile } from 'node:fs/promises'
 import type { ByteRange } from '../GetByteRange/GetByteRange.ts'
 import * as AddCustomPathsToIndexHtml from '../AddCustomPathsToIndexHtml/AddCustomPathsToIndexHtml.ts'
-import { addElectronStartupWorkerPreloads } from '../AddElectronStartupWorkerPreloads/AddElectronStartupWorkerPreloads.js'
+import { getElectronLayout, getElectronLayoutHtml } from '../ElectronLayoutPage/ElectronLayoutPage.js'
 import { applicationPagePreloadWorkers } from '../PageWorkerPreloads/PageWorkerPreloads.js'
 import * as Platform from '../Platform/Platform.ts'
 import * as ShouldTranspileTypescript from '../ShouldTranspileTypescript/ShouldTranspileTypescript.ts'
@@ -60,7 +60,8 @@ export const getElectronFileResponseContent = async (request: any, absolutePath:
     if (!Platform.isProduction) {
       html = html.replace('    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />\n', '')
       if (runtimeConfig.platform === 'electron') {
-        html = addElectronStartupWorkerPreloads(html)
+        // Packaged builds serve the prebuilt page for each layout instead.
+        html = getElectronLayoutHtml(html, getElectronLayout(indexUrl.href))
       }
     }
     content = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(html, runtimeConfig)

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { getElectronLayout, getElectronLayoutPage } from '../ElectronLayoutPage/ElectronLayoutPage.js'
 import * as Path from '../Path/Path.ts'
 import { removeQueryParameters } from '../RemoveQueryParameters/RemoveQueryParameters.ts'
 import * as Root from '../Root/Root.ts'
@@ -56,17 +57,24 @@ const getRemoteAbsolutePath = (pathName: string): string => {
   return decodeURIComponent(normalized)
 }
 
+const getAppPageAbsolutePath = (pathName: string, useLayoutPages: boolean): string => {
+  const staticPath = StaticPath.getStaticPath()
+  const page = useLayoutPages ? getElectronLayoutPage(getElectronLayout(pathName)) : 'index.html'
+  return Path.join(staticPath, page)
+}
+
 // TODO clean up this code
-export const getElectronFileResponseAbsolutePath = (pathName: any): any => {
+/**
+ * @param useLayoutPages whether app routes resolve to the page generated for their layout, as in packaged Electron builds
+ */
+export const getElectronFileResponseAbsolutePath = (pathName: any, useLayoutPages = false): any => {
   const pathname = removeQueryParameters(pathName)
   if (appRoutePattern.test(pathname) || pathname === '/board.html' || pathname === '/chat.html') {
-    const staticPath = StaticPath.getStaticPath()
-    return Path.join(staticPath, 'index.html')
+    return getAppPageAbsolutePath(pathName, useLayoutPages)
   }
   // TODO remove if/else in prod (use replacement)
   if (pathName === `/` || pathName.startsWith(`/?`)) {
-    const staticPath = StaticPath.getStaticPath()
-    return Path.join(staticPath, 'index.html')
+    return getAppPageAbsolutePath(pathName, useLayoutPages)
   }
   if (pathName.startsWith(`/packages`)) {
     return Path.join(Root.root, pathName)

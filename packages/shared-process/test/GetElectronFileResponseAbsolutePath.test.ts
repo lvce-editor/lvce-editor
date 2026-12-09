@@ -29,6 +29,22 @@ test.each([
   expect(normalizePath(absolutePath)).toMatch(indexHtmlPattern)
 })
 
+test.each([
+  ['/', 'index.html'],
+  ['/?workspace=file%3A%2F%2F%2Fworkspace', 'index.html'],
+  ['/?layout=chat', 'chat.html'],
+  ['/chat.html?layout=chat', 'chat.html'],
+  ['/chat', 'chat.html'],
+  ['/board.html', 'board.html'],
+  ['/boards/', 'board.html'],
+  ['/board.html?layout=ide', 'index.html'],
+  ['/board.html?openUri=file%3A%2F%2F%2Fa.js', 'index.html'],
+])('maps application route %s to its prebuilt layout page %s', (pathName, page) => {
+  const absolutePath = GetElectronFileResponseAbsolutePath.getElectronFileResponseAbsolutePath(pathName, true)
+
+  expect(normalizePath(absolutePath)).toMatch(new RegExp(`/static/${page.replace('.', '\\.')}$`))
+})
+
 test('falls back to static/icons for non-codicon assets', () => {
   const absolutePath = GetElectronFileResponseAbsolutePath.getElectronFileResponseAbsolutePath('/icons/squiggly-error.svg')
 
