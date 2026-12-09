@@ -116,6 +116,12 @@ export const focus = (windowId: any): any => {
   return ParentIpc.invoke('ElectronWindow.executeWebContentsFunction', windowId, 'focus')
 }
 
+export const startDrag = (windowId: number, paths: readonly string[]): Promise<void> => {
+  Assert.number(windowId)
+  Assert.array(paths)
+  return ParentIpc.invoke('ElectronWindow.startDrag', windowId, paths)
+}
+
 export const show = (windowId: number): Promise<void> => {
   return ParentIpc.invoke('ElectronWindow.executeWindowFunction', windowId, 'show')
 }

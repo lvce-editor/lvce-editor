@@ -98,6 +98,7 @@ export const getModuleId = (commandId: any): any => {
     case 'ElectronWindow.setAppearance':
     case 'ElectronWindow.setBrowserFullWidthGestureEnabled':
     case 'ElectronWindow.show':
+    case 'ElectronWindow.startDrag':
     case 'ElectronWindow.takeEditorTransfer':
     case 'ElectronWindow.toggleDevtools':
     case 'ElectronWindow.toggleFullScreen':
