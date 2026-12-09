@@ -397,3 +397,24 @@ export const titleBar = {
   },
   wrapCommand: wrapTitleBarCommand,
 }
+
+const setSideBarChildTitle = async (uid, childUid, title) => {
+  const Viewlet = await import('../Viewlet/Viewlet.js')
+  await Viewlet.executeViewletCommand(uid, 'setChildTitle', childUid, title)
+}
+
+export const panelSideBar = {
+  extendModule() {
+    return {
+      getOwnedViewletIds(state) {
+        return state.childUid > 0 ? [state.childUid] : []
+      },
+      // Views report title changes synchronously while rendering; the worker updates the side bar header afterwards.
+      handleChildTitleChange(state, childUid, title) {
+        void setSideBarChildTitle(state.uid, childUid, title).catch((error) => {
+          console.error(error)
+        })
+      },
+    }
+  },
+}

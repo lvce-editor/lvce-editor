@@ -563,11 +563,15 @@ export const createWorkerViewletWithDependencies = ({
   return createWorkerViewletInternal({ adapter, config, context, worker, requestRender })
 }
 
-export const createWorkerViewlet = ({ workerId, getPlatform = Platform.getPlatform }) => {
-  const config = WorkerViewletConfig.getWorkerViewletConfig(workerId)
+/**
+ * @param {{ workerId: string, viewletKey?: string, adapterId?: string, getPlatform?: () => any }} options
+ * One worker can host several viewlets, each described by its own `viewletKey` entry in Workers.json.
+ */
+export const createWorkerViewlet = ({ workerId, viewletKey = 'viewlet', adapterId = workerId, getPlatform = Platform.getPlatform }) => {
+  const config = WorkerViewletConfig.getWorkerViewletConfig(workerId, viewletKey)
   const context = createContext(getPlatform)
   const worker = WorkerInvokerMap.getWorkerInvoker(workerId)
-  const adapter = WorkerViewletAdapterMap.getWorkerViewletAdapter(workerId)
+  const adapter = WorkerViewletAdapterMap.getWorkerViewletAdapter(adapterId)
   const viewlet = createWorkerViewletInternal({ adapter, config, context, worker })
   ComponentWorkerNames.registerViewlet(viewlet.create, workerId)
   return viewlet
