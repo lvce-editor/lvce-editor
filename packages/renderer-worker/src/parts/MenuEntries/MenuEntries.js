@@ -43,7 +43,8 @@ export const getMenuEntries2 = async (uid, menuId, ...args) => {
     }
     // @ts-ignore
     const result = module.getMenuEntries(uid, ...args)
-    if (MenuEntryId.isSimpleBrowserChromeMenu(menuId) && instance?.state.chromeTheme === 'light') {
+    // The simple-browser-view worker owns the browser chrome theme; its host state is mirrored after each render.
+    if (MenuEntryId.isSimpleBrowserChromeMenu(menuId) && instance?.state.hostState?.chromeTheme === 'light') {
       const [first, ...rest] = await result
       return first ? [{ ...first, useLightBrowserTheme: true }, ...rest] : []
     }

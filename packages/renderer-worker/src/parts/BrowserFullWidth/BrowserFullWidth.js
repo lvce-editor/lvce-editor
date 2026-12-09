@@ -105,8 +105,8 @@ export const toggleInternal = async (initialState, requestedUid) => {
   const focusInfo = await Promise.all(
     browsers.map(async (item) => {
       const native =
-        Platform.platform === PlatformType.Electron && item.state.browserViewId
-          ? await ElectronWebContentsViewFunctions.getStats(item.state.browserViewId).catch(() => ({}))
+        Platform.platform === PlatformType.Electron && item.state.hostState?.browserViewId
+          ? await ElectronWebContentsViewFunctions.getStats(item.state.hostState.browserViewId).catch(() => ({}))
           : {}
       return {
         item,
@@ -178,10 +178,14 @@ export const afterRender = async (oldState, newState) => {
   if (previous === current) return
   // Layout roots contain multiple address inputs with the same name. Restore each
   // retained browser's own value after the root renderer preserves named inputs.
-  await RendererProcess.invoke(
-    'Viewlet.sendMultiple',
-    getBrowsers(newState).map(({ state }) => ['Viewlet.setValueByName', state.uid, 'simple-browser-address', state.inputValue]),
-  )
+  // The address value lives in the simple-browser-view worker, which mirrors it into the host state.
+  const addressCommands = getBrowsers(newState).map((browser) => [
+    'Viewlet.setValueByName',
+    browser.state.uid,
+    'simple-browser-address',
+    browser.state.hostState?.inputValue ?? '',
+  ])
+  await RendererProcess.invoke('Viewlet.sendMultiple', addressCommands)
   if (current) {
     for (const uid of current.hiddenBrowserUids) {
       const browser = ViewletStates.getInstance(uid)

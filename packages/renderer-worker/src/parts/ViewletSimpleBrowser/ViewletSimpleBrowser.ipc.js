@@ -1,10 +1,40 @@
-export const name = 'SimpleBrowser'
+import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.js'
 
-export * from './ViewletSimpleBrowser.js'
-export * from './ViewletSimpleBrowserCommands.js'
-export * from './ViewletSimpleBrowserComponentState.js'
-export * from './ViewletSimpleBrowserCss.js'
-export * from './ViewletSimpleBrowserKeyBindings.js'
-export * from './ViewletSimpleBrowserMenuEntries.js'
-export * from './ViewletSimpleBrowserRender.js'
-export * from './ViewletSimpleBrowserResize.js'
+// The Simple Browser viewlet runs in the simple-browser-view worker; see SimpleBrowserWorkerViewletAdapter.
+const viewlet = createWorkerViewlet({ workerId: 'simpleBrowser' })
+
+export const {
+  Commands,
+  Css,
+  Events,
+  Variables,
+  afterRender,
+  create,
+  dispose,
+  getCommands,
+  getComponentDom,
+  getComponentState,
+  getKeyBindings,
+  getMenus,
+  getTitle,
+  hasDirectRender,
+  hasFunctionalEvents,
+  hasFunctionalRender,
+  hasFunctionalResize,
+  hasFunctionalRootRender,
+  hide,
+  isVisible,
+  loadContent,
+  menus,
+  name,
+  render,
+  renderEventListeners,
+  renderTitle,
+  resize,
+  resizeEffect,
+  saveState,
+  serializeCommands,
+  setChildTitle,
+  setComponentState,
+  show,
+} = viewlet

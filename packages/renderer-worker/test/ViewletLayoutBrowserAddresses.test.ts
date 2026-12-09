@@ -17,7 +17,7 @@ test('layout reconciliation restores each browser address independently', async 
   }
   jest.mocked(ViewletStates.getInstance).mockImplementation((uid) => ({
     moduleId: 'SimpleBrowser',
-    state: { inputValue: uid === 2 ? 'http://localhost/video' : 'http://localhost/project' },
+    state: { hostState: { inputValue: uid === 2 ? 'http://localhost/video' : 'http://localhost/project' } },
   }))
   await Layout.afterRender(oldState, newState)
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', [
