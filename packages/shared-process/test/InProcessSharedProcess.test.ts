@@ -72,3 +72,21 @@ test('a failing start is reported as exit before the ipc connection exists', asy
     console.error = error
   }
 })
+
+test('install runs selected helpers in worker threads when MessageChannelMain is given', () => {
+  const calls: any[] = []
+  const utilityProcess: any = {
+    fork(...args: any[]): any {
+      calls.push(args)
+      return 'utility-process'
+    },
+  }
+  InProcessSharedProcess.install(utilityProcess, async () => {}, { MessageChannelMain: class {} })
+  // Not on the allowlist: keeps its utility process.
+  expect(utilityProcess.fork('/app/node_modules/@lvce-editor/pty-host/dist/index.js', [], {})).toBe('utility-process')
+  // Debugging flags need a real process.
+  expect(utilityProcess.fork('/app/node_modules/@lvce-editor/file-system-process/dist/index.js', [], { execArgv: ['--inspect'] })).toBe(
+    'utility-process',
+  )
+  expect(calls.length).toBe(2)
+})

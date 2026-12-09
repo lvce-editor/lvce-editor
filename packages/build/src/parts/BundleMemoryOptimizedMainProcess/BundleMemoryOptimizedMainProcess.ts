@@ -26,6 +26,8 @@ const inProcessSharedProcessPath = 'packages/shared-process/src/parts/InProcessS
 
 const sharedProcessMainPath = 'packages/shared-process/src/parts/Main/Main.js'
 
+const memoryOptimizedFlagsPath = 'packages/shared-process/src/parts/MemoryOptimizedFlags/MemoryOptimizedFlags.js'
+
 const entryModuleId = 'lvce-memory-optimized-main-process'
 
 const installModuleId = 'lvce-install-in-process-shared-process'
@@ -45,15 +47,20 @@ import ${JSON.stringify(toImportPath(mainProcess))}
 export const getInstallCode = ({
   inProcessSharedProcess,
   sharedProcessMain,
+  memoryOptimizedFlags,
 }: {
   inProcessSharedProcess: string
   sharedProcessMain: string
+  memoryOptimizedFlags: string
 }): string => {
-  return `import { utilityProcess } from 'electron'
+  return `import { app, MessageChannelMain, utilityProcess } from 'electron'
+import { setFlagsFromString } from 'node:v8'
 import * as InProcessSharedProcess from ${JSON.stringify(toImportPath(inProcessSharedProcess))}
+import * as MemoryOptimizedFlags from ${JSON.stringify(toImportPath(memoryOptimizedFlags))}
 import * as SharedProcessMain from ${JSON.stringify(toImportPath(sharedProcessMain))}
 
-InProcessSharedProcess.install(utilityProcess, (options) => SharedProcessMain.main(options))
+MemoryOptimizedFlags.apply({ commandLine: app.commandLine, setFlagsFromString })
+InProcessSharedProcess.install(utilityProcess, (options) => SharedProcessMain.main(options), { MessageChannelMain })
 `
 }
 
@@ -109,6 +116,7 @@ export const bundleMemoryOptimizedMainProcess = async (appPath: string): Promise
               contents: getInstallCode({
                 inProcessSharedProcess: join(root, inProcessSharedProcessPath),
                 sharedProcessMain: join(root, sharedProcessMainPath),
+                memoryOptimizedFlags: join(root, memoryOptimizedFlagsPath),
               }),
               resolveDir: outdir,
               loader: 'js',

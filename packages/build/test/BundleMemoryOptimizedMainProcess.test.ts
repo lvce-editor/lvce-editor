@@ -28,7 +28,15 @@ test('bundleMemoryOptimizedMainProcess starts the shared process inside the main
     await write(join(sharedProcess, 'node_modules', 'electron', 'package.json'), '{"type":"module","main":"index.js"}')
     await write(
       join(sharedProcess, 'node_modules', 'electron', 'index.js'),
-      `export const utilityProcess = { fork() { throw new Error('separate shared process') } }`,
+      `export const utilityProcess = { fork() { throw new Error('separate shared process') } }
+export class MessageChannelMain {}
+const switches = {}
+export const app = {
+  commandLine: {
+    appendSwitch(name, value) { switches[name] = value },
+    getSwitchValue(name) { return switches[name] || '' },
+  },
+}`,
     )
     await write(join(sharedProcess, 'node_modules', 'fixture-package', 'package.json'), '{"type":"module","main":"index.js"}')
     await write(join(sharedProcess, 'node_modules', 'fixture-package', 'index.js'), 'export const value = 42')
@@ -38,21 +46,31 @@ test('bundleMemoryOptimizedMainProcess starts the shared process inside the main
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const __dirname$1 = dirname(fileURLToPath(import.meta.url))
+import { app } from 'electron'
 const child = utilityProcess.fork('/app/packages/shared-process/src/sharedProcessMain.js', ['--ipc-type=electron-utility-process'])
 child.on('message', (message) => {
-  console.log(JSON.stringify({ dirname: __dirname$1, message }))
+  console.log(JSON.stringify({ dirname: __dirname$1, message, jsFlags: app.commandLine.getSwitchValue('js-flags') }))
 })
 `,
     )
     await write(
       join(sharedProcess, 'src', 'parts', 'InProcessSharedProcess', 'InProcessSharedProcess.js'),
       `import { EventEmitter } from 'node:events'
-export const install = (utilityProcess, start) => {
+export const install = (utilityProcess, start, { MessageChannelMain }) => {
   utilityProcess.fork = (path, args) => {
     const child = new EventEmitter()
-    setImmediate(() => start({ argv: args, parentPort: { postMessage: (message) => child.emit('message', message) } }))
+    const hasMessageChannelMain = typeof MessageChannelMain === 'function'
+    setImmediate(() => start({ argv: args, parentPort: { postMessage: (message) => child.emit('message', { ...message, hasMessageChannelMain }) } }))
     return child
   }
+}
+`,
+    )
+    await write(
+      join(sharedProcess, 'src', 'parts', 'MemoryOptimizedFlags', 'MemoryOptimizedFlags.js'),
+      `export const apply = ({ commandLine, setFlagsFromString }) => {
+  setFlagsFromString('--optimize-for-size')
+  commandLine.appendSwitch('js-flags', '--optimize-for-size')
 }
 `,
     )
@@ -80,7 +98,9 @@ export const loadOptional = () => import('../Optional/Optional.js')
         argv: ['--ipc-type=electron-utility-process'],
         value: 42,
         lazy: pathToFileURL(join(sharedProcess, 'src', 'parts', 'Lazy', 'Lazy.js')).href,
+        hasMessageChannelMain: true,
       },
+      jsFlags: '--optimize-for-size',
     })
   } finally {
     await rm(app, { recursive: true, force: true })

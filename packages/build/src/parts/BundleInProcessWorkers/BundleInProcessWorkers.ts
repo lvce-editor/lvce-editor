@@ -16,6 +16,13 @@ export const inProcessWorkers: readonly { readonly id: string; readonly preloadI
   { id: 'activityBar', preloadId: 'activityBarWorker' },
   { id: 'extensionManagementWorker', preloadId: 'extensionManagementWorker' },
   { id: 'editor', preloadId: 'editorWorker' },
+  { id: 'statusBar', preloadId: 'statusBarWorker' },
+  { id: 'iconThemeWorker', preloadId: 'iconThemeWorker' },
+  { id: 'explorer' },
+  { id: 'fileSystemWorker', preloadId: 'fileSystemWorker' },
+  { id: 'textMeasurementWorker' },
+  { id: 'syntaxHighlightingWorker', preloadId: 'syntaxHighlightingWorker' },
+  { id: 'clipBoard' },
 ]
 
 export const rendererWorkerProductionPath = '/packages/renderer-worker/dist/rendererWorkerMain.js'

@@ -19,6 +19,13 @@ test('the merged workers match the card scope', () => {
     'activityBar',
     'extensionManagementWorker',
     'editor',
+    'statusBar',
+    'iconThemeWorker',
+    'explorer',
+    'fileSystemWorker',
+    'textMeasurementWorker',
+    'syntaxHighlightingWorker',
+    'clipBoard',
   ])
 })
 
@@ -103,16 +110,10 @@ test('bundleInProcessWorkers fails for missing worker artifacts', async () => {
 })
 
 test('getMemoryOptimizedPreloadWorkers keeps workers which still run in their own thread', () => {
-  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(undefined)).toEqual([
+  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(undefined)).toEqual(['rendererWorker'])
+  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(['rendererWorker', 'mainAreaWorker', 'customWorker'])).toEqual([
     'rendererWorker',
-    'syntaxHighlightingWorker',
-    'fileSystemWorker',
-    'statusBarWorker',
-    'iconThemeWorker',
-  ])
-  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(['rendererWorker', 'mainAreaWorker', 'statusBarWorker'])).toEqual([
-    'rendererWorker',
-    'statusBarWorker',
+    'customWorker',
   ])
 })
 
@@ -122,23 +123,17 @@ test('removeInProcessPreloadWorkersFromHtml updates the runtime configuration', 
     <script id="Config" type="application/json">
       {
         "assetDir": "/abc",
-        "preloadWorkers": ["rendererWorker", "editorWorker", "statusBarWorker"]
+        "preloadWorkers": ["rendererWorker", "editorWorker", "customWorker"]
       }
     </script>
   </head>
 </html>`
   const result = BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml(html)
   const config = JSON.parse(result.match(/<script id="Config" type="application\/json">([\s\S]*?)<\/script>/)![1])
-  expect(config).toEqual({ assetDir: '/abc', preloadWorkers: ['rendererWorker', 'statusBarWorker'] })
+  expect(config).toEqual({ assetDir: '/abc', preloadWorkers: ['rendererWorker', 'customWorker'] })
   const withoutList = BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml(
     '<script id="Config" type="application/json">{"assetDir":"/abc"}</script>',
   )
-  expect(JSON.parse(withoutList.match(/>(.*)</)![1]).preloadWorkers).toEqual([
-    'rendererWorker',
-    'syntaxHighlightingWorker',
-    'fileSystemWorker',
-    'statusBarWorker',
-    'iconThemeWorker',
-  ])
+  expect(JSON.parse(withoutList.match(/>(.*)</)![1]).preloadWorkers).toEqual(['rendererWorker'])
   expect(() => BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml('<html></html>')).toThrow('Missing runtime configuration')
 })
