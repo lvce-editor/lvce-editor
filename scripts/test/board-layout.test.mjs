@@ -91,8 +91,19 @@ test('board layout loads independently and tracks navigation paths', { timeout: 
       const context = await browser.newContext()
       try {
         const page = await context.newPage()
+        await page.addInitScript(() => {
+          const titles = []
+          globalThis.__boardTitles = titles
+          const record = () => {
+            if (document.title && titles.at(-1) !== document.title) titles.push(document.title)
+          }
+          new MutationObserver(record).observe(document, { characterData: true, childList: true, subtree: true })
+        })
         await page.goto(new URL(route, url).href)
         await expect(page.locator('.BoardView')).toBeVisible()
+        // The workspace name must not replace the board title while the board starts.
+        await expect(page).toHaveTitle('Boards')
+        assert.ok(!(await page.evaluate(() => globalThis.__boardTitles)).includes('playground'), `${route} showed the workspace title`)
         await page.reload()
         await expect(page.locator('.BoardView')).toBeVisible()
       } finally {
