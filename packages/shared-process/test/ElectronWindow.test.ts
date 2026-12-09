@@ -28,6 +28,12 @@ test('shows the requested native window', async () => {
   expect(ParentIpc.invoke).toHaveBeenCalledWith('ElectronWindow.executeWindowFunction', 2, 'show')
 })
 
+test('startDrag forwards the dragged paths to the main process', async () => {
+  await ElectronWindow.startDrag(3, ['/workspace/a.txt', '/workspace/b.txt'])
+  expect(ParentIpc.invoke).toHaveBeenCalledTimes(1)
+  expect(ParentIpc.invoke).toHaveBeenCalledWith('ElectronWindow.startDrag', 3, ['/workspace/a.txt', '/workspace/b.txt'])
+})
+
 test('toggleFullScreen', async () => {
   await ElectronWindow.toggleFullScreen(1)
   expect(ParentIpc.invoke).toHaveBeenCalledTimes(1)

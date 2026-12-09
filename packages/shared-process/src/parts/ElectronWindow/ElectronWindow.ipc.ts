@@ -16,6 +16,7 @@ export const Commands = {
   setAppearance: ElectronWindow.setAppearance,
   setBrowserFullWidthGestureEnabled: ElectronWindow.setBrowserFullWidthGestureEnabled,
   show: ElectronWindow.show,
+  startDrag: ElectronWindow.startDrag,
   takeEditorTransfer: ElectronWindow.takeEditorTransfer,
   toggleDevtools: ElectronWindow.toggleDevtools,
   toggleFullScreen: ElectronWindow.toggleFullScreen,

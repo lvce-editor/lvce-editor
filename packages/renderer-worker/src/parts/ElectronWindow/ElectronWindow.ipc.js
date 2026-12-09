@@ -10,6 +10,7 @@ export const Commands = {
   openNew: ElectronWindow.openNew,
   openNewWithUri: ElectronWindow.openNewWithUri,
   openNewWithEditorInput: DetachedEditor.openNewWithEditorInput,
+  startDrag: ElectronWindow.startDrag,
   toggleDevtools: ElectronWindow.toggleDevtools,
   toggleFullScreen: ElectronWindow.toggleFullScreen,
   toggleMaximize: ElectronWindow.toggleMaximize,
