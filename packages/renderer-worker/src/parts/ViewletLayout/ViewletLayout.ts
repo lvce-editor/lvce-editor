@@ -11,10 +11,10 @@ import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
 import * as AutoUpdateType from '../AutoUpdateType/AutoUpdateType.js'
-import * as ChatViewWorker from '../ChatViewWorker/ChatViewWorker.js'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
+import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
 import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
@@ -472,9 +472,16 @@ const getSavedSecondarySideBarView = (savedState) => {
   return defaultSecondarySideBarViewletId
 }
 
+const migrateLegacyChatViewletId = (viewletId: string): string => {
+  return viewletId === ViewletModuleId.Chat ? defaultSecondarySideBarViewletId : viewletId
+}
+
 const getSavedSecondarySideBarViewlets = (savedState): readonly string[] => {
   if (Array.isArray(savedState?.secondarySideBarViewlets)) {
-    const viewlets = savedState.secondarySideBarViewlets.filter((viewletId) => typeof viewletId === 'string')
+    const viewlets = savedState.secondarySideBarViewlets
+      .filter((viewletId) => typeof viewletId === 'string')
+      .map((viewletId) => migrateLegacyChatViewletId(viewletId))
+      .filter((viewletId, index, all) => all.indexOf(viewletId) === index)
     const savedView = savedState.secondarySideBarView
     const isSavedDefaultChatView = savedView === ViewletModuleId.Chat || savedView === defaultSecondarySideBarViewletId
     if (!viewlets.includes(defaultSecondarySideBarViewletId) && isSavedDefaultChatView) {
@@ -875,21 +882,9 @@ const renderActivityBarAuthCommands = async (state: LayoutState) => {
   return ActivityBarWorker.invoke('ActivityBar.render2', activityBarId, diffResult)
 }
 
-const renderChatAuthCommands = async (state: LayoutState) => {
-  if (state.secondarySideBarId === -1 || state.secondarySideBarView !== ViewletModuleId.Chat) {
-    return []
-  }
-  await ChatViewWorker.invoke('Chat.handleAuthStateChange', state.secondarySideBarId, {
-    ...toUserInfo(state),
-    authAccessToken: AuthAccessToken.get(state.uid),
-  })
-  const diffResult = await ChatViewWorker.invoke('Chat.diff2', state.secondarySideBarId)
-  return ChatViewWorker.invoke('Chat.render2', state.secondarySideBarId, diffResult)
-}
-
 const getAuthFanoutCommands = async (state: LayoutState) => {
-  const [activityBarCommands, chatCommands] = await Promise.all([renderActivityBarAuthCommands(state), renderChatAuthCommands(state)])
-  return [...(Array.isArray(activityBarCommands) ? activityBarCommands : []), ...(Array.isArray(chatCommands) ? chatCommands : [])]
+  const activityBarCommands = await renderActivityBarAuthCommands(state)
+  return Array.isArray(activityBarCommands) ? activityBarCommands : []
 }
 
 const toggle = (state: LayoutState, module: LayoutModules.LayoutModule, moduleId?: any) => {
@@ -3391,7 +3386,19 @@ const getActiveSideBarExtensionId = (state: LayoutState): string => {
   return sideBarInstance?.state?.currentExtensionId || ''
 }
 
+// Code lenses are owned by the editor worker. Re-query them so lenses from an extension
+// that was just disabled disappear without reopening the document. Do not block layout on it.
+// If the editor worker was never started there are no open editors, so nothing to refresh.
+// Do not start it here: board setup must not load the editor worker before a workspace opens.
+const refreshCodeLensesInBackground = (): void => {
+  if (!EditorWorker.isCreated()) {
+    return
+  }
+  void Promise.try(() => EditorWorker.invoke('Editor.refreshCodeLensAll')).catch(() => {})
+}
+
 export const handleExtensionsChanged = async (state: LayoutState, extensionId?: string, disabled?: boolean): Promise<LayoutStateResult> => {
+  refreshCodeLensesInBackground()
   const globalEventResult = await callGlobalEvent(state, 'handleExtensionsChanged', extensionId, disabled)
   // Workers have already queued these transactions. Commit them before an extension
   // provider query can delay every subsequent direct render of the same views.

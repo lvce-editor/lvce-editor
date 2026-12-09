@@ -57,8 +57,8 @@
   {
     "name": "builtin.chat-view-2",
     "repository": "github.com/lvce-editor/chat-view-2",
-    "version": "1.47.0",
-    "sha256": "16a86d34c738ccb63176b4d0528ce1b98ad845be4197ae9227bde028d13b56d8",
+    "version": "1.48.1",
+    "sha256": "97ff2a983dc1c9dfed2ae41da86924d9918d7c40d8bc85beecd11c31c005094a",
     "created": "2026-11-14"
   },
   {
@@ -72,8 +72,8 @@
   {
     "name": "builtin.pull-request-github",
     "repository": "github.com/lvce-editor/pull-request-github",
-    "version": "1.13.0",
-    "sha256": "ed4ecdbfefe12bd274cedb9b0331d0b2e8ed289ce7a60d58b4a6a5d0a86b71ad",
+    "version": "1.13.1",
+    "sha256": "e927e6446ae0f131d86d938c599b8fad901a2eea097d45f287ca426a48d6d3b6",
     "created": "2026-08-19",
     "enabled": false
   },
@@ -467,8 +467,8 @@
   {
     "name": "builtin.language-basics-typescript",
     "repository": "github.com/lvce-editor/language-basics-typescript",
-    "version": "3.26.4",
-    "sha256": "527a88439e65ec5c9a0f083845b0f9a0e87ef6995e7a7b6bad67c6649466ab9c",
+    "version": "3.26.5",
+    "sha256": "67138c37d4f8e8a1e8020353072202210770551c9058d54d5b5f86ec2d764342",
     "created": "2022-06-26"
   },
   {
@@ -530,8 +530,8 @@
   {
     "name": "builtin.language-features-typescript",
     "repository": "github.com/lvce-editor/language-features-typescript",
-    "version": "5.39.0",
-    "sha256": "5dfe2d6f0577e93198a533a46871bbe092c85eef1452dc20975b599b2a94d79e",
+    "version": "5.42.0",
+    "sha256": "0affa699b25e829ed816bb0591a098ea5f9d6d69115afce0c938c115c42f5c5a",
     "created": "2022-06-16"
   },
   {

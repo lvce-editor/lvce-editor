@@ -127,6 +127,18 @@ test('loadContent migrates the previous default chat placement to chat 2', () =>
   })
 })
 
+test('loadContent migrates the legacy chat viewlet inside moved secondary sidebar viewlets', () => {
+  const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    secondarySideBarView: 'Explorer',
+    secondarySideBarViewlets: ['Chat', 'Search', 'chat2.views.chat'],
+  })
+
+  expect(result).toMatchObject({
+    secondarySideBarViewlets: ['chat2.views.chat', 'Search'],
+  })
+})
+
 test('layout save and restore preserve moved secondary sidebar viewlets', () => {
   const state = {
     ...ViewletLayout.create(1),

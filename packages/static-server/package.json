@@ -41,7 +41,7 @@
     }
   },
   "dependencies": {
-    "@fontsource-variable/fira-code": "^5.3.0",
+    "@fontsource-variable/fira-code": "^5.3.1",
     "@lvce-editor/rpc": "^6.25.0"
   },
   "devDependencies": {

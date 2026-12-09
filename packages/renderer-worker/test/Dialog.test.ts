@@ -218,6 +218,7 @@ test.each(['Error', 'TypeError', 'DockerNotInstalledError'])('showMessage maps p
 test.each([0, 1, 2, undefined])('showMessageBox returns the selected option %s', async (response) => {
   const showMessageBox = jest.fn<(options: unknown) => Promise<number | undefined>>().mockResolvedValue(response)
   jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showMessageBox }))
+  jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke: jest.fn(async () => {}) }))
   const Dialog = await import('../src/parts/Dialog/Dialog.js')
   const options = {
     buttons: ['Commit Anyway', 'Cancel', 'Commit to a New Branch'],
@@ -229,4 +230,38 @@ test.each([0, 1, 2, undefined])('showMessageBox returns the selected option %s',
   const result = await Dialog.showMessageBox(untrustedOptions)
   expect(result).toBe(response)
   expect(showMessageBox).toHaveBeenCalledWith(options)
+})
+
+test('showMessageBox keeps type-ahead out of the previously focused element while the dialog resolves', async () => {
+  const calls: string[] = []
+  const showMessageBox = jest.fn(async () => {
+    calls.push('showMessageBox')
+    return 2
+  })
+  const invoke = jest.fn(async (method: string) => {
+    calls.push(method)
+  })
+  jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showMessageBox }))
+  jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke }))
+  const Dialog = await import('../src/parts/Dialog/Dialog.js')
+  const result = await Dialog.showMessageBox({
+    buttons: ['Commit Anyway', 'Cancel', 'Commit to a New Branch'],
+    defaultId: 2,
+    message: 'Protected branch',
+  })
+  expect(result).toBe(2)
+  expect(calls).toEqual(['TypeAhead.begin', 'showMessageBox', 'TypeAhead.end'])
+})
+
+test('showMessageBox ends type-ahead when the dialog fails', async () => {
+  const showMessageBox = jest.fn(async () => {
+    throw new Error('dialog failed')
+  })
+  const invoke = jest.fn(async (method: string) => {})
+  jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showMessageBox }))
+  jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke }))
+  const Dialog = await import('../src/parts/Dialog/Dialog.js')
+  await expect(Dialog.showMessageBox({ buttons: ['OK'], defaultId: 0, message: 'Oops' })).rejects.toThrow('dialog failed')
+  expect(invoke).toHaveBeenNthCalledWith(1, 'TypeAhead.begin')
+  expect(invoke).toHaveBeenNthCalledWith(2, 'TypeAhead.end')
 })

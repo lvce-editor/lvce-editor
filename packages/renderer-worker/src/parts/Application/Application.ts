@@ -204,6 +204,11 @@ export const execute = (applicationId: string, command: string, ...args: readonl
         }
         await ViewletManager.executeForApplication(applicationId, 'Layout.handleWorkspaceRefresh')
       })
+    case 'Diagnostics.getDiagnostics':
+      return ApplicationRegistry.track(applicationId, async () => {
+        const { getDiagnostics } = await import('../Diagnostics/Diagnostics.ts')
+        return getDiagnostics(args[0], applicationId)
+      })
     case 'GetActiveEditor.getDiagnostics':
       return ApplicationRegistry.track(applicationId, () => GetActiveEditor.getDiagnostics(applicationId))
     case 'GetActiveEditor.getActiveEditorInfo':

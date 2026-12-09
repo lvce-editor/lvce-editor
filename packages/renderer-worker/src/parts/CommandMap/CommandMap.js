@@ -279,6 +279,7 @@ export const commandMap = {
   'Focus.removeAdditionalFocus': lazy('Focus.removeAdditionalFocus'),
   'Focus.setAdditionalFocus': lazy('Focus.setAdditionalFocus'),
   'Focus.setFocus': lazy('Focus.setFocus'),
+  'Diagnostics.getDiagnostics': lazy('Diagnostics.getDiagnostics'),
   'GetActiveEditor.getActiveEditorInfo': lazy('GetActiveEditor.getActiveEditorInfo'),
   'GetActiveEditor.openColorPicker': lazy('GetActiveEditor.openColorPicker'),
   'GetActiveEditor.getActiveEditorId': lazy('GetActiveEditor.getActiveEditorId'),
@@ -449,7 +450,6 @@ export const commandMap = {
   'SendMessagePortToExtensionHostWorker.sendMessagePortToOpenerWorker': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToOpenerWorker'),
   'SendMessagePortToExtensionHostWorker.sendMessagePortToAuthWorker': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToAuthWorker'),
   'SendMessagePortToExtensionHostWorker.sendMessagePortToErrorWorker': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToErrorWorker'),
-  'SendMessagePortToExtensionHostWorker.sendMessagePortToChatViewModel': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToChatViewModel'),
   'SendMessagePortToExtensionHostWorker.sendMessagePortToExtensionHostWorker': lazy(
     'SendMessagePortToExtensionHostWorker.sendMessagePortToExtensionHostWorker',
   ),

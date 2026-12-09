@@ -97,6 +97,15 @@ test.skip('openViewlet', async () => {
   expect(RendererProcess.state.send).toHaveBeenCalledWith(['Viewlet.appendViewlet', 'SideBar', 'Noop', false])
 })
 
+test('openViewlet forwards focus and args to the layout', async () => {
+  const state = ViewletSideBar.create(1, '', 0, 0, 300, 500)
+
+  const result = await ViewletSideBar.openViewlet(state, 'References', true, undefined)
+
+  expect(Command.execute).toHaveBeenCalledWith('Layout.openSideBarViewlet', 'References', true, undefined)
+  expect(result).toBe(state)
+})
+
 // TODO sideBar is hard to test because of dependencies to Viewlet, Lifecycle and others, would need to mock Viewlet, Lifecycle etc. which would not be good
 
 test.skip('showOrHideViewlet - show explorer, then search, then explorer again', async () => {

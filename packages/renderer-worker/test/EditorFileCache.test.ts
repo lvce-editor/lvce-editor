@@ -128,6 +128,7 @@ test('setEditorFileCache stores a creation date and expiry from the same write t
   expect(headers['content-type']).toBe('text/plain; charset=utf-8')
   expect(headers['content-length']).toBe('4')
   expect(headers['x-lvce-editor-file-stat']).toBe('[7,4,123]')
+  expect(headers['x-lvce-uri']).toBe('remote-ssh:///project/file.txt')
   expect(headers['x-lvce-created-at']).toBe(firstWriteTime.toUTCString())
   expect(Date.parse(headers.expires) - Date.parse(headers['x-lvce-created-at'])).toBe(90 * 24 * 60 * 60 * 1000)
 
@@ -138,6 +139,38 @@ test('setEditorFileCache stores a creation date and expiry from the same write t
   const replacementHeaders = cacheWorkerInvoke.mock.calls[1][4]
   expect(replacementHeaders['x-lvce-created-at']).toBe(replacementWriteTime.toUTCString())
   expect(Date.parse(replacementHeaders.expires) - Date.parse(replacementHeaders['x-lvce-created-at'])).toBe(90 * 24 * 60 * 60 * 1000)
+})
+
+test('setEditorFileCache writes a header-safe x-lvce-uri for paths with spaces and non-ASCII characters', async () => {
+  const uri = 'file:///project/my file é.txt'
+  fileSystemStat.mockResolvedValue({ mtimeMs: 123, size: 4, type: 7 })
+  cacheWorkerInvoke.mockResolvedValue({ success: true })
+
+  await expect(EditorFileCache.set('', uri, '[7,4,123]', 'text')).resolves.toBeUndefined()
+
+  const [, , , , headers] = cacheWorkerInvoke.mock.calls[0]
+  expect(headers['x-lvce-uri']).toBe('file:///project/my file %C3%A9.txt')
+
+  cacheWorkerInvoke.mockResolvedValueOnce({
+    body: new TextEncoder().encode('text').buffer,
+    headers: {
+      'content-type': 'text/plain; charset=utf-8',
+      expires: new Date(Date.now() + 60_000).toUTCString(),
+      'x-lvce-editor-file-stat': '[7,4,123]',
+      'x-lvce-uri': headers['x-lvce-uri'],
+    },
+  })
+  await expect(EditorFileCache.get('', uri, '[7,4,123]')).resolves.toBe('text')
+})
+
+test('setEditorFileCache keeps a plain ASCII x-lvce-uri unchanged', async () => {
+  fileSystemStat.mockResolvedValue({ mtimeMs: 123, size: 4, type: 7 })
+  cacheWorkerInvoke.mockResolvedValue({ success: true })
+
+  await EditorFileCache.set('', 'file:///home/user/project/package.json', '[7,4,123]', 'text')
+
+  const [, , , , headers] = cacheWorkerInvoke.mock.calls[0]
+  expect(headers['x-lvce-uri']).toBe('file:///home/user/project/package.json')
 })
 
 test.each([
