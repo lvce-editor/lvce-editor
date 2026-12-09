@@ -170,12 +170,19 @@ const restoreJsonRpcError = (error) => {
         restoredError.codeFrame = error.data.codeFrame
       }
       if (error.data.code) {
-        // @ts-ignore
-        restoredError.code = error.data.code
+        // DOMException exposes code and name as getter-only accessors.
+        Object.defineProperty(restoredError, 'code', {
+          configurable: true,
+          value: error.data.code,
+          writable: true,
+        })
       }
       if (error.data.name || error.data.type) {
-        // @ts-ignore
-        restoredError.name = error.data.name || error.data.type
+        Object.defineProperty(restoredError, 'name', {
+          configurable: true,
+          value: error.data.name || error.data.type,
+          writable: true,
+        })
       }
     } else {
       if (error.stack) {
