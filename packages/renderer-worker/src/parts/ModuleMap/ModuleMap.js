@@ -26,6 +26,8 @@ export const getModuleId = (commandId) => {
       return ModuleId.TerminalTransfer
     case 'Tasks':
       return ModuleId.Tasks
+    case 'SimpleBrowserHost':
+      return ModuleId.SimpleBrowserHost
     case 'About':
       return ModuleId.About
     case 'Exec':

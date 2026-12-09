@@ -25,6 +25,7 @@ import * as QuickPickWorker from '../QuickPickWorker/QuickPickWorker.js'
 import * as RunningExtensionsViewWorker from '../RunningExtensionsViewWorker/RunningExtensionsViewWorker.ts'
 import * as SecretsViewWorker from '../SecretsViewWorker/SecretsViewWorker.ts'
 import * as SettingsViewWorker from '../SettingsViewWorker/SettingsViewWorker.js'
+import * as SimpleBrowserWorker from '../SimpleBrowserWorker/SimpleBrowserWorker.js'
 import * as StatusBarWorker from '../StatusBarWorker/StatusBarWorker.js'
 import * as TextSearchViewWorker from '../TextSearchViewWorker/TextSearchViewWorker.js'
 import * as TaskWorker from '../TaskWorker/TaskWorker.js'
@@ -59,6 +60,7 @@ const workerInvokers = {
   runningExtensionsView: RunningExtensionsViewWorker,
   secretsView: SecretsViewWorker,
   settingsView: SettingsViewWorker,
+  simpleBrowser: SimpleBrowserWorker,
   statusBar: StatusBarWorker,
   textSearchView: TextSearchViewWorker,
   taskWorker: TaskWorker,

@@ -10,7 +10,7 @@ const dispatch =
     const event = pendingEvent.then(() => {
       const browserViewId = command === 'handleContextMenu' ? args[0]?.browserViewId : args[0]
       const instance = ViewletStates.getValues().find(
-        (item) => item.moduleId === 'SimpleBrowser' && item.state.tabs.some((tab) => tab.browserViewId === browserViewId),
+        (item) => item.moduleId === 'SimpleBrowser' && (item.state.hostState?.browserViewIds || []).includes(browserViewId),
       )
       if (instance) return Command.execute('Viewlet.executeViewletCommand', instance.state.uid, command, ...args)
       return GlobalEventBus.emitEvent(key, ...args)

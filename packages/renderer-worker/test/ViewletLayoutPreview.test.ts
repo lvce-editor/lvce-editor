@@ -1110,7 +1110,7 @@ test('invalid browser drops leave preview slots and source intact', async () => 
 })
 
 test('allows a bottom-left browser tab drag back to a right Simple Browser preview', async () => {
-  const source = { draggedTab: { browserViewId: 10 }, isDraggingTab: true }
+  const source = { hostState: { draggedTabBrowserViewId: 10, isDraggingTab: true } }
   // @ts-ignore
   ViewletStates.getInstance.mockReturnValue({ state: source })
   const state = {
@@ -1134,7 +1134,7 @@ test('allows a bottom-left browser tab drag back to a right Simple Browser previ
 })
 
 test('begins a return drag only from a bottom-left browser with an active tab drag', async () => {
-  const source = { draggedTab: { browserViewId: 10 }, isDraggingTab: true, loginChallenges: [] }
+  const source = { hostState: { draggedTabBrowserViewId: 10, hasLoginChallenge: false, isDraggingTab: true } }
   // @ts-ignore
   ViewletStates.getInstance.mockReturnValue({ state: source })
   const state = {
@@ -1168,7 +1168,7 @@ test('restores the right preview after a cancelled return drag', async () => {
 })
 
 test('paints the browser tab transfer target only while the drag is over it', async () => {
-  const source = { draggedTab: { browserViewId: 10 }, isDraggingTab: true, loginChallenges: [] }
+  const source = { hostState: { draggedTabBrowserViewId: 10, hasLoginChallenge: false, isDraggingTab: true } }
   // @ts-ignore
   ViewletStates.getInstance.mockReturnValue({ state: source })
   const initial = { ...ViewletLayout.create(1), previewId: 3 }

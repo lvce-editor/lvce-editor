@@ -504,12 +504,12 @@ jobs:
           app_path=$(find "$PWD/packages/build/.tmp/cpu-profile-deb" -type f -name lvce-oss -executable ! -path '*/resources/*' -print -quit)
           test -n "$app_path"
           LVCE_ELECTRON_PATH="$app_path" LVCE_CPU_PROFILE_PACKAGED=1 xvfb-run -a node scripts/test-startup-cpu-profile.mjs
-      - name: Checkout owned Simple Browser menu theme regression
+      - name: Checkout owned Simple Browser menu regressions
         if: matrix.os == 'ubuntu-24.04'
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/simple-browser-view
-          ref: f3555b05fa35949e91307b55bad416126f5e690c
+          ref: b816b09d856e5efaa8ff050a5afb86ff0ac3839a
           path: .tmp/simple-browser-menu-tests
       - name: Test packaged Simple Browser menu theme
         if: matrix.os == 'ubuntu-24.04'
@@ -524,7 +524,7 @@ jobs:
         run: |
           app_path=$(find "$PWD/packages/build/.tmp/cpu-profile-deb" -type f -name lvce-oss -executable ! -path '*/resources/*' -print -quit)
           test -n "$app_path"
-          LVCE_ELECTRON_PATH="$app_path" xvfb-run -a node --test scripts/test/simple-browser-file-menu.test.mjs
+          LVCE_ELECTRON_PATH="$app_path" xvfb-run -a node --test .tmp/simple-browser-menu-tests/packages/e2e/integration/test-simple-browser-file-menu.mjs
       - name: Test packaged native font loading
         if: matrix.os == 'ubuntu-24.04'
         shell: bash
