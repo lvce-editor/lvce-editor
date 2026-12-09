@@ -1,6 +1,30 @@
-export const name = 'SideBar'
+import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.js'
 
-export * from './ViewletSideBar.js'
-export * from './ViewletSideBarCommands.js'
-export * from './ViewletSideBarCss.js'
-export * from './ViewletSideBarRender.js'
+// Side bars are instances of the panel worker with their own view type.
+export const {
+  Commands,
+  Css,
+  Events,
+  Variables,
+  create,
+  dispose,
+  getCommands,
+  getComponentState,
+  getKeyBindings,
+  getOwnedViewletIds,
+  handleChildTitleChange,
+  hasDirectRender,
+  hasFunctionalEvents,
+  hasFunctionalRender,
+  hasFunctionalResize,
+  hasFunctionalRootRender,
+  hotReload,
+  loadContent,
+  menus,
+  name,
+  render,
+  renderEventListeners,
+  resize,
+  saveState,
+  setComponentState,
+} = createWorkerViewlet({ adapterId: 'panelSideBar', viewletKey: 'sideBarViewlet', workerId: 'panel' })

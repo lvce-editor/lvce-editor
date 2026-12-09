@@ -1275,6 +1275,168 @@
       },
       "capabilities": { "directRender": true, "events": true, "render": true, "resize": true, "rootRender": true },
       "renderComparison": "commands"
+    },
+    "sideBarViewlet": {
+      "name": "SideBar",
+      "css": ["/css/parts/ViewletSideBar.css", "/css/parts/Actions.css", "/css/parts/IconButton.css"],
+      "state": { "idKey": "uid", "fields": ["x", "y", "width", "height"], "defaults": { "childUid": -1, "currentExtensionId": "" } },
+      "commandPrefix": "Panel",
+      "commandReturnStateWhenCommandsEmpty": true,
+      "commandSkipRenderWhenDiffEmpty": true,
+      "methods": {
+        "create": {
+          "name": "Panel.create",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "literal", "value": "" },
+            { "source": "state", "name": "x" },
+            { "source": "state", "name": "y" },
+            { "source": "state", "name": "width" },
+            { "source": "state", "name": "height" },
+            { "source": "context", "name": "platform" },
+            { "source": "context", "name": "assetDir" },
+            { "source": "context", "name": "applicationId" },
+            { "source": "literal", "value": "sideBar" }
+          ]
+        },
+        "loadContent": {
+          "name": "Panel.loadContent",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "savedState" },
+            { "source": "context", "name": "workspaceUri" },
+            { "source": "argument", "name": "args", "index": 0 },
+            { "source": "argument", "name": "args", "index": 1 }
+          ]
+        },
+        "hotReloadLoadContent": {
+          "name": "Panel.loadContent",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "savedState" },
+            { "source": "context", "name": "workspaceUri" },
+            { "source": "argument", "name": "args", "index": 0 },
+            { "source": "argument", "name": "args", "index": 1 }
+          ]
+        },
+        "diff": { "name": "Panel.diff2", "parameters": [{ "source": "state", "name": "uid" }] },
+        "render": {
+          "name": "Panel.render2",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "result", "name": "diff" }
+          ]
+        },
+        "resize": {
+          "name": "Panel.resize",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "dimensions" }
+          ]
+        },
+        "saveState": { "name": "Panel.saveState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "terminate": { "name": "Panel.terminate", "parameters": [] },
+        "getCommandIds": { "name": "Panel.getCommandIds", "parameters": [] },
+        "getComponentState": { "name": "Panel.getComponentState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "setComponentState": {
+          "name": "Panel.setComponentState",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "componentState" }
+          ]
+        },
+        "renderEventListeners": { "name": "Panel.renderEventListeners", "parameters": [] }
+      },
+      "capabilities": { "directRender": true, "events": true, "render": true, "resize": true, "rootRender": true },
+      "renderComparison": "commands",
+      "outputs": [
+        { "stateField": "childUid", "method": { "name": "Panel.getChildUid", "parameters": [{ "source": "state", "name": "uid" }], "fallback": -1 } },
+        {
+          "stateField": "currentExtensionId",
+          "method": { "name": "Panel.getCurrentExtensionId", "parameters": [{ "source": "state", "name": "uid" }], "fallback": "" }
+        }
+      ]
+    },
+    "secondarySideBarViewlet": {
+      "name": "SecondarySideBar",
+      "css": ["/css/parts/ViewletSideBar.css", "/css/parts/Actions.css", "/css/parts/IconButton.css"],
+      "state": { "idKey": "uid", "fields": ["x", "y", "width", "height"], "defaults": { "childUid": -1, "currentExtensionId": "" } },
+      "commandPrefix": "Panel",
+      "commandReturnStateWhenCommandsEmpty": true,
+      "commandSkipRenderWhenDiffEmpty": true,
+      "methods": {
+        "create": {
+          "name": "Panel.create",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "literal", "value": "" },
+            { "source": "state", "name": "x" },
+            { "source": "state", "name": "y" },
+            { "source": "state", "name": "width" },
+            { "source": "state", "name": "height" },
+            { "source": "context", "name": "platform" },
+            { "source": "context", "name": "assetDir" },
+            { "source": "context", "name": "applicationId" },
+            { "source": "literal", "value": "secondarySideBar" }
+          ]
+        },
+        "loadContent": {
+          "name": "Panel.loadContent",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "savedState" },
+            { "source": "context", "name": "workspaceUri" },
+            { "source": "argument", "name": "args", "index": 0 },
+            { "source": "argument", "name": "args", "index": 1 }
+          ]
+        },
+        "hotReloadLoadContent": {
+          "name": "Panel.loadContent",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "savedState" },
+            { "source": "context", "name": "workspaceUri" },
+            { "source": "argument", "name": "args", "index": 0 },
+            { "source": "argument", "name": "args", "index": 1 }
+          ]
+        },
+        "diff": { "name": "Panel.diff2", "parameters": [{ "source": "state", "name": "uid" }] },
+        "render": {
+          "name": "Panel.render2",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "result", "name": "diff" }
+          ]
+        },
+        "resize": {
+          "name": "Panel.resize",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "dimensions" }
+          ]
+        },
+        "saveState": { "name": "Panel.saveState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "terminate": { "name": "Panel.terminate", "parameters": [] },
+        "getCommandIds": { "name": "Panel.getCommandIds", "parameters": [] },
+        "getComponentState": { "name": "Panel.getComponentState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "setComponentState": {
+          "name": "Panel.setComponentState",
+          "parameters": [
+            { "source": "state", "name": "uid" },
+            { "source": "argument", "name": "componentState" }
+          ]
+        },
+        "renderEventListeners": { "name": "Panel.renderEventListeners", "parameters": [] }
+      },
+      "capabilities": { "directRender": true, "events": true, "render": true, "resize": true, "rootRender": true },
+      "renderComparison": "commands",
+      "outputs": [
+        { "stateField": "childUid", "method": { "name": "Panel.getChildUid", "parameters": [{ "source": "state", "name": "uid" }], "fallback": -1 } },
+        {
+          "stateField": "currentExtensionId",
+          "method": { "name": "Panel.getCurrentExtensionId", "parameters": [{ "source": "state", "name": "uid" }], "fallback": "" }
+        }
+      ]
     }
   },
   {

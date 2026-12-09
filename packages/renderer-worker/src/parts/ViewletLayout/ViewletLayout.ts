@@ -55,6 +55,7 @@ import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 import * as UpdateDynamicFocusContext from '../UpdateDynamicFocusContext/UpdateDynamicFocusContext.js'
 import * as ViewletModule from '../ViewletModule/ViewletModule.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
+import * as ViewletModuleMap from '../ViewletModuleMap/ViewletModuleMap.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 import type { WorkspaceRefresh } from '../WorkspaceChanges/WorkspaceChanges.ts'
 import { getPoints } from './LayoutPoints.ts'
@@ -2027,6 +2028,27 @@ export const renderMainAreaPending = async (state: LayoutState, uid: number) => 
   }
 }
 
+const addActionsRootCommands = (commands: any[], viewletModuleId: string, childUid: number, actionsUid: number): void => {
+  const actionsDomIndex = commands.findIndex(
+    (command) => (command[0] === 'Viewlet.send' && command[2] === 'setActionsDom') || (command[0] === 'Viewlet.setDom2' && command[1] === actionsUid),
+  )
+  const actionsDomCommand = commands[actionsDomIndex]
+  const reportedActionsDom = actionsDomIndex === -1 ? [] : actionsDomCommand[0] === 'Viewlet.setDom2' ? actionsDomCommand[2] : actionsDomCommand[3]
+  // Views without actions may report null.
+  const actionsDom = Array.isArray(reportedActionsDom) ? reportedActionsDom : []
+  const renderedActionsDom = actionsDom.length === 0 ? GetActionsVirtualDom.getActionsVirtualDom([]) : actionsDom
+  if (actionsDomIndex !== -1) {
+    commands.splice(actionsDomIndex, 1)
+  }
+  const eventsIndex = commands.findIndex((command) => command[0] === 'Viewlet.registerEventListeners')
+  const events = eventsIndex === -1 ? [] : commands[eventsIndex][2]
+  commands.push(['Viewlet.createFunctionalRoot', viewletModuleId, actionsUid, true])
+  if (events.length > 0) {
+    commands.push(['Viewlet.registerEventListeners', actionsUid, events])
+  }
+  commands.push(['Viewlet.setDom2', actionsUid, renderedActionsDom], ['Viewlet.setUid', actionsUid, childUid])
+}
+
 export const createPanelViewlet = async (
   state: LayoutState,
   viewletModuleId: string,
@@ -2062,22 +2084,82 @@ export const createPanelViewlet = async (
     focus,
     true,
   )
-  const actionsDomIndex = commands.findIndex(
-    (command) => (command[0] === 'Viewlet.send' && command[2] === 'setActionsDom') || (command[0] === 'Viewlet.setDom2' && command[1] === actionsUid),
+  addActionsRootCommands(commands, viewletModuleId, editorUid, actionsUid)
+  return {
+    newState: state,
+    commands,
+  }
+}
+
+const getSideBarChildModuleId = (moduleId: string): string => {
+  if (moduleId in ViewletModuleMap.map || !moduleId.includes('.')) {
+    return moduleId
+  }
+  return ViewletModuleId.ExtensionView
+}
+
+const defaultSideBarViewInfo = {
+  extensionId: '',
+  showHeader: true,
+}
+
+export const getSideBarViewInfo = async (state: LayoutState, moduleId: string) => {
+  if (getSideBarChildModuleId(moduleId) !== ViewletModuleId.ExtensionView) {
+    return defaultSideBarViewInfo
+  }
+  const view = await GetExtensionViews.getExtensionView(moduleId, state.applicationId)
+  return {
+    extensionId: view?.extensionId || '',
+    showHeader: view?.showSideBarHeader !== false,
+  }
+}
+
+export const getSideBarViewTitle = (state: LayoutState, childUid: number): string => {
+  const title = ViewletStates.getByUid(childUid)?.state?.title
+  return typeof title === 'string' ? title : ''
+}
+
+// Creates a view inside a side bar that is rendered by the panel worker. The side bar
+// references the view and its actions root; the worker disposes views it replaces.
+export const createSideBarViewlet = async (
+  state: LayoutState,
+  moduleId: string,
+  childUid: number,
+  actionsUid: number,
+  bounds: any,
+  focus = false,
+  args: readonly unknown[] = [],
+  restore = true,
+  parentUid = -1,
+) => {
+  const childModuleId = getSideBarChildModuleId(moduleId)
+  const commands = await ViewletManager.load(
+    {
+      getModule: ViewletModule.load,
+      id: childModuleId,
+      type: 0,
+      // @ts-ignore
+      uri: moduleId,
+      uid: childUid,
+      actionsUid,
+      show: false,
+      focus,
+      setBounds: false,
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      parentUid,
+      append: false,
+      args,
+      applicationId: state.applicationId,
+      shouldRenderEvents: false,
+    },
+    focus,
+    restore,
+    restore ? undefined : { restore: false },
   )
-  const actionsDomCommand = commands[actionsDomIndex]
-  const actionsDom = actionsDomIndex === -1 ? [] : actionsDomCommand[0] === 'Viewlet.setDom2' ? actionsDomCommand[2] : actionsDomCommand[3]
-  const renderedActionsDom = actionsDom.length === 0 ? GetActionsVirtualDom.getActionsVirtualDom([]) : actionsDom
-  if (actionsDomIndex !== -1) {
-    commands.splice(actionsDomIndex, 1)
-  }
-  const eventsIndex = commands.findIndex((command) => command[0] === 'Viewlet.registerEventListeners')
-  const events = eventsIndex === -1 ? [] : commands[eventsIndex][2]
-  commands.push(['Viewlet.createFunctionalRoot', viewletModuleId, actionsUid, true])
-  if (events.length > 0) {
-    commands.push(['Viewlet.registerEventListeners', actionsUid, events])
-  }
-  commands.push(['Viewlet.setDom2', actionsUid, renderedActionsDom], ['Viewlet.setUid', actionsUid, editorUid])
+  addActionsRootCommands(commands, moduleId, childUid, actionsUid)
   return {
     newState: state,
     commands,

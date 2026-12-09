@@ -50,6 +50,7 @@ jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => {
 jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => {
   return {
     getAllInstances: jest.fn(() => ({})),
+    getByUid: jest.fn(() => undefined),
     getInstance: jest.fn(() => undefined),
     getState: jest.fn(() => ({ uid: 12 })),
     setState: jest.fn(() => undefined),
@@ -1340,4 +1341,98 @@ test('double clicking the side bar sash resets the side bar width', async () => 
     mainWidth: 912,
     sideBarWidth: 240,
   })
+})
+
+test('getSideBarViewInfo shows the header for built-in views without querying extensions', async () => {
+  const state = ViewletLayout.create(1)
+
+  expect(await ViewletLayout.getSideBarViewInfo(state, 'Explorer')).toEqual({ extensionId: '', showHeader: true })
+  expect(GetExtensionViews.getExtensionView).not.toHaveBeenCalled()
+})
+
+test('getSideBarViewInfo reads header visibility and owner of extension views', async () => {
+  const state = ViewletLayout.create(1)
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({ extensionId: 'sample.extension', showSideBarHeader: false })
+
+  expect(await ViewletLayout.getSideBarViewInfo(state, 'sample.views.testing')).toEqual({
+    extensionId: 'sample.extension',
+    showHeader: false,
+  })
+  expect(GetExtensionViews.getExtensionView).toHaveBeenCalledWith('sample.views.testing', undefined)
+})
+
+test('getSideBarViewTitle returns the title of the created view', () => {
+  const state = ViewletLayout.create(1)
+  // @ts-ignore
+  ViewletStates.getByUid.mockImplementation((uid) => (uid === 11 ? { state: { title: 'Testing Display' } } : undefined))
+
+  expect(ViewletLayout.getSideBarViewTitle(state, 11)).toBe('Testing Display')
+  expect(ViewletLayout.getSideBarViewTitle(state, 12)).toBe('')
+})
+
+test('createSideBarViewlet loads extension views with their side bar as parent and an actions root', async () => {
+  const state = ViewletLayout.create(1)
+  const actionsDom = [{ type: 'Button', childCount: 0 }]
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([
+    ['Viewlet.create', 'ExtensionView', 11],
+    ['Viewlet.send', 5, 'setActionsDom', actionsDom, 11],
+  ])
+
+  const result = await ViewletLayout.createSideBarViewlet(
+    state,
+    'sample.views.testing',
+    11,
+    33,
+    { x: 0, y: 35, width: 300, height: 400 },
+    false,
+    ['file:///test.ts'],
+    false,
+    5,
+  )
+
+  expect(ViewletManager.load).toHaveBeenCalledWith(
+    expect.objectContaining({
+      actionsUid: 33,
+      args: ['file:///test.ts'],
+      id: 'ExtensionView',
+      parentUid: 5,
+      uid: 11,
+      uri: 'sample.views.testing',
+    }),
+    false,
+    false,
+    { restore: false },
+  )
+  expect(result).toEqual({
+    newState: state,
+    commands: [
+      ['Viewlet.create', 'ExtensionView', 11],
+      ['Viewlet.createFunctionalRoot', 'sample.views.testing', 33, true],
+      ['Viewlet.setDom2', 33, actionsDom],
+      ['Viewlet.setUid', 33, 11],
+    ],
+  })
+})
+
+test('createSideBarViewlet keeps built-in view ids', async () => {
+  const state = ViewletLayout.create(1)
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([])
+
+  await ViewletLayout.createSideBarViewlet(state, 'Explorer', 11, 33, { x: 0, y: 35, width: 300, height: 400 })
+
+  expect(ViewletManager.load).toHaveBeenCalledWith(expect.objectContaining({ id: 'Explorer', parentUid: -1 }), false, true, undefined)
+})
+
+test('createSideBarViewlet renders empty actions for views that report no actions', async () => {
+  const state = ViewletLayout.create(1)
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([['Viewlet.send', 5, 'setActionsDom', null, 11]])
+
+  const result = await ViewletLayout.createSideBarViewlet(state, 'chat2.views.chat', 11, 33, { x: 0, y: 0, width: 300, height: 400 })
+
+  expect(result.commands).toContainEqual(['Viewlet.setDom2', 33, [{ type: 4, className: 'Actions', role: 'toolbar', childCount: 0 }]])
+  expect(result.commands).not.toContainEqual(expect.arrayContaining(['setActionsDom']))
 })

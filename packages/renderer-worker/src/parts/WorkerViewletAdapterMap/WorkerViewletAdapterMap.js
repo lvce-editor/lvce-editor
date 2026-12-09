@@ -26,6 +26,7 @@ const adapters = {
   keyBindings: clearItemsOnHotReload,
   mainArea: WorkerViewletAdapterMain,
   output: clearItemsOnHotReload,
+  panelSideBar: WorkerViewletAdapters.panelSideBar,
   preview: WorkerViewletAdapters.preview,
   problemsViewWorker: WorkerViewletAdapters.problems,
   processExplorer: WorkerViewletAdapters.processExplorer,

@@ -159,7 +159,7 @@ export const load = (moduleId) => {
     case ModuleId.Viewlet:
       return import('../Viewlet/Viewlet.ipc.js')
     case ModuleId.SideBar:
-      return import('../ViewletSideBar/ViewletSideBar.ipc.js')
+      return import('../SideBarCommands/SideBarCommands.ipc.js')
     case ModuleId.Window:
       return import('../Window/Window.ipc.js')
     case ModuleId.Workspace:

@@ -18,6 +18,8 @@ export const Commands = {
   getAllQuickPickMenuEntries: ViewletLayout.getAllQuickPickMenuEntries,
   getActiveSideBarView: ViewletLayout.getActiveSideBarView,
   getActiveSecondarySideBarView: ViewletLayout.getActiveSecondarySideBarView,
+  getSideBarViewInfo: ViewletLayout.getSideBarViewInfo,
+  getSideBarViewTitle: ViewletLayout.getSideBarViewTitle,
   getActivePanelView: ViewletLayout.getActivePanelView,
   getSideBarVisible: ViewletLayout.getSideBarVisible,
   getSecondarySideBarVisible: ViewletLayout.getSecondarySideBarVisible,
@@ -152,4 +154,5 @@ export const CommandsWithSideEffects = {
   toggleTitleBar: ViewletLayout.toggleTitleBar,
   createViewlet: ViewletLayout.createViewlet,
   createPanelViewlet: ViewletLayout.createPanelViewlet,
+  createSideBarViewlet: ViewletLayout.createSideBarViewlet,
 }

@@ -19,7 +19,6 @@ const Command = await import('../src/parts/Command/Command.js')
 
 const Focus = await import('../src/parts/Focus/Focus.js')
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
-const GetSideBarDom = await import('../src/parts/GetSideBarDom/GetSideBarDom.js')
 const ViewletExtensionView = await import('../src/parts/ViewletExtensionView/ViewletExtensionView.ts')
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
 
@@ -290,42 +289,6 @@ test('exposes DOM for virtual DOM views but not iframe views', () => {
   expect(ViewletExtensionView.isComponentDomAvailable(state)).toBe(true)
   expect(ViewletExtensionView.getComponentDom(state)).toEqual(state.dom)
   expect(ViewletExtensionView.isComponentDomAvailable(iframeState)).toBe(false)
-})
-
-test('sidebar dom uses custom view title instead of id', () => {
-  const dom = GetSideBarDom.getSideBarDom({
-    actionsUid: -1,
-    childUid: 2,
-    currentViewletId: 'sample.views.testing',
-    title: 'Testing Display',
-  })
-
-  expect(dom).toContainEqual({
-    childCount: 0,
-    text: 'Testing Display',
-    type: 12,
-  })
-})
-
-test('sidebar dom omits the header when the view opts out', () => {
-  const dom = GetSideBarDom.getSideBarDom({
-    childUid: 2,
-    currentViewletId: 'chat2.views.chat',
-    title: 'Chat 2',
-    titleAreaHeight: 0,
-  })
-
-  expect(dom).toEqual([
-    {
-      childCount: 1,
-      className: 'SideBar',
-      type: 4,
-    },
-    {
-      type: 100,
-      uid: 2,
-    },
-  ])
 })
 
 test('rerender requests virtual dom patches from extension management worker', async () => {
