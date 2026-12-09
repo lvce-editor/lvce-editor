@@ -109,6 +109,7 @@ const genericWorkerViewlets = [
   ViewletModuleId.LanguageModels,
   ViewletModuleId.Main,
   ViewletModuleId.NotificationCenter,
+  ViewletModuleId.Outline,
   ViewletModuleId.Output,
   ViewletModuleId.Panel,
   ViewletModuleId.Ports,

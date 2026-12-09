@@ -1503,6 +1503,54 @@
     "hotReloadCommand": ""
   },
   {
+    "id": "outlineView",
+    "fileName": "outlineViewWorkerMain.js",
+    "contentSecurityPolicy": ["default-src 'none'"],
+    "defaultPath": "/packages/renderer-worker/node_modules/@lvce-editor/outline-view/dist/outlineViewWorkerMain.js",
+    "productionPath": "/packages/outline-view/dist/outlineViewWorkerMain.js",
+    "settingName": "develop.outlineViewWorkerPath",
+    "hotReloadCommand": "",
+    "viewlet": {
+      "name": "Outline",
+      "title": "Outline",
+      "css": ["/css/parts/Chevron.css", "/css/parts/MaskIcon.css", "/css/parts/TreeItem.css", "/css/parts/ViewletOutline.css"],
+      "state": {
+        "idKey": "uid",
+        "fields": ["parentUid", "uri", "x", "y", "width", "height"],
+        "defaults": { "title": "Outline" }
+      },
+      "commandPrefix": "Outline",
+      "methods": {
+        "create": {
+          "name": "Outline.create",
+          "parameters": [
+            { "source": "state", "name": "uid" }, { "source": "state", "name": "uri" }, { "source": "state", "name": "x" },
+            { "source": "state", "name": "y" }, { "source": "state", "name": "width" }, { "source": "state", "name": "height" },
+            { "source": "context", "name": "platform" }, { "source": "context", "name": "assetDir" },
+            { "source": "context", "name": "applicationId" }
+          ]
+        },
+        "loadContent": { "name": "Outline.loadContent", "parameters": [{ "source": "state", "name": "uid" }, { "source": "argument", "name": "savedState" }] },
+        "diff": { "name": "Outline.diff2", "parameters": [{ "source": "state", "name": "uid" }] },
+        "render": { "name": "Outline.render2", "parameters": [{ "source": "state", "name": "uid" }, { "source": "result", "name": "diff" }] },
+        "dispose": { "name": "Outline.dispose", "parameters": [{ "source": "state", "name": "uid" }] },
+        "resize": { "name": "Outline.resize", "parameters": [{ "source": "state", "name": "uid" }, { "source": "argument", "name": "dimensions" }] },
+        "saveState": { "name": "Outline.saveState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "terminate": { "name": "Outline.terminate", "parameters": [] },
+        "getCommandIds": { "name": "Outline.getCommandIds", "parameters": [] },
+        "getComponentDom": { "name": "Outline.getComponentDom", "parameters": [{ "source": "state", "name": "uid" }] },
+        "getComponentState": { "name": "Outline.getComponentState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "getKeyBindings": { "name": "Outline.getKeyBindings", "parameters": [], "fallback": [] },
+        "renderEventListeners": { "name": "Outline.renderEventListeners", "parameters": [] },
+        "setComponentState": { "name": "Outline.setComponentState", "parameters": [{ "source": "state", "name": "uid" }, { "source": "argument", "name": "componentState" }] }
+      },
+      "outputs": [{ "stateField": "actionsDom", "method": { "name": "Outline.renderActions", "parameters": [{ "source": "state", "name": "uid" }] } }],
+      "renderActionsComparison": "always",
+      "renderComparison": "emptyCommands",
+      "capabilities": { "directRender": true, "events": true, "render": true, "resize": true, "rootRender": true }
+    }
+  },
+  {
     "id": "portsView",
     "fileName": "portsViewWorkerMain.js",
     "contentSecurityPolicy": ["default-src 'none'"],

@@ -193,3 +193,14 @@ test('getQuickPickMenuEntries includes executable open recent command', async ()
     label: 'File: Open Recent',
   })
 })
+
+test('getQuickPickMenuEntries includes the outline view command', async () => {
+  const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
+  const entry = entries.find((item) => item.label === 'View: Show Outline')
+  expect(entry).toEqual({
+    id: 'Layout.openSideBarViewlet',
+    label: 'View: Show Outline',
+    args: ['Outline', true],
+    aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
+  })
+})

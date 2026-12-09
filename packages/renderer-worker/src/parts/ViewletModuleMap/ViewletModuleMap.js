@@ -39,6 +39,7 @@ export const map = {
   [ViewletModuleId.Main]: () => import('../ViewletMain/ViewletMain.ipc.js'),
   [ViewletModuleId.MarkDownPreview]: () => import('../ViewletMarkDownPreview/ViewletMarkDownPreview.ipc.js'),
   [ViewletModuleId.Noop]: () => import('../ViewletNoop/ViewletNoop.ipc.js'),
+  [ViewletModuleId.Outline]: () => import('../ViewletOutline/ViewletOutline.ipc.ts'),
   [ViewletModuleId.Output]: () => import('../ViewletOutput/ViewletOutput.ipc.ts'),
   [ViewletModuleId.Panel]: () => import('../ViewletPanel/ViewletPanel.ipc.ts'),
   [ViewletModuleId.Ports]: () => import('../ViewletPorts/ViewletPorts.ipc.ts'),

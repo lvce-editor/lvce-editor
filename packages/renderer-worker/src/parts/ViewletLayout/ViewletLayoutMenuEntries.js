@@ -214,6 +214,12 @@ export const getQuickPickMenuEntries = async () => {
       label: 'Focus: Extensions',
     },
     {
+      id: 'Layout.openSideBarViewlet',
+      label: 'View: Show Outline',
+      args: ['Outline', true],
+      aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
+    },
+    {
       id: 'Preferences.openKeyBindingsJson',
       label: 'Preferences: Open Keyboard Shortcuts (JSON)',
       aliases: ['Open User Key Bindings', 'Keyboard Shortcuts', 'Key Bindings'],

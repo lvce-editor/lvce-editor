@@ -14,6 +14,7 @@ import * as KeyBindingsViewWorker from '../KeyBindingsViewWorker/KeyBindingsView
 import * as LanguageModelsViewWorker from '../LanguageModelsViewWorker/LanguageModelsViewWorker.js'
 import * as MainAreaWorker from '../MainAreaWorker/MainAreaWorker.js'
 import * as NotificationCenterViewWorker from '../NotificationCenterViewWorker/NotificationCenterViewWorker.js'
+import * as OutlineViewWorker from '../OutlineViewWorker/OutlineViewWorker.ts'
 import * as OutputViewWorker from '../OutputViewWorker/OutputViewWorker.js'
 import * as PanelWorker from '../PanelWorker/PanelWorker.js'
 import * as PreviewWorker from '../PreviewWorker/PreviewWorker.js'
@@ -49,6 +50,7 @@ const workerInvokers = {
   languageModels: LanguageModelsViewWorker,
   mainArea: MainAreaWorker,
   notificationCenterView: NotificationCenterViewWorker,
+  outlineView: OutlineViewWorker,
   output: OutputViewWorker,
   panel: PanelWorker,
   preview: PreviewWorker,

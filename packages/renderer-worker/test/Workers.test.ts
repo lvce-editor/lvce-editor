@@ -29,6 +29,27 @@ test('accounts view worker is available in development and packaged builds', () 
   })
 })
 
+test('outline view worker is available in development and packaged builds', () => {
+  const worker = Workers.getWorkers().find(({ id }: Readonly<{ id: string }>) => id === 'outlineView')
+
+  expect(worker).toMatchObject({
+    defaultPath: '/packages/renderer-worker/node_modules/@lvce-editor/outline-view/dist/outlineViewWorkerMain.js',
+    fileName: 'outlineViewWorkerMain.js',
+    productionPath: '/packages/outline-view/dist/outlineViewWorkerMain.js',
+    settingName: 'develop.outlineViewWorkerPath',
+    viewlet: {
+      capabilities: { directRender: true },
+      name: 'Outline',
+      title: 'Outline',
+    },
+  })
+  // The parent uid lets the side bar receive the outline header actions.
+  expect(worker?.viewlet?.state?.fields).toContain('parentUid')
+  expect(worker?.viewlet?.outputs).toEqual([
+    { stateField: 'actionsDom', method: { name: 'Outline.renderActions', parameters: [{ source: 'state', name: 'uid' }] } },
+  ])
+})
+
 test('workers view resize forwards its position and dimensions', () => {
   const worker = Workers.getWorkers().find(({ id }: Readonly<{ id: string }>) => id === 'workersView')
 
