@@ -101,6 +101,13 @@ export const extendModule = (workerViewlet, { worker, wrapCommand }) => {
   }
 }
 
+// `loadContent` renders the saved tabs; `finishLoadContent` then creates the native browser view. It is queued
+// synchronously, like the worker's own `loadContentLater` getter would after an RPC round trip, so that commands
+// sent right after opening the browser (e.g. `SimpleBrowser.openHistory`) run on the fully loaded state.
+export const extendCommands = (Commands) => {
+  Commands.loadContentLater = (state) => Viewlet.executeViewletCommand(state.uid, 'finishLoadContent')
+}
+
 export const wrapCommand = (command, defaultWrapCommand, { worker }) => {
   if (!returnValueCommands.has(command)) {
     return defaultWrapCommand(command)

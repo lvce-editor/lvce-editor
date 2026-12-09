@@ -172,26 +172,19 @@ export const handleGesture = (state) => {
 }
 handleGesture.returnValue = true
 
-// The address value lives in the simple-browser-view worker.
-const getAddressValue = async (browser) => {
-  const componentState = await browser.factory.getComponentState?.(browser.state)
-  return componentState?.inputValue ?? ''
-}
-
 export const afterRender = async (oldState, newState) => {
   const previous = oldState.browserFullWidth
   const current = newState.browserFullWidth
   if (previous === current) return
   // Layout roots contain multiple address inputs with the same name. Restore each
   // retained browser's own value after the root renderer preserves named inputs.
-  const addressCommands = await Promise.all(
-    getBrowsers(newState).map(async (browser) => [
-      'Viewlet.setValueByName',
-      browser.state.uid,
-      'simple-browser-address',
-      await getAddressValue(browser),
-    ]),
-  )
+  // The address value lives in the simple-browser-view worker, which mirrors it into the host state.
+  const addressCommands = getBrowsers(newState).map((browser) => [
+    'Viewlet.setValueByName',
+    browser.state.uid,
+    'simple-browser-address',
+    browser.state.hostState?.inputValue ?? '',
+  ])
   await RendererProcess.invoke('Viewlet.sendMultiple', addressCommands)
   if (current) {
     for (const uid of current.hiddenBrowserUids) {

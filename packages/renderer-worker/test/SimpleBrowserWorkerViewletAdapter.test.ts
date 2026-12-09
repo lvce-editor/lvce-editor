@@ -64,6 +64,14 @@ test('forwards a child title once although the state and rendered state are both
   expect(executeViewletCommand).toHaveBeenCalledWith(6, 'setChildTitle', 9, 'Preview')
 })
 
+test('queues finishLoadContent synchronously when loading content later', async () => {
+  const Commands: Record<string, (state: { readonly uid: number }) => Promise<unknown>> = {}
+  Adapter.extendCommands(Commands)
+  const promise = Commands.loadContentLater({ uid: 6 })
+  expect(executeViewletCommand).toHaveBeenCalledWith(6, 'finishLoadContent')
+  await promise
+})
+
 test('routes native browser view events to worker commands', async () => {
   const module = createModule(createWorker())
   await expect(module.Events['browser-view-did-navigate']({ uid: 1 })).resolves.toEqual({ command: 'handleDidNavigate', state: { uid: 1 } })

@@ -3569,14 +3569,19 @@ export const afterRender = async (oldState: LayoutState, newState: LayoutState) 
   const commands = [newState.previewId, newState.secondaryPreviewId].flatMap((uid) => {
     const browser = ViewletStates.getInstance(uid)
     return browser?.moduleId === ViewletModuleId.SimpleBrowser
-      ? [['Viewlet.setValueByName', uid, 'simple-browser-address', browser.state.inputValue]]
+      ? [['Viewlet.setValueByName', uid, 'simple-browser-address', browser.state.hostState?.inputValue ?? '']]
       : []
   })
   if (commands.length) await RendererProcess.invoke('Viewlet.sendMultiple', commands)
 }
 
+// The simple-browser-view worker owns the browser state; tab drags read the host state it mirrors after each render.
+const getBrowserHostState = (uid: number | undefined) => {
+  return uid === undefined ? undefined : ViewletStates.getInstance(uid)?.state?.hostState
+}
+
 export const beginBrowserTabDrag = async (state: LayoutState, sourceUid: number): Promise<LayoutStateResult> => {
-  const source = ViewletStates.getInstance(sourceUid)?.state
+  const source = getBrowserHostState(sourceUid)
   const movingToBottomLeft = sourceUid === state.previewId && !state.secondaryPreviewVisible
   const movingToPreview =
     sourceUid === state.secondaryPreviewId &&
@@ -3589,8 +3594,8 @@ export const beginBrowserTabDrag = async (state: LayoutState, sourceUid: number)
     !state.browserFullWidth &&
     !state.sideBarFocusMode &&
     source?.isDraggingTab &&
-    source?.draggedTab?.browserViewId &&
-    !source?.loginChallenges?.length
+    source?.draggedTabBrowserViewId &&
+    !source?.hasLoginChallenge
   if (supported && movingToPreview) await Viewlet.executeViewletCommand(state.previewId, 'hideForTabDrag')
   return { newState: supported ? { ...state, browserTabDragSource: sourceUid } : state, commands: [] }
 }
@@ -3619,8 +3624,8 @@ export const handleBrowserTabDragLeave = (state: LayoutState): LayoutStateResult
 
 export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: number): Promise<LayoutStateResult> => {
   const sourceUid = state.browserTabDragSource
-  const source = sourceUid === undefined ? undefined : ViewletStates.getInstance(sourceUid)?.state
-  const browserViewId = source?.draggedTab?.browserViewId
+  const source = getBrowserHostState(sourceUid)
+  const browserViewId = source?.draggedTabBrowserViewId
   const top = (state.windowHeight + (state.titleBarVisible ? state.titleBarHeight : 0)) / 2
   const cleanState = { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined }
   if (sourceUid === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft') {
