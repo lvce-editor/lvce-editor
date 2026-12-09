@@ -171,6 +171,7 @@ export const commandMap = {
   'ElectronWindow.openNewWithUri': lazy('ElectronWindow.openNewWithUri'),
   'ElectronWindow.openNewWithEditorInput': lazy('ElectronWindow.openNewWithEditorInput'),
   'ElectronWindow.openNew': lazy('ElectronWindow.openNew'),
+  'ElectronWindow.startDrag': lazy('ElectronWindow.startDrag'),
   'ElectronWindow.toggleDevtools': lazy('ElectronWindow.toggleDevtools'),
   'ElectronWindow.toggleMaximize': lazy('ElectronWindow.toggleMaximize'),
   'ElectronWindow.unmaximize': lazy('ElectronWindow.unmaximize'),
