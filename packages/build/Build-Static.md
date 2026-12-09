@@ -28,6 +28,9 @@ UI and browser extension workers run locally.
 npm run build:static
 ```
 
+For the experimental `--memory-optimized` flag, see
+[Build-Memory-Optimized.md](./Build-Memory-Optimized.md).
+
 GitHub Pages exports the static site from the server build so it reuses the same built artifacts:
 
 ```sh

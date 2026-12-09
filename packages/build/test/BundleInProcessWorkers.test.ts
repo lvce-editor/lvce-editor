@@ -1,0 +1,144 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test } from '@jest/globals'
+import * as BundleInProcessWorkers from '../src/parts/BundleInProcessWorkers/BundleInProcessWorkers.ts'
+
+const evaluateFactory = (factory: string, rendererWorkerUrl: string): any => {
+  return new Function('rendererWorkerUrl', `return ${factory.replaceAll('import.meta.url', 'rendererWorkerUrl')}`)(rendererWorkerUrl)
+}
+
+test('the merged workers match the card scope', () => {
+  expect(BundleInProcessWorkers.inProcessWorkers.map((worker) => worker.id)).toEqual([
+    'problemsViewWorker',
+    'sourceControl',
+    'titleBar',
+    'cacheWorker',
+    'mainArea',
+    'panel',
+    'activityBar',
+    'extensionManagementWorker',
+    'editor',
+  ])
+})
+
+test('toWorkerFactory removes the trailing exports and rejects other module syntax', () => {
+  const factory = BundleInProcessWorkers.toWorkerFactory('const a = 1;\nexport {\n  a\n};\n', 'test')
+  expect(factory).toBe('async (globalThis, self) => {\n{\nconst a = 1;\n\n}\n}')
+  expect(() => BundleInProcessWorkers.toWorkerFactory("import x from 'x'\nx()\n", 'test')).toThrow('unexpected module syntax')
+  expect(BundleInProcessWorkers.toWorkerFactory("const load = () => import('./x.js')\n", 'test')).toContain('import(')
+})
+
+test('bundleInProcessWorker inlines chunks and keeps the deployed import.meta.url', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'lvce-in-process-worker-'))
+  try {
+    const dist = join(root, 'node_modules', '@lvce-editor', 'test-worker', 'dist')
+    await mkdir(dist, { recursive: true })
+    await writeFile(join(dist, 'chunk.js'), 'export const value = 42\n')
+    await writeFile(
+      join(dist, 'testWorkerMain.js'),
+      `export const state = { value: 0 }
+const { value } = await import('./chunk.js')
+let self = 'shadowed'
+state.value = value
+globalThis.postMessage({ value, url: import.meta.url, self })
+`,
+    )
+    const factory = await BundleInProcessWorkers.bundleInProcessWorker({
+      id: 'testWorker',
+      sourcePath: join(dist, 'testWorkerMain.js'),
+      productionPath: '/packages/test-worker/dist/testWorkerMain.js',
+    })
+    expect(factory).not.toContain('export {')
+    expect(factory).toContain('new URL("../../test-worker/dist/testWorkerMain.js", import.meta.url).href')
+    const messages: any[] = []
+    const scope = {
+      postMessage(message: any): void {
+        messages.push(message)
+      },
+    }
+    await evaluateFactory(factory, 'http://localhost/abc/packages/renderer-worker/dist/rendererWorkerMain.js')(scope, scope)
+    expect(messages).toEqual([{ value: 42, url: 'http://localhost/abc/packages/test-worker/dist/testWorkerMain.js', self: 'shadowed' }])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('bundleInProcessWorkers prepends the worker registry to the renderer worker', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'lvce-in-process-workers-'))
+  try {
+    const toRoot = join(root, 'out')
+    await mkdir(join(toRoot, 'packages', 'renderer-worker', 'dist'), { recursive: true })
+    await writeFile(join(toRoot, 'packages', 'renderer-worker', 'dist', 'rendererWorkerMain.js'), 'console.log("renderer worker")\n')
+    const workers: { id: string; productionPath: string }[] = []
+    for (const { id } of BundleInProcessWorkers.inProcessWorkers) {
+      const dist = join(root, id)
+      await mkdir(dist, { recursive: true })
+      await writeFile(join(dist, 'main.js'), `globalThis.postMessage(${JSON.stringify(id)})\n`)
+      workers.push({ id, productionPath: `/packages/${id}/dist/main.js` })
+    }
+    await BundleInProcessWorkers.bundleInProcessWorkers({
+      toRoot,
+      workers,
+      getWorkerSourcePath: (worker) => join(root, worker.id, 'main.js'),
+    })
+    const content = await readFile(join(toRoot, 'packages', 'renderer-worker', 'dist', 'rendererWorkerMain.js'), 'utf8')
+    expect(content.startsWith('globalThis.lvceInProcessWorkers = [\n')).toBe(true)
+    expect(content.endsWith('console.log("renderer worker")\n')).toBe(true)
+    expect(content).toContain('path: "/packages/mainArea/dist/main.js",\n    preloadId: "mainAreaWorker",')
+    expect(content).toContain('path: "/packages/panel/dist/main.js",\n    preloadId: "",')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('bundleInProcessWorkers fails for missing worker artifacts', async () => {
+  await expect(
+    BundleInProcessWorkers.bundleInProcessWorkers({
+      toRoot: '/does-not-exist',
+      workers: BundleInProcessWorkers.inProcessWorkers.map(({ id }) => ({ id, productionPath: `/packages/${id}/main.js` })),
+      getWorkerSourcePath: () => '',
+    }),
+  ).rejects.toThrow('Missing worker artifact for in-process worker problemsViewWorker')
+})
+
+test('getMemoryOptimizedPreloadWorkers keeps workers which still run in their own thread', () => {
+  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(undefined)).toEqual([
+    'rendererWorker',
+    'syntaxHighlightingWorker',
+    'fileSystemWorker',
+    'statusBarWorker',
+    'iconThemeWorker',
+  ])
+  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(['rendererWorker', 'mainAreaWorker', 'statusBarWorker'])).toEqual([
+    'rendererWorker',
+    'statusBarWorker',
+  ])
+})
+
+test('removeInProcessPreloadWorkersFromHtml updates the runtime configuration', () => {
+  const html = `<html>
+  <head>
+    <script id="Config" type="application/json">
+      {
+        "assetDir": "/abc",
+        "preloadWorkers": ["rendererWorker", "editorWorker", "statusBarWorker"]
+      }
+    </script>
+  </head>
+</html>`
+  const result = BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml(html)
+  const config = JSON.parse(result.match(/<script id="Config" type="application\/json">([\s\S]*?)<\/script>/)![1])
+  expect(config).toEqual({ assetDir: '/abc', preloadWorkers: ['rendererWorker', 'statusBarWorker'] })
+  const withoutList = BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml(
+    '<script id="Config" type="application/json">{"assetDir":"/abc"}</script>',
+  )
+  expect(JSON.parse(withoutList.match(/>(.*)</)![1]).preloadWorkers).toEqual([
+    'rendererWorker',
+    'syntaxHighlightingWorker',
+    'fileSystemWorker',
+    'statusBarWorker',
+    'iconThemeWorker',
+  ])
+  expect(() => BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml('<html></html>')).toThrow('Missing runtime configuration')
+})

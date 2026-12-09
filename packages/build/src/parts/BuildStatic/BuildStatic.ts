@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
 import * as BundleRendererProcess from '../BundleRendererProcess/BundleRendererProcess.ts'
+import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
 import * as BundleWorkers from '../BundleWorkers/BundleWorkers.ts'
 import { applicationPagePreloadWorkers, applicationPageRoutes } from '../../../../shared-process/src/parts/PageWorkerPreloads/PageWorkerPreloads.js'
 import * as AddRuntimeConfigToIndexHtml from '../AddRuntimeConfigToIndexHtml/AddRuntimeConfigToIndexHtml.ts'
@@ -417,7 +418,7 @@ const copyIconThemes = async ({ commitHash }) => {
   })
 }
 
-const bundleJs = async ({ commitHash, platform, assetDir, version, date, product, iconThemeEtag }) => {
+const bundleJs = async ({ commitHash, platform, assetDir, version, date, product, iconThemeEtag, memoryOptimized }) => {
   const toRoot = `packages/build/.tmp/dist/${commitHash}`
   await BundleWorkers.bundleWorkers({
     commitHash,
@@ -428,6 +429,7 @@ const bundleJs = async ({ commitHash, platform, assetDir, version, date, product
     date,
     toRoot,
     iconThemeEtag,
+    memoryOptimized,
   })
 }
 
@@ -574,7 +576,7 @@ const copyPlaygroundFiles = async ({ commitHash }) => {
   await generatePlaygroundFileMap({ commitHash })
 }
 
-export const build = async ({ product }) => {
+export const build = async ({ product, memoryOptimized = false }) => {
   const commitHash = await CommitHash.getCommitHash()
   const date = await GetCommitDate.getCommitDate(commitHash)
   const pathPrefix = Platform.getPathPrefix()
@@ -591,6 +593,13 @@ export const build = async ({ product }) => {
   Console.time('copyStaticFiles')
   await copyStaticFiles({ pathPrefix, ignoreIconTheme, commitHash })
   Console.timeEnd('copyStaticFiles')
+
+  if (memoryOptimized) {
+    await BundleInProcessWorkers.removeInProcessPreloadWorkers([
+      'packages/build/.tmp/dist/index.html',
+      ...applicationPageRoutes.map((route) => `packages/build/.tmp/dist/${route}/index.html`),
+    ])
+  }
 
   Console.time('copyRendererProcessFiles')
   await copyRendererProcessFiles({ commitHash })
@@ -609,7 +618,7 @@ export const build = async ({ product }) => {
   Console.timeEnd('applyJsOverrides')
 
   Console.time('bundleJs')
-  await bundleJs({ commitHash, platform, assetDir, version, date, product, iconThemeEtag })
+  await bundleJs({ commitHash, platform, assetDir, version, date, product, iconThemeEtag, memoryOptimized })
   Console.timeEnd('bundleJs')
 
   Console.time('copyColorThemes')

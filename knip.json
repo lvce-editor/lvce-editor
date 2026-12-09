@@ -42,6 +42,7 @@
         "src/sharedProcessMain.ts",
         "src/parts/GetHeadersDefault/GetHeadersDefault.ts",
         "src/parts/GetHeadersOtherWorker/GetHeadersOtherWorker.ts",
+        "src/parts/InProcessSharedProcess/InProcessSharedProcess.ts",
         "test/**/*.test.ts"
       ],
       "project": ["bin/**/*.ts", "src/**/*.ts", "test/**/*.ts"],

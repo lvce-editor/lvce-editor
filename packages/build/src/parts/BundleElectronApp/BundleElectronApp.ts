@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
 import {
   electronLayouts,
   getElectronLayoutHtml,
@@ -8,7 +8,9 @@ import { existsSync } from 'node:fs'
 import * as AddRootPackageJson from '../AddRootPackageJson/AddRootPackageJson.ts'
 import * as Assert from '../Assert/Assert.ts'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
+import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
 import * as BundleMainProcessCached from '../BundleMainProcessCached/BundleMainProcessCached.ts'
+import * as BundleMemoryOptimizedMainProcess from '../BundleMemoryOptimizedMainProcess/BundleMemoryOptimizedMainProcess.ts'
 import * as BundleOptions from '../BundleOptions/BundleOptions.ts'
 import * as BundleSharedProcessCached from '../BundleSharedProcessCached/BundleSharedProcessCached.ts'
 import * as BundleSharedProcessGraph from '../BundleSharedProcessGraph/BundleSharedProcessGraph.ts'
@@ -210,6 +212,7 @@ export const build = async ({
   isArchLinux = false,
   isAppImage = false,
   target,
+  memoryOptimized = false,
 }) => {
   Assert.object(product)
   Assert.string(version)
@@ -340,6 +343,15 @@ export const build = async ({
 
   await BundleSharedProcessGraph.bundleSharedProcessGraph(Path.absolute(`${resourcesPath}/app/packages/shared-process`))
 
+  // Remove output of a previous memory optimized build.
+  await Remove.remove(Path.absolute(`${resourcesPath}/app/${BundleMemoryOptimizedMainProcess.memoryOptimizedMainProcessDir}`))
+  let mainPath = ''
+  if (memoryOptimized) {
+    console.time('bundleMemoryOptimizedMainProcess')
+    mainPath = await BundleMemoryOptimizedMainProcess.bundleMemoryOptimizedMainProcess(Path.absolute(`${resourcesPath}/app`))
+    console.timeEnd('bundleMemoryOptimizedMainProcess')
+  }
+
   console.time('copyExtensions')
   await copyExtensions({ resourcesPath, commitHash })
   console.timeEnd('copyExtensions')
@@ -351,6 +363,12 @@ export const build = async ({
   console.time('copyStaticFiles')
   await copyStaticFiles({ resourcesPath, commitHash })
   console.timeEnd('copyStaticFiles')
+
+  if (memoryOptimized) {
+    const staticRoot = Path.absolute(`${resourcesPath}/app/static`)
+    const htmlFiles = (await readdir(staticRoot)).filter((file) => file.endsWith('.html')).map((file) => Path.join(staticRoot, file))
+    await BundleInProcessWorkers.removeInProcessPreloadWorkers(htmlFiles)
+  }
 
   console.time('copyCss')
   await copyCss({ resourcesPath, commitHash })
@@ -369,6 +387,7 @@ export const build = async ({
     toRoot,
     product,
     iconThemeEtag,
+    memoryOptimized,
   })
 
   const etag = `W/"${commitHash}"`
@@ -393,6 +412,7 @@ export const build = async ({
     cachePath: Path.absolute(`${resourcesPath}/app`),
     bundleMainProcess,
     version,
+    mainPath,
   })
   console.timeEnd('addRootPackageJson')
 
