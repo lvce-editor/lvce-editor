@@ -7,9 +7,20 @@ keep every process and worker separate.
 ```sh
 node packages/build/bin/build.ts --target=static --memory-optimized
 node packages/build/bin/build.ts --target=bundle/electron --memory-optimized
+node packages/build/bin/build.ts --target=electron-deb --memory-optimized
 ```
 
 Other targets reject the flag.
+
+## Release asset
+
+Each release also publishes a Linux x64 Debian package built with this flag,
+`lvce-memory-optimized-<version>_amd64.deb`, so benchmarks can compare it with
+the regular `lvce-<version>_amd64.deb` of the same version. The package is
+built in a separate release job. Because the flag is experimental, a failure
+in that job does not block the release; the asset is then missing for that
+version. The auto updater and the Cloudsmith repository only use the regular
+package.
 
 ## Workers
 

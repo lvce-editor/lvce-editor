@@ -22,18 +22,18 @@ import * as Template from '../Template/Template.ts'
 import * as Version from '../Version/Version.ts'
 import * as WriteDebianMaintainerScripts from '../WriteDebianMaintainerScripts/WriteDebianMaintainerScripts.ts'
 
-const bundleElectronMaybe = async ({ product, version, shouldRemoveUnusedLocales, arch = ArchType.Amd64, platform, target }) => {
+const bundleElectronMaybe = async ({ product, version, shouldRemoveUnusedLocales, arch = ArchType.Amd64, platform, target, memoryOptimized }) => {
   // if (existsSync(Path.absolute(`packages/build/.tmp/electron-bundle`))) {
   //   console.info('[electron build skipped]')
   //   return
   // }
   const { build } = await import('../BundleElectronApp/BundleElectronApp.ts')
   // @ts-ignore
-  await build({ product, version, shouldRemoveUnusedLocales, arch, platform, target })
+  await build({ product, version, shouldRemoveUnusedLocales, arch, platform, target, memoryOptimized })
 }
 
-const copyElectronResult = async ({ product, version, arch, debArch, platform, target }) => {
-  await bundleElectronMaybe({ product, version, shouldRemoveUnusedLocales: true, arch, platform, target })
+const copyElectronResult = async ({ product, version, arch, debArch, platform, target, memoryOptimized }) => {
+  await bundleElectronMaybe({ product, version, shouldRemoveUnusedLocales: true, arch, platform, target, memoryOptimized })
   await Copy.copy({
     from: `packages/build/.tmp/electron-bundle/${arch}`,
     to: `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}`,
@@ -223,7 +223,7 @@ const cleanup = async ({ debArch }) => {
   await Remove.remove(cwd)
 }
 
-export const build = async ({ product, arch, target }) => {
+export const build = async ({ product, arch, target, memoryOptimized = false }) => {
   const platform = 'linux'
   if (arch === ArchType.ArmHf) {
     arch = ArchType.Armv7l
@@ -241,7 +241,7 @@ export const build = async ({ product, arch, target }) => {
   console.timeEnd('cleanup')
 
   console.time('copyElectronResult')
-  await copyElectronResult({ product, version, arch, debArch, platform, target })
+  await copyElectronResult({ product, version, arch, debArch, platform, target, memoryOptimized })
   console.timeEnd('copyElectronResult')
 
   console.time('copyMetaFiles')

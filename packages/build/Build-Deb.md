@@ -18,6 +18,12 @@ The `electron-deb` target does not support `--asar`; use `electron-builder-deb` 
 
 ASAR builds archive the Electron entry point. The shared Node process, static files, native modules, and extension tools stay in `app.asar.unpacked` because they require filesystem paths. Omitting `--asar` or passing `--no-asar` keeps the application unpacked.
 
+Build the experimental memory optimized variant (see [Build-Memory-Optimized.md](./Build-Memory-Optimized.md)):
+
+```sh
+node bin/build.ts --target=electron-deb --force --memory-optimized
+```
+
 ## Upgrades
 
 Static files live in `resources/app/static/<commit hash>`. A running app loads workers, css and other assets from there lazily, so the `electron-deb` maintainer scripts keep the replaced version's static directory during an upgrade. `preinst` hard-links it into `resources/app/.previous-static` and `postinst` moves it back after dpkg removes the old files. Only the current and the previous version are kept, and `prerm` removes the previous version when the package is removed. `packages/build/scripts/github-actions/test-deb-upgrade.sh` checks this with a built package.
