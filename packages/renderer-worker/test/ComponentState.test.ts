@@ -493,37 +493,6 @@ test('exposes extension view DOM only for virtual DOM views and prefers the moun
   await expect(ComponentState.getDom(13)).rejects.toThrow('Component DOM API not available: ExtensionView')
 })
 
-test('exposes Simple Browser state and renders edits through its component state hooks', async () => {
-  const factory = await import('../src/parts/ViewletSimpleBrowser/ViewletSimpleBrowser.ipc.js')
-  const state = { ...factory.create(10, 'simple-browser://', 0, 0, 800, 600), browserViewId: 12 }
-  ViewletStates.set(10, { factory, moduleId: 'SimpleBrowser', renderedState: state, state })
-
-  expect(ComponentState.getComponents()).toEqual([
-    {
-      displayName: 'SimpleBrowser',
-      domAvailable: true,
-      heapSnapshotAvailable: false,
-      editable: true,
-      moduleId: 'SimpleBrowser',
-      savedStateAvailable: true,
-      uid: 10,
-    },
-  ])
-  await expect(ComponentState.getState(10)).resolves.toBe(state)
-
-  const editedState = { ...state, inputValue: 'Live browser state' }
-  const renderedState = { ...editedState, addressValueVersion: 1 }
-  expect(factory.render[1].isEqual(state, renderedState)).toBe(false)
-  const domCommands = factory.render[1].apply(state, renderedState)
-  jest.mocked(ViewletManager.render).mockReturnValue(domCommands)
-  await ComponentState.setState(10, editedState)
-
-  await expect(ComponentState.getState(10)).resolves.toEqual(renderedState)
-  expect(ViewletManager.render).toHaveBeenCalledWith(factory, state, renderedState, 10, undefined)
-  expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', domCommands)
-  expect(domCommands).toEqual([['Viewlet.setValueByName', 10, 'simple-browser-address', 'Live browser state']])
-})
-
 test('exposes Layout state and renders edits through its component state hooks', async () => {
   const factory = await import('../src/parts/ViewletLayout/ViewletLayout.ipc.js')
   const state = { ...factory.create(1), initial: false, statusBarId: 6, statusBarVisible: true }

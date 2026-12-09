@@ -1,3 +1,4 @@
+import * as SimpleBrowserWorkerViewletAdapter from '../SimpleBrowserWorkerViewletAdapter/SimpleBrowserWorkerViewletAdapter.js'
 import * as WorkerViewletAdapterMain from '../WorkerViewletAdapterMain/WorkerViewletAdapterMain.js'
 import * as WorkerViewletAdapters from '../WorkerViewletAdapters/WorkerViewletAdapters.js'
 
@@ -32,6 +33,7 @@ const adapters = {
   quickPickWorker: WorkerViewletAdapters.quickPick,
   sourceControl: WorkerViewletAdapters.sourceControl,
   settingsView: Object.assign({}, clearItemsOnHotReload, WorkerViewletAdapters.settings),
+  simpleBrowser: SimpleBrowserWorkerViewletAdapter,
   textSearchView: WorkerViewletAdapters.textSearch,
   titleBar: WorkerViewletAdapters.titleBar,
   workersView: { serializeCommands: true },

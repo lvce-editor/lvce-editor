@@ -1800,7 +1800,65 @@
     "productionPath": "/packages/simple-browser-view/dist/simpleBrowserViewWorkerMain.js",
     "settingName": "develop.simpleBrowserWorkerPath",
     "hotReloadCommand": "",
-    "contentSecurityPolicy": ["default-src 'none'"]
+    "contentSecurityPolicy": ["default-src 'none'"],
+    "viewlet": {
+      "name": "SimpleBrowser",
+      "css": [
+        "/css/parts/ViewletSimpleBrowser.css",
+        "/css/parts/ViewletSimpleBrowserHistory.css",
+        "/css/parts/IconButton.css",
+        "/css/parts/InputBox.css",
+        "/css/parts/Button.css"
+      ],
+      "state": { "idKey": "uid", "fields": ["id", "uri", "x", "y", "width", "height", "parentUid"] },
+      "commandPrefix": "SimpleBrowser",
+      "methods": {
+        "create": {
+          "name": "SimpleBrowser.create",
+          "parameters": [
+            { "source": "state", "name": "uid" }, { "source": "state", "name": "uri" }, { "source": "state", "name": "x" },
+            { "source": "state", "name": "y" }, { "source": "state", "name": "width" }, { "source": "state", "name": "height" },
+            { "source": "context", "name": "platform" }
+          ]
+        },
+        "loadContent": {
+          "name": "SimpleBrowser.loadContent",
+          "parameters": [{ "source": "state", "name": "uid" }, { "source": "argument", "name": "savedState" }]
+        },
+        "diff": { "name": "SimpleBrowser.diff2", "parameters": [{ "source": "state", "name": "uid" }] },
+        "render": {
+          "name": "SimpleBrowser.render2",
+          "parameters": [{ "source": "state", "name": "uid" }, { "source": "result", "name": "diff" }]
+        },
+        "getCommandIds": { "name": "SimpleBrowser.getCommandIds", "parameters": [] },
+        "getKeyBindings": { "name": "SimpleBrowser.getKeyBindings", "parameters": [] },
+        "renderEventListeners": { "name": "SimpleBrowser.renderEventListeners", "parameters": [] },
+        "getMenuEntryIds": { "name": "SimpleBrowser.getMenuIds", "parameters": [] },
+        "getMenuEntries": { "name": "SimpleBrowser.getMenuEntries", "parameters": [{ "source": "argument", "name": "args", "spread": true }] },
+        "getTitle": { "name": "SimpleBrowser.getTitle", "parameters": [{ "source": "state", "name": "uid" }] },
+        "saveState": { "name": "SimpleBrowser.saveState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "getComponentDom": { "name": "SimpleBrowser.getComponentDom", "parameters": [{ "source": "state", "name": "uid" }] },
+        "getComponentState": { "name": "SimpleBrowser.getComponentState", "parameters": [{ "source": "state", "name": "uid" }] },
+        "setComponentState": {
+          "name": "SimpleBrowser.setComponentState",
+          "parameters": [{ "source": "state", "name": "uid" }, { "source": "argument", "name": "componentState" }]
+        },
+        "resize": {
+          "name": "SimpleBrowser.resize",
+          "parameters": [{ "source": "state", "name": "uid" }, { "source": "argument", "name": "dimensions" }]
+        },
+        "dispose": { "name": "SimpleBrowser.dispose", "parameters": [{ "source": "state", "name": "uid" }] }
+      },
+      "outputs": [
+        {
+          "stateField": "hostState",
+          "method": { "name": "SimpleBrowser.getHostState", "parameters": [{ "source": "state", "name": "uid" }] }
+        },
+        { "stateField": "title", "method": { "name": "SimpleBrowser.getTitle", "parameters": [{ "source": "state", "name": "uid" }] } }
+      ],
+      "capabilities": { "render": true, "rootRender": true, "resize": true },
+      "renderComparison": "always"
+    }
   },
   {
     "id": "sourceActionWorker",
