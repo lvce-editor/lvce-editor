@@ -20,6 +20,7 @@ import * as Stat from '../Stat/Stat.ts'
 import * as Symlink from '../Symlink/Symlink.ts'
 import * as Template from '../Template/Template.ts'
 import * as Version from '../Version/Version.ts'
+import * as WriteDebianMaintainerScripts from '../WriteDebianMaintainerScripts/WriteDebianMaintainerScripts.ts'
 
 const bundleElectronMaybe = async ({ product, version, shouldRemoveUnusedLocales, arch = ArchType.Amd64, platform, target }) => {
   // if (existsSync(Path.absolute(`packages/build/.tmp/electron-bundle`))) {
@@ -114,6 +115,14 @@ const copyMetaFiles = async ({ product, version, debArch }) => {
     '@@MAINTAINER@@': product.linuxMaintainer,
     '@@DEPENDS@@': depends,
     '@@RECOMMENDS@@': recommends,
+  })
+  const commitHash = await WriteDebianMaintainerScripts.getStaticCommitHash(
+    `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/static`,
+  )
+  await WriteDebianMaintainerScripts.writeDebianMaintainerScripts({
+    applicationName: product.applicationName,
+    commitHash,
+    controlPath: `packages/build/.tmp/linux/deb/${debArch}/DEBIAN`,
   })
 
   // TODO include electron/chromium licenses here? They are already at <appName>/Licenses.chromium.html

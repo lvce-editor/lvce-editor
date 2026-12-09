@@ -1,2 +1,31 @@
 #!/bin/bash
 set -e
+
+app_dir="${DPKG_ROOT:-}/usr/lib/@@NAME@@/resources/app"
+static_dir="$app_dir/static"
+previous_dir="$app_dir/.previous-static"
+new_commit_hash='@@COMMIT_HASH@@'
+
+restore_previous_static() {
+  local dir commit_hash
+  # Keep only the static files of the new and the replaced version.
+  for dir in "$static_dir"/*; do
+    commit_hash="${dir##*/}"
+    if [[ "$commit_hash" =~ ^[0-9a-f]{7}$ ]] && [ "$commit_hash" != "$new_commit_hash" ] && [ ! -d "$previous_dir/$commit_hash" ]; then
+      rm -rf "$dir"
+    fi
+  done
+  # Put the replaced version's files back for windows that still run it.
+  for dir in "$previous_dir"/*; do
+    if [ -d "$dir" ]; then
+      commit_hash="${dir##*/}"
+      rm -rf "${static_dir:?}/$commit_hash"
+      mv "$dir" "$static_dir/$commit_hash"
+    fi
+  done
+}
+
+if [ "$1" = configure ] && [ -d "$previous_dir" ]; then
+  restore_previous_static || true
+  rm -rf "$previous_dir"
+fi
