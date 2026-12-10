@@ -63,30 +63,53 @@ communicates through an in-process replacement of the utility process
 `parentPort`. No separate shared process is launched. Errors in the shared
 process code can affect the main process directly.
 
-## Electron: helper processes in worker threads
+## Electron: helper processes
 
-These helper processes, which the main process would fork as separate
-Electron utility processes, run in Node worker threads of the main process
-instead:
+The file system process and the file watcher process, which the main process
+would fork as separate Electron utility processes, run inside the main process
+instead. They get a `process.parentPort` like a utility process and use the
+Electron message ports of the main process directly. These helpers read
+`process.parentPort` and `process.argv` only while their module is evaluated:
+the globals are replaced only during that evaluation, so the rest of the main
+process keeps its own values. Like the shared process, their errors can affect
+the main process directly, and killing such a helper only disconnects it.
 
-- file system process
-- file watcher process
+These helper processes run in Node worker threads of the main process:
+
 - search process
 - process of the builtin Git extension
+- the file system process and the file watcher process, when they are forked
+  with a different environment
 
 The worker gets a `process.parentPort` like a utility process, and Electron
 message ports transferred to and from it are bridged to Node message ports.
 Each worker keeps its own modules, globals, `process.argv` and `process.env`,
-and an uncaught error only ends that worker. The file system process and the
-file watcher process, which read `process.parentPort` and `process.argv` only
-while their module is evaluated, share one worker ("Helper Processes"); each
-of them gets its own replacement parent port. An uncaught error there ends
-both helpers, and killing one helper only closes its port. Helpers forked with
-a different environment get a worker of their own. Helpers which are forked with
-`execArgv`, e.g. for debugging, and all other helpers, such as the pty host
-and extension host helper processes, still run as utility processes. Workers
-have no process id of their own, so the process explorer counts their memory
-in the main process.
+and an uncaught error only ends that worker.
+
+Helpers which are forked with `execArgv`, e.g. for debugging, and all other
+helpers, such as the pty host and extension host helper processes, still run as
+utility processes. Helpers in the main process or in worker threads have no
+process id of their own, so the process explorer counts their memory in the
+main process.
+
+## Builtin extensions in the renderer worker
+
+The builtin Git extension, an isolated extension which would run in a Worker of
+its own, is bundled into the renderer worker file and runs inside the renderer
+worker like the workers above. Only first-party builtin extensions are allowed
+for this: the extension shares the realm of the renderer worker, its worker
+content security policy does not apply, and its handlers for uncaught errors
+also see errors of the renderer worker. Disposing the extension closes its
+message port, but its code stays in memory.
+
+## Electron: main process garbage collection
+
+V8 enlarges the young generation of the main process heap during startup and
+keeps it while the application is idle. Its maximum size can only be set when
+the process starts, so 5 seconds after a window finished loading, the main
+process runs one garbage collection which also shrinks the heap (about 50 ms).
+Afterwards it checks the heap size every minute and collects again only when
+the heap has grown by more than 4 MiB since.
 
 ## Electron: V8 flags
 

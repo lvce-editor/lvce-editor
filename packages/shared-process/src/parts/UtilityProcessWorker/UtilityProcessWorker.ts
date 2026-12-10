@@ -1,5 +1,4 @@
 import { EventEmitter } from 'node:events'
-import { PassThrough } from 'node:stream'
 import { MessageChannel, Worker } from 'node:worker_threads'
 
 // Experimental memory optimized build (`--memory-optimized`): some helper
@@ -13,24 +12,15 @@ import { MessageChannel, Worker } from 'node:worker_threads'
 // receives `{ data, ports }` message events and transferred Electron
 // `MessagePortMain` objects are bridged to Node message ports.
 //
-// Helpers which only read `process.parentPort` and `process.argv` while their
-// module is evaluated share one worker thread, which saves the memory of a
-// separate Node environment per helper.
+// The file system process and the file watcher process run in the main
+// process itself instead (see ../InProcessHelper/InProcessHelper.ts) unless
+// they are forked with a different environment.
 
 const workerPathRegexes: readonly RegExp[] = [
   /[\\/]node_modules[\\/]@lvce-editor[\\/]file-system-process[\\/]dist[\\/]index\.js$/,
   /[\\/]node_modules[\\/]@lvce-editor[\\/]file-watcher-process[\\/]dist[\\/]index\.js$/,
   /[\\/]node_modules[\\/]@lvce-editor[\\/]search-process[\\/]dist[\\/]index\.js$/,
   /[\\/]extensions[\\/]builtin\.git[\\/]node[\\/]gitProcess\.js$/,
-]
-
-// These helpers read `process.parentPort` and `process.argv` only
-// synchronously while their module is evaluated, so the globals can be set for
-// each of them in turn. Helpers with top level await or later reads of these
-// globals need a worker of their own.
-const sharedWorkerPathRegexes: readonly RegExp[] = [
-  /[\\/]node_modules[\\/]@lvce-editor[\\/]file-system-process[\\/]dist[\\/]index\.js$/,
-  /[\\/]node_modules[\\/]@lvce-editor[\\/]file-watcher-process[\\/]dist[\\/]index\.js$/,
 ]
 
 /**
@@ -43,17 +33,6 @@ export const isWorkerPath = (path: string, options?: any): boolean => {
     return false
   }
   return workerPathRegexes.some((regex) => regex.test(path))
-}
-
-/**
- * Helpers share a worker only when they use the environment of the main
- * process, because all modules in a worker see the same `process.env`.
- */
-export const isSharedWorkerPath = (path: string, options?: any): boolean => {
-  if (options?.env && options.env !== process.env) {
-    return false
-  }
-  return sharedWorkerPathRegexes.some((regex) => regex.test(path))
 }
 
 export const portsKey = '__lvceMemoryOptimizedPorts'
@@ -120,39 +99,6 @@ import(pathToFileURL(workerData.path).href).catch((error) => {
 `
 
 /**
- * Runs in the shared worker. Each `load` message carries the helper path, its
- * argv and a message port which replaces the utility process parent port.
- * Helpers are loaded one after another so that each module sees its own
- * globals while it is evaluated. A query string gives a restarted helper a new
- * module instance.
- */
-export const sharedWorkerBootstrap = `${bootstrapPrelude}
-const execPath = process.argv[0]
-let queue = Promise.resolve()
-const load = async ({ argv, id, path, port }) => {
-  const parentPort = new EventEmitter()
-  port.on('message', (message) => parentPort.emit('message', toEvent(message)))
-  parentPort.postMessage = (data, transfer) => send(port, data, transfer)
-  parentPort.start = () => {}
-  parentPort.close = () => port.close()
-  process.parentPort = parentPort
-  process.argv = [execPath, path, ...argv]
-  const url = pathToFileURL(path)
-  url.search = 'lvceHelper=' + id
-  try {
-    await import(url.href)
-  } catch (error) {
-    console.error(error)
-    port.close()
-    realParentPort.postMessage({ code: 1, id, type: 'exit' })
-  }
-}
-realParentPort.on('message', (message) => {
-  queue = queue.then(() => load(message))
-})
-`
-
-/**
  * Connects an Electron `MessagePortMain` with a Node message port, in both
  * directions. Ports transferred in messages are bridged as well.
  */
@@ -213,98 +159,11 @@ const toTransferMessage = (message: unknown, transfer: readonly unknown[], Messa
   return { message: { data: message, ports, [portsKey]: true }, ports }
 }
 
-interface SharedWorker {
-  readonly children: Map<number, (code: number) => void>
-  readonly worker: Worker
-}
-
-const sharedWorkerState: { nextId: number; sharedWorker: SharedWorker | undefined } = {
-  nextId: 0,
-  sharedWorker: undefined,
-}
-
-const getSharedWorker = (): SharedWorker => {
-  if (sharedWorkerState.sharedWorker) {
-    return sharedWorkerState.sharedWorker
-  }
-  // Without `stdout`/`stderr` options, output of the worker goes to the
-  // output of the main process, like the piped output of a utility process.
-  const worker = new Worker(sharedWorkerBootstrap, {
-    eval: true,
-    name: 'Helper Processes',
-  })
-  const sharedWorker: SharedWorker = { children: new Map(), worker }
-  worker.on('message', (message: any) => {
-    if (message && message.type === 'exit') {
-      sharedWorker.children.get(message.id)?.(message.code)
-    }
-  })
-  worker.on('error', (error) => {
-    console.error(error)
-  })
-  worker.on('exit', (code) => {
-    if (sharedWorkerState.sharedWorker === sharedWorker) {
-      sharedWorkerState.sharedWorker = undefined
-    }
-    for (const exit of [...sharedWorker.children.values()]) {
-      exit(code)
-    }
-  })
-  sharedWorkerState.sharedWorker = sharedWorker
-  return sharedWorker
-}
-
 /**
- * Loads the helper into the shared worker. Killing the helper closes its
- * port; the worker ends when no helper uses it anymore.
+ * Starts the helper in a worker thread and returns an object with the parts
+ * of Electron's `UtilityProcess` which the IPC uses.
  */
-const createShared = (path: string, args: readonly string[], MessageChannelMain: any): any => {
-  const sharedWorker = getSharedWorker()
-  const id = ++sharedWorkerState.nextId
-  const { port1, port2 } = new MessageChannel()
-  const child = createChild()
-  // The output of all helpers in the worker goes to the main process output directly.
-  child.stdout = new PassThrough()
-  child.stderr = new PassThrough()
-  let exited = false
-  const exit = (code: number): void => {
-    if (exited) {
-      return
-    }
-    exited = true
-    sharedWorker.children.delete(id)
-    port1.close()
-    child.stdout.end()
-    child.stderr.end()
-    if (sharedWorker.children.size === 0) {
-      if (sharedWorkerState.sharedWorker === sharedWorker) {
-        sharedWorkerState.sharedWorker = undefined
-      }
-      void sharedWorker.worker.terminate()
-    }
-    child.emit('exit', code)
-  }
-  sharedWorker.children.set(id, exit)
-  port1.on('message', (message) => {
-    child.emit('message', message)
-  })
-  child.postMessage = (message: unknown, transfer: readonly unknown[] = []): void => {
-    if (transfer.length === 0) {
-      port1.postMessage(message)
-      return
-    }
-    const transferMessage = toTransferMessage(message, transfer, MessageChannelMain)
-    port1.postMessage(transferMessage.message, transferMessage.ports)
-  }
-  child.kill = (): boolean => {
-    exit(1)
-    return true
-  }
-  sharedWorker.worker.postMessage({ argv: [...args], id, path, port: port2, type: 'load' }, [port2])
-  return child
-}
-
-const createDedicated = (path: string, args: readonly string[], options: any, MessageChannelMain: any): any => {
+export const create = (path: string, args: readonly string[], options: any, MessageChannelMain: any): any => {
   const worker = new Worker(workerBootstrap, {
     argv: [...args],
     env: options?.env || process.env,
@@ -339,15 +198,4 @@ const createDedicated = (path: string, args: readonly string[], options: any, Me
     child.emit('exit', code)
   })
   return child
-}
-
-/**
- * Starts the helper in a worker thread and returns an object with the parts
- * of Electron's `UtilityProcess` which the IPC uses.
- */
-export const create = (path: string, args: readonly string[], options: any, MessageChannelMain: any): any => {
-  if (isSharedWorkerPath(path, options)) {
-    return createShared(path, args, MessageChannelMain)
-  }
-  return createDedicated(path, args, options, MessageChannelMain)
 }
