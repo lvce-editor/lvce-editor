@@ -71,7 +71,7 @@ globalThis.postMessage({ value, url: import.meta.url, self })
   }
 })
 
-test('bundleInProcessWorkers prepends the worker registry to the renderer worker', async () => {
+test('bundleInProcessWorkers prepends the worker registry to the minified renderer worker', async () => {
   const root = await mkdtemp(join(tmpdir(), 'lvce-in-process-workers-'))
   try {
     const toRoot = join(root, 'out')
@@ -90,10 +90,17 @@ test('bundleInProcessWorkers prepends the worker registry to the renderer worker
       getWorkerSourcePath: (worker) => join(root, worker.id, 'main.js'),
     })
     const content = await readFile(join(toRoot, 'packages', 'renderer-worker', 'dist', 'rendererWorkerMain.js'), 'utf8')
-    expect(content.startsWith('globalThis.lvceInProcessWorkers = [\n')).toBe(true)
-    expect(content.endsWith('console.log("renderer worker")\n')).toBe(true)
-    expect(content).toContain('path: "/packages/mainArea/dist/main.js",\n    preloadId: "mainAreaWorker",')
-    expect(content).toContain('path: "/packages/panel/dist/main.js",\n    preloadId: "",')
+    const scope: any = {}
+    const logs: string[] = []
+    new Function('globalThis', 'console', content)(scope, { log: (message: string) => logs.push(message) })
+    expect(logs).toEqual(['renderer worker'])
+    expect(scope.lvceInProcessWorkers.map(({ path, preloadId }: any) => ({ path, preloadId }))).toEqual(
+      BundleInProcessWorkers.inProcessWorkers.map(({ id, preloadId }) => ({ path: `/packages/${id}/dist/main.js`, preloadId: preloadId || '' })),
+    )
+    const messages: string[] = []
+    const workerScope = { postMessage: (message: string) => messages.push(message) }
+    await scope.lvceInProcessWorkers[0].create(workerScope, workerScope)
+    expect(messages).toEqual(['problemsViewWorker'])
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -136,4 +143,14 @@ test('removeInProcessPreloadWorkersFromHtml updates the runtime configuration', 
   )
   expect(JSON.parse(withoutList.match(/>(.*)</)![1]).preloadWorkers).toEqual(['rendererWorker'])
   expect(() => BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml('<html></html>')).toThrow('Missing runtime configuration')
+})
+
+test('minifyRendererWorker keeps names of classes and functions', async () => {
+  const code = await BundleInProcessWorkers.minifyRendererWorker(
+    'class CommandNotFoundError extends Error {}\nconst handleMessage = () => {}\nglobalThis.result = [new CommandNotFoundError().constructor.name, handleMessage.name]\n',
+  )
+  const scope: any = {}
+  new Function('globalThis', code)(scope)
+  expect(scope.result).toEqual(['CommandNotFoundError', 'handleMessage'])
+  expect(code).not.toContain('class CommandNotFoundError extends Error {}')
 })
