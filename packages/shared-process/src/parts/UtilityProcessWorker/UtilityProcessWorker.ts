@@ -11,6 +11,10 @@ import { MessageChannel, Worker } from 'node:worker_threads'
 // The worker sees the same API as a utility process: `process.parentPort`
 // receives `{ data, ports }` message events and transferred Electron
 // `MessagePortMain` objects are bridged to Node message ports.
+//
+// The file system process and the file watcher process run in the main
+// process itself instead (see ../InProcessHelper/InProcessHelper.ts) unless
+// they are forked with a different environment.
 
 const workerPathRegexes: readonly RegExp[] = [
   /[\\/]node_modules[\\/]@lvce-editor[\\/]file-system-process[\\/]dist[\\/]index\.js$/,
@@ -41,7 +45,7 @@ const isPortsMessage = (message: any): boolean => {
  * Runs in the worker before the helper module. Installs a replacement for
  * the `process.parentPort` of a utility process.
  */
-export const workerBootstrap = `'use strict'
+const bootstrapPrelude = `'use strict'
 const { EventEmitter } = require('node:events')
 const { parentPort: realParentPort, workerData } = require('node:worker_threads')
 const { pathToFileURL } = require('node:url')
@@ -78,6 +82,9 @@ const send = (target, data, transfer) => {
   const ports = transfer.map((port) => port._port)
   target.postMessage({ [portsKey]: true, data, ports }, ports)
 }
+`
+
+export const workerBootstrap = `${bootstrapPrelude}
 const parentPort = new EventEmitter()
 realParentPort.on('message', (message) => parentPort.emit('message', toEvent(message)))
 parentPort.postMessage = (data) => realParentPort.postMessage(data)
@@ -140,6 +147,18 @@ const toMainPort = (nodePort: any, MessageChannelMain: any): any => {
   return port1
 }
 
+const createChild = (): any => {
+  const child: any = new EventEmitter()
+  // There is no separate process id; the process explorer lists the main process.
+  child.pid = undefined
+  return child
+}
+
+const toTransferMessage = (message: unknown, transfer: readonly unknown[], MessageChannelMain: any): { message: unknown; ports: any[] } => {
+  const ports = transfer.map((port) => toNodePort(port, MessageChannelMain))
+  return { message: { data: message, ports, [portsKey]: true }, ports }
+}
+
 /**
  * Starts the helper in a worker thread and returns an object with the parts
  * of Electron's `UtilityProcess` which the IPC uses.
@@ -154,9 +173,7 @@ export const create = (path: string, args: readonly string[], options: any, Mess
     stdout: true,
     workerData: { path },
   })
-  const child: any = new EventEmitter()
-  // There is no separate process id; the process explorer lists the main process.
-  child.pid = undefined
+  const child = createChild()
   child.stdout = worker.stdout
   child.stderr = worker.stderr
   child.postMessage = (message: unknown, transfer: readonly unknown[] = []): void => {
@@ -164,8 +181,8 @@ export const create = (path: string, args: readonly string[], options: any, Mess
       worker.postMessage(message)
       return
     }
-    const ports = transfer.map((port) => toNodePort(port, MessageChannelMain))
-    worker.postMessage({ data: message, ports, [portsKey]: true }, ports)
+    const transferMessage = toTransferMessage(message, transfer, MessageChannelMain)
+    worker.postMessage(transferMessage.message, transferMessage.ports)
   }
   child.kill = (): boolean => {
     void worker.terminate()

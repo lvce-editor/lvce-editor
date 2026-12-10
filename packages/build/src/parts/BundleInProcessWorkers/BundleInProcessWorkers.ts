@@ -1,6 +1,6 @@
-import { build } from 'esbuild'
+import { build, transform } from 'esbuild'
 import { readFile, realpath, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, posix, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
 
 // Experimental memory optimized build (`--memory-optimized`): these workers
 // are bundled into the renderer worker file and run in the renderer worker
@@ -24,6 +24,12 @@ export const inProcessWorkers: readonly { readonly id: string; readonly preloadI
   { id: 'syntaxHighlightingWorker', preloadId: 'syntaxHighlightingWorker' },
   { id: 'clipBoard' },
 ]
+
+// Builtin isolated extensions which run in the renderer worker realm instead
+// of in a separate Worker. Only first-party extensions are allowed here: the
+// extension shares the realm of the renderer worker and its worker content
+// security policy does not apply.
+export const inProcessExtensions: readonly { readonly id: string }[] = [{ id: 'builtin.git' }]
 
 export const rendererWorkerProductionPath = '/packages/renderer-worker/dist/rendererWorkerMain.js'
 
@@ -120,14 +126,51 @@ export const getInProcessWorkersPrelude = (entries: readonly { path: string; pre
   return `globalThis.${registryKey} = [\n${items.join('\n')}\n];\n`
 }
 
+/**
+ * The memory optimized renderer worker contains the code of many workers.
+ * Minifying it lowers the memory that V8 needs for the source and the
+ * compiled code. Names are kept, because some code reads `constructor.name`.
+ */
+export const minifyRendererWorker = async (code: string): Promise<string> => {
+  const result = await transform(code, {
+    format: 'esm',
+    keepNames: true,
+    logLevel: 'silent',
+    minify: true,
+    target: 'esnext',
+  })
+  if (result.warnings.length > 0) {
+    throw new Error(`Unreviewed minifier warnings for the renderer worker: ${JSON.stringify(result.warnings)}`)
+  }
+  return result.code
+}
+
+/**
+ * Returns the path of the browser entry of an isolated builtin extension,
+ * relative to the extensions folder.
+ */
+export const getExtensionEntryPath = (id: string, manifest: any): string => {
+  if (!manifest || manifest.id !== id || manifest.isolated !== true || typeof manifest.browser !== 'string') {
+    throw new Error(`Cannot run ${id} in the renderer worker: expected an isolated extension with a browser entry`)
+  }
+  const entryPath = posix.normalize(manifest.browser)
+  if (entryPath.startsWith('..') || posix.isAbsolute(entryPath)) {
+    throw new Error(`Cannot run ${id} in the renderer worker: invalid browser entry ${manifest.browser}`)
+  }
+  return posix.join(id, entryPath)
+}
+
 export const bundleInProcessWorkers = async ({
   toRoot,
   workers,
   getWorkerSourcePath,
+  extensionsPath,
 }: {
   toRoot: string
   workers: readonly WorkerInfo[]
   getWorkerSourcePath: (worker: any) => string
+  /** Folder with the builtin extensions, e.g. `extensions` */
+  extensionsPath: string
 }): Promise<void> => {
   const entries: { path: string; preloadId?: string; factory: string }[] = []
   for (const { id, preloadId } of inProcessWorkers) {
@@ -142,9 +185,16 @@ export const bundleInProcessWorkers = async ({
     const factory = await bundleInProcessWorker({ id, sourcePath, productionPath: worker.productionPath })
     entries.push({ path: worker.productionPath, preloadId, factory })
   }
+  for (const { id } of inProcessExtensions) {
+    const manifest = JSON.parse(await readFile(join(extensionsPath, id, 'extension.json'), 'utf8'))
+    const entryPath = getExtensionEntryPath(id, manifest)
+    const productionPath = `/extensions/${entryPath}`
+    const factory = await bundleInProcessWorker({ id, sourcePath: join(extensionsPath, entryPath), productionPath })
+    entries.push({ path: productionPath, factory })
+  }
   const rendererWorkerPath = `${toRoot}${rendererWorkerProductionPath}`
   const rendererWorkerCode = await readFile(rendererWorkerPath, 'utf8')
-  await writeFile(rendererWorkerPath, getInProcessWorkersPrelude(entries) + rendererWorkerCode)
+  await writeFile(rendererWorkerPath, await minifyRendererWorker(getInProcessWorkersPrelude(entries) + rendererWorkerCode))
 }
 
 const defaultPreloadWorkers = [

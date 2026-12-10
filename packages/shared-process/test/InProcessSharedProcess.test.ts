@@ -90,3 +90,33 @@ test('install runs selected helpers in worker threads when MessageChannelMain is
   )
   expect(calls.length).toBe(2)
 })
+
+test('install runs the file system process and the file watcher process in process when MessageChannelMain is given', async () => {
+  const calls: any[] = []
+  const utilityProcess: any = {
+    fork(...args: any[]): any {
+      calls.push(args)
+      return 'utility-process'
+    },
+  }
+  InProcessSharedProcess.install(utilityProcess, async () => {}, { MessageChannelMain: class {} })
+  const error = console.error
+  console.error = (): void => {}
+  try {
+    const child = utilityProcess.fork('/missing/node_modules/@lvce-editor/file-watcher-process/dist/index.js', ['--ipc-type=electron-utility-process'], {
+      env: process.env,
+    })
+    expect(child).not.toBe('utility-process')
+    expect(child.pid).toBeUndefined()
+    // The helper module doesn't exist, so it exits like a utility process which fails to start.
+    expect(await new Promise((resolve) => child.once('exit', resolve))).toBe(1)
+  } finally {
+    console.error = error
+  }
+  // A different environment needs a worker of its own.
+  const worker = utilityProcess.fork('/missing/node_modules/@lvce-editor/file-system-process/dist/index.js', [], { env: { X: '1' } })
+  expect(worker).not.toBe('utility-process')
+  worker.kill()
+  expect(calls.length).toBe(0)
+})
+

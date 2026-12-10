@@ -1,5 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
-import { resolve } from 'node:path'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 jest.unstable_mockModule('../src/parts/IsElectron/IsElectron.js', () => ({
@@ -102,5 +104,57 @@ test('resolveRoot - starts with an empty workspace in production electron', asyn
     path: '',
     source: 'shared-process-env',
     uri: '',
+  })
+})
+
+test('resolveRoot - uses the parent folder of a file from the command line', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'resolve-root-'))
+  try {
+    const file = join(folder, 'file.txt')
+    await writeFile(file, 'hello world')
+    // @ts-ignore
+    MainProcess.invoke.mockResolvedValue(['/usr/lib/lvce-oss/lvce-oss', file])
+
+    const resolvedRoot = await ResolveRoot.resolveRoot()
+
+    expect(resolvedRoot).toMatchObject({
+      path: folder,
+      source: 'shared-process-cli-arg',
+      uri: pathToFileURL(folder).toString(),
+    })
+  } finally {
+    await rm(folder, { force: true, recursive: true })
+  }
+})
+
+test('resolveRoot - uses a folder from the command line as the workspace', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'resolve-root-'))
+  try {
+    // @ts-ignore
+    MainProcess.invoke.mockResolvedValue(['/usr/lib/lvce-oss/lvce-oss', folder])
+
+    const resolvedRoot = await ResolveRoot.resolveRoot()
+
+    expect(resolvedRoot).toMatchObject({
+      path: folder,
+      source: 'shared-process-cli-arg',
+      uri: pathToFileURL(folder).toString(),
+    })
+  } finally {
+    await rm(folder, { force: true, recursive: true })
+  }
+})
+
+test('resolveRoot - keeps a missing path from the command line', async () => {
+  const missing = join(tmpdir(), 'resolve-root-missing-folder-6b1a85b4')
+  // @ts-ignore
+  MainProcess.invoke.mockResolvedValue(['/usr/lib/lvce-oss/lvce-oss', missing])
+
+  const resolvedRoot = await ResolveRoot.resolveRoot()
+
+  expect(resolvedRoot).toMatchObject({
+    path: missing,
+    source: 'shared-process-cli-arg',
+    uri: pathToFileURL(missing).toString(),
   })
 })

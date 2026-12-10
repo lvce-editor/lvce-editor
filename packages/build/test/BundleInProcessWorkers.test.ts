@@ -71,7 +71,7 @@ globalThis.postMessage({ value, url: import.meta.url, self })
   }
 })
 
-test('bundleInProcessWorkers prepends the worker registry to the renderer worker', async () => {
+test('bundleInProcessWorkers prepends the worker registry to the minified renderer worker', async () => {
   const root = await mkdtemp(join(tmpdir(), 'lvce-in-process-workers-'))
   try {
     const toRoot = join(root, 'out')
@@ -84,16 +84,48 @@ test('bundleInProcessWorkers prepends the worker registry to the renderer worker
       await writeFile(join(dist, 'main.js'), `globalThis.postMessage(${JSON.stringify(id)})\n`)
       workers.push({ id, productionPath: `/packages/${id}/dist/main.js` })
     }
+    const extensionsPath = join(root, 'extensions')
+    await mkdir(join(extensionsPath, 'builtin.git', 'dist'), { recursive: true })
+    await writeFile(
+      join(extensionsPath, 'builtin.git', 'extension.json'),
+      JSON.stringify({ id: 'builtin.git', browser: 'dist/gitMain.js', isolated: true }),
+    )
+    await writeFile(
+      join(extensionsPath, 'builtin.git', 'dist', 'gitMain.js'),
+      `const activate = async () => {
+  globalThis.postMessage(new URL('../git-worker/dist/gitWorkerMain.js', import.meta.url).href)
+}
+await activate()
+export { activate }
+`,
+    )
     await BundleInProcessWorkers.bundleInProcessWorkers({
       toRoot,
       workers,
+      extensionsPath,
       getWorkerSourcePath: (worker) => join(root, worker.id, 'main.js'),
     })
     const content = await readFile(join(toRoot, 'packages', 'renderer-worker', 'dist', 'rendererWorkerMain.js'), 'utf8')
-    expect(content.startsWith('globalThis.lvceInProcessWorkers = [\n')).toBe(true)
-    expect(content.endsWith('console.log("renderer worker")\n')).toBe(true)
-    expect(content).toContain('path: "/packages/mainArea/dist/main.js",\n    preloadId: "mainAreaWorker",')
-    expect(content).toContain('path: "/packages/panel/dist/main.js",\n    preloadId: "",')
+    const scope: any = {}
+    const logs: string[] = []
+    const rendererWorkerUrl = 'http://localhost/abc/packages/renderer-worker/dist/rendererWorkerMain.js'
+    new Function('globalThis', 'console', content.replaceAll('import.meta.url', JSON.stringify(rendererWorkerUrl)))(scope, {
+      log: (message: string) => logs.push(message),
+    })
+    expect(logs).toEqual(['renderer worker'])
+    expect(scope.lvceInProcessWorkers.map(({ path, preloadId }: any) => ({ path, preloadId }))).toEqual([
+      ...BundleInProcessWorkers.inProcessWorkers.map(({ id, preloadId }) => ({ path: `/packages/${id}/dist/main.js`, preloadId: preloadId || '' })),
+      { path: '/extensions/builtin.git/dist/gitMain.js', preloadId: '' },
+    ])
+    const messages: string[] = []
+    const workerScope = { postMessage: (message: string) => messages.push(message) }
+    await scope.lvceInProcessWorkers[0].create(workerScope, workerScope)
+    expect(messages).toEqual(['problemsViewWorker'])
+    // Relative urls of the extension resolve to the deployed extension files.
+    const gitMessages: string[] = []
+    const gitScope = { postMessage: (message: string) => gitMessages.push(message) }
+    await scope.lvceInProcessWorkers.at(-1).create(gitScope, gitScope)
+    expect(gitMessages).toEqual(['http://localhost/abc/extensions/builtin.git/git-worker/dist/gitWorkerMain.js'])
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -104,9 +136,33 @@ test('bundleInProcessWorkers fails for missing worker artifacts', async () => {
     BundleInProcessWorkers.bundleInProcessWorkers({
       toRoot: '/does-not-exist',
       workers: BundleInProcessWorkers.inProcessWorkers.map(({ id }) => ({ id, productionPath: `/packages/${id}/main.js` })),
+      extensionsPath: '/does-not-exist/extensions',
       getWorkerSourcePath: () => '',
     }),
   ).rejects.toThrow('Missing worker artifact for in-process worker problemsViewWorker')
+})
+
+test('only first-party isolated builtin extensions run in the renderer worker', () => {
+  expect(BundleInProcessWorkers.inProcessExtensions.map((extension) => extension.id)).toEqual(['builtin.git'])
+})
+
+test('getExtensionEntryPath', () => {
+  expect(BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: 'dist/gitMain.js', isolated: true })).toBe(
+    'builtin.git/dist/gitMain.js',
+  )
+  expect(BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: './dist/../dist/gitMain.js', isolated: true })).toBe(
+    'builtin.git/dist/gitMain.js',
+  )
+  // Extensions which are not isolated run in the extension host worker.
+  expect(() => BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: 'dist/gitMain.js' })).toThrow(
+    'expected an isolated extension',
+  )
+  expect(() => BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'other', browser: 'dist/gitMain.js', isolated: true })).toThrow(
+    'expected an isolated extension',
+  )
+  expect(() => BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: '../x.js', isolated: true })).toThrow(
+    'invalid browser entry',
+  )
 })
 
 test('getMemoryOptimizedPreloadWorkers keeps workers which still run in their own thread', () => {
@@ -136,4 +192,14 @@ test('removeInProcessPreloadWorkersFromHtml updates the runtime configuration', 
   )
   expect(JSON.parse(withoutList.match(/>(.*)</)![1]).preloadWorkers).toEqual(['rendererWorker'])
   expect(() => BundleInProcessWorkers.removeInProcessPreloadWorkersFromHtml('<html></html>')).toThrow('Missing runtime configuration')
+})
+
+test('minifyRendererWorker keeps names of classes and functions', async () => {
+  const code = await BundleInProcessWorkers.minifyRendererWorker(
+    'class CommandNotFoundError extends Error {}\nconst handleMessage = () => {}\nglobalThis.result = [new CommandNotFoundError().constructor.name, handleMessage.name]\n',
+  )
+  const scope: any = {}
+  new Function('globalThis', code)(scope)
+  expect(scope.result).toEqual(['CommandNotFoundError', 'handleMessage'])
+  expect(code).not.toContain('class CommandNotFoundError extends Error {}')
 })
