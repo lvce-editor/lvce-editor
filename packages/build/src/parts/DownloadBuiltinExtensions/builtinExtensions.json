@@ -43,8 +43,8 @@
   {
     "name": "builtin.codex",
     "repository": "github.com/lvce-editor/codex",
-    "version": "1.17.0",
-    "sha256": "0659ea955f0ea858a4be9467a4a5839da9be78d56ee83c0bf14356a58a887d0c",
+    "version": "1.17.1",
+    "sha256": "385a15d827b86012eb5f99a0bb54d088efac7aa12107775364fac4239a5d3171",
     "created": "2026-10-07",
     "enabled": false
   },
