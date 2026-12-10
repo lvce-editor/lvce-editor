@@ -51,9 +51,9 @@
   {
     "name": "builtin.claude",
     "repository": "github.com/lvce-editor/codex",
-    "version": "1.17.0",
-    "assetName": "claude-v1.17.0.tar.br",
-    "sha256": "824ab8b816a13d77593b1d68b0b00ffcb59ef9ecb8c679d2487cee3ff4b4ff08",
+    "version": "1.17.1",
+    "assetName": "claude-v1.17.1.tar.br",
+    "sha256": "d6d69cb3002a5015e1b19b993bea15ddf0ecf5ce619e77e6a09240046b61363a",
     "created": "2026-12-10",
     "enabled": false
   },
