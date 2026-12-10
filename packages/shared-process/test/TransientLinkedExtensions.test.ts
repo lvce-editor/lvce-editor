@@ -130,6 +130,20 @@ test('validate - accepts recognized linked worker paths', async () => {
   ])
 })
 
+test('validate - accepts a linked renderer process path', async () => {
+  const tmpDir = await mkdtemp(join(tmpdir(), 'lvce-transient-link-'))
+  await writeFile(join(tmpDir, 'package.json'), JSON.stringify({ main: 'dist/rendererProcessMain.js', name: '@lvce-editor/renderer-process' }))
+  process.argv = [...originalArgv, '--link', tmpDir]
+
+  await expect(TransientLinkedExtensions.validate()).resolves.toEqual([
+    {
+      path: tmpDir,
+      resolvedPath: tmpDir,
+      source: '--link',
+    },
+  ])
+})
+
 test('validate - accepts extension file URI with encoded path characters', async () => {
   const tmpDir = await mkdtemp(join(tmpdir(), 'lvce transient ü #%-'))
   const extensionPath = join(tmpDir, 'extension ü #%.1')

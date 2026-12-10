@@ -6,6 +6,8 @@ import * as Preferences from '../Preferences/Preferences.ts'
 
 const configElementPattern = /(<script\b[^>]*\bid=["']Config["'][^>]*>)([\s\S]*?)(<\/script>)/i
 const whitespaceOnlyPattern = /^\s*$/
+// Matches the development path, the production path including its commit hash and the packaged electron path.
+const rendererProcessScriptPattern = /(<script\b[^>]*\bsrc=["'])[^"']*\/renderer-process\/dist\/rendererProcessMain\.js(["'])/
 
 const getHtmlIndentation = (content: string, index: number): string => {
   const lineStart = content.lastIndexOf('\n', index - 1) + 1
@@ -37,7 +39,7 @@ export const addCustomPathsToIndexHtml = async (
   if (config.rendererProcessPath) {
     newContent = newContent
       .toString()
-      .replace('/packages/renderer-worker/node_modules/@lvce-editor/renderer-process/dist/rendererProcessMain.js', config.rendererProcessPath)
+      .replace(rendererProcessScriptPattern, (_match: string, prefix: string, suffix: string) => `${prefix}${config.rendererProcessPath}${suffix}`)
   }
   const configElement = newContent.toString().match(configElementPattern)
   if (configElement) {
