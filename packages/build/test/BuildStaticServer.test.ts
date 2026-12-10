@@ -18,6 +18,10 @@ test('includes Codex in server builds', () => {
   expect(shouldBeCopied('builtin.codex')).toBe(true)
 })
 
+test('includes Claude Code in server builds, so it can run on remote hosts', () => {
+  expect(shouldBeCopied('builtin.claude')).toBe(true)
+})
+
 test('excludes unrelated extensions from server builds', () => {
   expect(shouldBeCopied('builtin.markdown-preview')).toBe(false)
   expect(shouldBeCopied('builtin.language-features-typescript')).toBe(false)
