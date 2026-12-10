@@ -54,6 +54,32 @@ test('getLinkedWorkerPreferences - resolves a linked worker file URI', async () 
   })
 })
 
+test('getLinkedWorkerPreferences - resolves a linked renderer process package', async () => {
+  const root = await createPackage({
+    main: 'dist/rendererProcessMain.js',
+    name: '@lvce-editor/renderer-process',
+  })
+  await writeFile(join(root, 'dist', 'sessionReplayWorkerMain.js'), '')
+  process.argv = [...originalArgv, '--link', root]
+
+  await expect(LinkedWorkerPreferences.getLinkedWorkerPreferences()).resolves.toEqual({
+    'develop.rendererProcessPath': join(root, 'dist', 'rendererProcessMain.js'),
+    'develop.sessionReplayWorkerPath': join(root, 'dist', 'sessionReplayWorkerMain.js'),
+  })
+})
+
+test('getLinkedWorkerPreferences - does not treat the renderer process main as the session replay worker', async () => {
+  const root = await createPackage({
+    main: 'dist/rendererProcessMain.js',
+    name: '@lvce-editor/renderer-process',
+  })
+  process.argv = [...originalArgv, '--link', root]
+
+  await expect(LinkedWorkerPreferences.getLinkedWorkerPreferences()).resolves.toEqual({
+    'develop.rendererProcessPath': join(root, 'dist', 'rendererProcessMain.js'),
+  })
+})
+
 test('getLinkedWorkerPreferences - ignores extension and unknown packages', async () => {
   const extensionRoot = await mkdtemp(join(tmpdir(), 'linked-extension-'))
   const unknownRoot = await createPackage({

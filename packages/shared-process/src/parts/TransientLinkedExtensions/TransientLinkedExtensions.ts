@@ -94,7 +94,10 @@ export const validate = async (): Promise<any> => {
       throw createPathNotFoundError(link)
     }
     const manifest = await ExtensionManifest.get(link.resolvedPath)
-    if (manifest.status !== ExtensionManifestStatus.Resolved && !(await LinkedWorkerManifest.getLinkedWorkerPreference(link.resolvedPath))) {
+    if (
+      manifest.status !== ExtensionManifestStatus.Resolved &&
+      (await LinkedWorkerManifest.getLinkedWorkerPreferences(link.resolvedPath)).length === 0
+    ) {
       throw createExtensionNotFoundError(link)
     }
   }

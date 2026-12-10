@@ -21,6 +21,7 @@ jest.unstable_mockModule('../src/parts/LinkedWorkerPreferences/LinkedWorkerPrefe
 }))
 
 const AddCustomPathsToIndexHtml = await import('../src/parts/AddCustomPathsToIndexHtml/AddCustomPathsToIndexHtml.js')
+const LinkedWorkerPreferences = await import('../src/parts/LinkedWorkerPreferences/LinkedWorkerPreferences.js')
 const Preferences = await import('../src/parts/Preferences/Preferences.js')
 
 test('addCustomPathsToIndexHtml - adds linked worker urls in production', async () => {
@@ -42,4 +43,26 @@ test('addCustomPathsToIndexHtml - explicit worker flag is available in productio
   const result = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(content)
   expect(Preferences.getUserPreferences).not.toHaveBeenCalled()
   expect(result).toContain(`"develop.processExplorerWorkerPath": "${GetRemoteUrl.getRemoteUrl('/test/process explorer.js')}"`)
+})
+
+test('addCustomPathsToIndexHtml - replaces the production renderer process script with a linked renderer process', async () => {
+  jest.mocked(LinkedWorkerPreferences.getLinkedWorkerPreferences).mockResolvedValueOnce({
+    'develop.rendererProcessPath': '/test/renderer-process/dist/rendererProcessMain.js',
+  })
+  const content = `<title>Test</title>
+    <script id="Config" type="application/json">
+      {
+        "assetDir": "/8f75e50",
+        "rendererWorkerUrl": "/8f75e50/packages/renderer-worker/dist/rendererWorkerMain.js"
+      }
+    </script>
+    <script type="module" blocking="render" src="/8f75e50/packages/renderer-process/dist/rendererProcessMain.js"></script>`
+  const rendererProcessUrl = GetRemoteUrl.getRemoteUrl('/test/renderer-process/dist/rendererProcessMain.js')
+
+  const result = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(content)
+
+  expect(result).toContain(`<script type="module" blocking="render" src="${rendererProcessUrl}"></script>`)
+  expect(result).not.toContain('/8f75e50/packages/renderer-process/dist/rendererProcessMain.js')
+  expect(result).toContain('"rendererWorkerUrl": "/8f75e50/packages/renderer-worker/dist/rendererWorkerMain.js"')
+  expect(result).toContain(`"rendererProcessPath": "${rendererProcessUrl}"`)
 })
