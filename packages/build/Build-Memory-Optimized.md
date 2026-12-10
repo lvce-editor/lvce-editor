@@ -77,7 +77,12 @@ instead:
 The worker gets a `process.parentPort` like a utility process, and Electron
 message ports transferred to and from it are bridged to Node message ports.
 Each worker keeps its own modules, globals, `process.argv` and `process.env`,
-and an uncaught error only ends that worker. Helpers which are forked with
+and an uncaught error only ends that worker. The file system process and the
+file watcher process, which read `process.parentPort` and `process.argv` only
+while their module is evaluated, share one worker ("Helper Processes"); each
+of them gets its own replacement parent port. An uncaught error there ends
+both helpers, and killing one helper only closes its port. Helpers forked with
+a different environment get a worker of their own. Helpers which are forked with
 `execArgv`, e.g. for debugging, and all other helpers, such as the pty host
 and extension host helper processes, still run as utility processes. Workers
 have no process id of their own, so the process explorer counts their memory
