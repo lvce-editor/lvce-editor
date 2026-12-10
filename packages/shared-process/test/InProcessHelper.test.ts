@@ -54,13 +54,14 @@ test('isInProcessPath', () => {
 })
 
 test('getEntryUrl imports the helper between the modules which set and restore the globals', async () => {
-  const url = InProcessHelper.getEntryUrl('/app/node_modules/@lvce-editor/file-system-process/dist/index.js', 7)
+  const path = '/app/node_modules/@lvce-editor/file-system-process/dist/index.js'
+  const url = InProcessHelper.getEntryUrl(path, 7)
   expect(url.startsWith('data:text/javascript,')).toBe(true)
   const code = decodeURIComponent(url.slice('data:text/javascript,'.length))
   const imports = Array.from(code.matchAll(importRegex), (match) => JSON.parse(match[1]))
   expect(imports.length).toBe(3)
   expect(decodeURIComponent(imports[0])).toContain('.enter(7)')
-  expect(imports[1]).toBe('file:///app/node_modules/@lvce-editor/file-system-process/dist/index.js?lvceHelper=7')
+  expect(imports[1]).toBe(`${pathToFileURL(path).href}?lvceHelper=7`)
   expect(decodeURIComponent(imports[2])).toContain('.leave(7)')
 })
 
