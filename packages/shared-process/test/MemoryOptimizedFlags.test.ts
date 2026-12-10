@@ -11,7 +11,7 @@ test('getJsFlags keeps existing flags and their values', () => {
   )
 })
 
-test('apply sets the flags for the main process and renderer processes', () => {
+test('apply sets the flags for the main process and renderer processes and disables the gpu', () => {
   const switches: any[] = []
   const flags: string[] = []
   MemoryOptimizedFlags.apply({
@@ -29,5 +29,8 @@ test('apply sets the flags for the main process and renderer processes', () => {
   })
   const expected = '--expose-gc --optimize-for-size --gc-memory-reducer-start-delay-ms=1000'
   expect(flags).toEqual([expected])
-  expect(switches).toEqual([['js-flags', expected]])
+  expect(switches).toEqual([
+    ['js-flags', expected],
+    ['disable-gpu', undefined],
+  ])
 })

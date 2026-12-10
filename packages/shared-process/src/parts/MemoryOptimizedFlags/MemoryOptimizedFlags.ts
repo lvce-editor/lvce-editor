@@ -1,13 +1,18 @@
 // Experimental memory optimized build (`--memory-optimized`): V8 flags which
 // favor memory size over execution speed. They apply to the main process
 // (including worker threads created afterwards) and are passed to renderer
-// processes.
+// processes. Chromium switches which favor memory over rendering speed are
+// added as well.
 
 export const jsFlags: readonly string[] = [
   '--optimize-for-size',
   // Shrink heaps soon after activity stops instead of after 30 seconds.
   '--gc-memory-reducer-start-delay-ms=1000',
 ]
+
+// Without hardware acceleration the GPU process only composites in software
+// and does not load the GPU drivers, which saves about 30 MiB.
+const switches: readonly string[] = ['disable-gpu']
 
 const whitespaceRegex = /\s+/
 
@@ -41,4 +46,7 @@ export const apply = ({ commandLine, setFlagsFromString }: { commandLine: Comman
   // Electron reads `--js-flags` for the main process only at startup.
   setFlagsFromString(value)
   commandLine.appendSwitch('js-flags', value)
+  for (const name of switches) {
+    commandLine.appendSwitch(name)
+  }
 }
