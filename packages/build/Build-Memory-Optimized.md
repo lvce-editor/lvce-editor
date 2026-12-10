@@ -117,3 +117,12 @@ The main process and renderer processes use V8 flags which trade some speed
 for memory: `--optimize-for-size` and `--gc-memory-reducer-start-delay-ms=1000`
 (shrink heaps one second after activity stops instead of after the default
 delay). Flags passed with `--js-flags` keep their value.
+
+## Electron: GPU
+
+The memory optimized build starts with `--disable-gpu`. The GPU process then
+only composites in software and does not load the GPU drivers, which saves
+about 30 MiB (measured locally under Xvfb: the GPU process went from 47 to 17
+MiB, the renderer from 68 to 64 MiB). Rendering, scrolling and canvas drawing
+are done on the CPU, and WebGL is not available. Use the regular build for
+hardware accelerated rendering.
