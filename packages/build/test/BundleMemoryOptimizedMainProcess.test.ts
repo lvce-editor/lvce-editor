@@ -31,7 +31,9 @@ test('bundleMemoryOptimizedMainProcess starts the shared process inside the main
       `export const utilityProcess = { fork() { throw new Error('separate shared process') } }
 export class MessageChannelMain {}
 const switches = {}
+const listeners = {}
 export const app = {
+  on(event, listener) { listeners[event] = listener },
   commandLine: {
     appendSwitch(name, value) { switches[name] = value },
     getSwitchValue(name) { return switches[name] || '' },
@@ -49,7 +51,7 @@ const __dirname$1 = dirname(fileURLToPath(import.meta.url))
 import { app } from 'electron'
 const child = utilityProcess.fork('/app/packages/shared-process/src/sharedProcessMain.js', ['--ipc-type=electron-utility-process'])
 child.on('message', (message) => {
-  console.log(JSON.stringify({ dirname: __dirname$1, message, jsFlags: app.commandLine.getSwitchValue('js-flags') }))
+  console.log(JSON.stringify({ dirname: __dirname$1, message, jsFlags: app.commandLine.getSwitchValue('js-flags'), memoryReducer: globalThis.memoryReducer }))
 })
 `,
     )
@@ -71,6 +73,13 @@ export const install = (utilityProcess, start, { MessageChannelMain }) => {
       `export const apply = ({ commandLine, setFlagsFromString }) => {
   setFlagsFromString('--optimize-for-size')
   commandLine.appendSwitch('js-flags', '--optimize-for-size')
+}
+`,
+    )
+    await write(
+      join(sharedProcess, 'src', 'parts', 'MainProcessMemoryReducer', 'MainProcessMemoryReducer.js'),
+      `export const install = ({ app, getHeapStatistics, runInNewContext, setFlagsFromString }) => {
+  globalThis.memoryReducer = [typeof app.on, typeof getHeapStatistics, typeof runInNewContext, typeof setFlagsFromString]
 }
 `,
     )
@@ -101,6 +110,7 @@ export const loadOptional = () => import('../Optional/Optional.js')
         hasMessageChannelMain: true,
       },
       jsFlags: '--optimize-for-size',
+      memoryReducer: ['function', 'function', 'function', 'function'],
     })
   } finally {
     await rm(app, { recursive: true, force: true })

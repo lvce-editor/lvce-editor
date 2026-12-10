@@ -104,6 +104,7 @@ export const bundleWorkers = async ({ commitHash, platform, assetDir, version, d
     await BundleInProcessWorkers.bundleInProcessWorkers({
       toRoot,
       workers,
+      extensionsPath: Path.absolute('extensions'),
       getWorkerSourcePath: (worker) => {
         const sourcePath = getWorkerSourcePath(worker.defaultPath)
         return sourcePath ? Path.absolute(sourcePath) : ''

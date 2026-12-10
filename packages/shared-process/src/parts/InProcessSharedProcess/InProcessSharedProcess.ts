@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
+import * as InProcessHelper from '../InProcessHelper/InProcessHelper.ts'
 import * as UtilityProcessWorker from '../UtilityProcessWorker/UtilityProcessWorker.ts'
 
 // Experimental memory optimized build (`--memory-optimized`): the main process
@@ -80,7 +81,10 @@ export const createInProcessUtilityProcess = ({ argv, start }: { argv: readonly 
 }
 
 export interface InstallOptions {
-  /** Electron's `MessageChannelMain`. When set, selected helper processes run in worker threads. */
+  /**
+   * Electron's `MessageChannelMain`. When set, selected helper processes run
+   * in the main process or in worker threads.
+   */
   readonly MessageChannelMain?: any
 }
 
@@ -88,6 +92,12 @@ export const install = (utilityProcess: any, start: Start = startSharedProcess, 
   const originalFork = utilityProcess.fork
   utilityProcess.fork = (path: string, args: readonly string[] = [], options?: any): any => {
     if (!isSharedProcessPath(path)) {
+      if (MessageChannelMain && InProcessHelper.isInProcessPath(path, options)) {
+        return createInProcessUtilityProcess({
+          argv: [process.execPath, path, ...args],
+          start: ({ argv, parentPort }) => InProcessHelper.load({ argv, parentPort, path }),
+        })
+      }
       if (MessageChannelMain && UtilityProcessWorker.isWorkerPath(path, options)) {
         return UtilityProcessWorker.create(path, args, options, MessageChannelMain)
       }
