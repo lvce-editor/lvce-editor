@@ -1,4 +1,4 @@
-import { build } from 'esbuild'
+import { build, transform } from 'esbuild'
 import { readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, posix, relative, resolve, sep } from 'node:path'
 
@@ -120,6 +120,25 @@ export const getInProcessWorkersPrelude = (entries: readonly { path: string; pre
   return `globalThis.${registryKey} = [\n${items.join('\n')}\n];\n`
 }
 
+/**
+ * The memory optimized renderer worker contains the code of many workers.
+ * Minifying it lowers the memory that V8 needs for the source and the
+ * compiled code. Names are kept, because some code reads `constructor.name`.
+ */
+export const minifyRendererWorker = async (code: string): Promise<string> => {
+  const result = await transform(code, {
+    format: 'esm',
+    keepNames: true,
+    logLevel: 'silent',
+    minify: true,
+    target: 'esnext',
+  })
+  if (result.warnings.length > 0) {
+    throw new Error(`Unreviewed minifier warnings for the renderer worker: ${JSON.stringify(result.warnings)}`)
+  }
+  return result.code
+}
+
 export const bundleInProcessWorkers = async ({
   toRoot,
   workers,
@@ -144,7 +163,7 @@ export const bundleInProcessWorkers = async ({
   }
   const rendererWorkerPath = `${toRoot}${rendererWorkerProductionPath}`
   const rendererWorkerCode = await readFile(rendererWorkerPath, 'utf8')
-  await writeFile(rendererWorkerPath, getInProcessWorkersPrelude(entries) + rendererWorkerCode)
+  await writeFile(rendererWorkerPath, await minifyRendererWorker(getInProcessWorkersPrelude(entries) + rendererWorkerCode))
 }
 
 const defaultPreloadWorkers = [
