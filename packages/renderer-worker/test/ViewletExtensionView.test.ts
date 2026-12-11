@@ -522,3 +522,32 @@ test('browser iframe rejects executable URLs', async () => {
     'Invalid browser iframe URL',
   )
 })
+
+test('rerender restores text selections after applying patches', async () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockImplementation((method) => {
+    if (method === 'Extensions.renderViewInstance') {
+      return {
+        patches: [['setAttribute', 'value', 'Hello world']],
+        selections: [{ end: 5, name: 'description', start: 3 }],
+        type: 'setPatches',
+      }
+    }
+    if (method === 'Extensions.getViewActionsDom') {
+      return undefined
+    }
+    if (method === 'Extensions.getViewActions') {
+      return []
+    }
+    throw new Error(`unexpected method ${method}`)
+  })
+  const oldState = createState()
+  const newState = await ViewletExtensionView.rerender(oldState)
+
+  expect(newState.commands).toEqual([
+    ['Viewlet.setProperty', 1, '[name="description"]', 'selectionStart', 3],
+    ['Viewlet.setProperty', 1, '[name="description"]', 'selectionEnd', 5],
+  ])
+  const renderers = ViewletExtensionViewRender.render.filter((renderer) => !renderer.isEqual(oldState, newState))
+  expect(renderers.map((renderer) => renderer.apply(oldState, newState))).toEqual([['Viewlet.setPatches', newState.patches], newState.commands])
+})
