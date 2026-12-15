@@ -608,7 +608,9 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     sideBarWidth,
     secondarySideBarVisible,
     secondarySideBarWidth,
-    statusBarHeight: 20,
+    // Must match the .StatusBar height in static/css/parts/ViewletStatusBar.css,
+    // otherwise views next to the status bar are sized taller than their DOM box.
+    statusBarHeight: 23,
     statusBarVisible: true,
     previewVisible,
     previewHeight: previewHeight || 350,
