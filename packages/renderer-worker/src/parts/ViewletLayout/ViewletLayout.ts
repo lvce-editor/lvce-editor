@@ -2898,14 +2898,30 @@ export const setExplicitBounds = async (state: LayoutState, width: number, heigh
   }
 }
 
-const handleFocusChange = (state, isFocused) => {
+// The title bar dims while the window is blurred. Its worker owns the DOM, so focus has to be sent to it.
+const getTitleBarWindowFocusCommands = async (applicationId, isFocused) => {
+  const titleBar = ViewletStates.getInstance(LayoutModules.TitleBar.moduleId, applicationId)
+  if (!titleBar) {
+    return []
+  }
+  const uid = titleBar.state.uid
+  await TitleBarWorker.invoke('TitleBar.setWindowFocused', uid, isFocused)
+  const diffResult = await TitleBarWorker.invoke('TitleBar.diff3', uid)
+  if (diffResult.length === 0) {
+    return []
+  }
+  return TitleBarWorker.invoke('TitleBar.render3', uid, diffResult)
+}
+
+const handleFocusChange = async (state, isFocused) => {
   const commands = getFocusChangeCommands(isFocused)
+  const titleBarCommands = await getTitleBarWindowFocusCommands(state.applicationId, isFocused)
   return {
     newState: {
       ...state,
       focused: isFocused,
     },
-    commands,
+    commands: [...commands, ...titleBarCommands],
   }
 }
 
