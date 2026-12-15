@@ -8,6 +8,7 @@ import * as Copy from '../Copy/Copy.ts'
 import * as CopyFiraCode from '../CopyFiraCode/CopyFiraCode.ts'
 import * as Path from '../Path/Path.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as BundleJs from '../BundleJsRollup/BundleJsRollup.ts'
 import * as GetStaticFiles from '../GetStaticFiles/GetStaticFiles.ts'
@@ -510,6 +511,7 @@ const copyExtensions = async ({ commitHash }) => {
       })
     }
   }
+  await RemoveSourceMaps.removeSourceMappingUrls(`packages/build/.tmp/server/static-server/static/${commitHash}/extensions`)
   // await Copy.copy({
   //   from: `packages/build/.tmp/server/static-server/static/${commitHash}/extensions/builtin.vscode-icons/icons`,
   //   to: `packages/build/.tmp/server/static-server/static/${commitHash}/file-icons`,
