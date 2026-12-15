@@ -11,6 +11,7 @@ import * as JsonFile from '../JsonFile/JsonFile.ts'
 import * as Logger from '../Logger/Logger.ts'
 import * as Path from '../Path/Path.ts'
 import * as PatchDialogWorkerProductName from '../PatchDialogWorkerProductName/PatchDialogWorkerProductName.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as ValidateRendererProcessArtifacts from '../ValidateRendererProcessArtifacts/ValidateRendererProcessArtifacts.ts'
 
 const workersJsonPath = 'packages/renderer-worker/src/parts/Workers/Workers.json'
@@ -123,4 +124,8 @@ export const bundleWorkers = async ({ commitHash, platform, assetDir, version, d
     from: 'packages/shared-process/node_modules/@lvce-editor/preload/src/index.js',
     to: Path.join(`${toRoot}/packages/preload`, 'dist', 'index.js'),
   })
+
+  // Worker dist folders (e.g. packages/about-view-worker/dist) can ship sourceMappingURL
+  // comments whose .map files are absent; DevTools then requests them and the CSP blocks them.
+  await RemoveSourceMaps.removeSourceMappingUrls(`${toRoot}/packages`)
 }
