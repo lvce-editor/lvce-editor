@@ -2846,9 +2846,29 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
   }
 }
 
+const scaleWidth = (width: number, scale: number): number => {
+  return width > 0 ? width * scale : width
+}
+
+// Visible preview areas keep their share of the window when it is resized,
+// e.g. a browser using half of the window still uses half after maximizing.
+const getPreviewWidthsForWindowWidth = (state: LayoutState, windowWidth: number) => {
+  const oldWindowWidth = state.windowWidth
+  if (state.browserFullWidth || !(oldWindowWidth > 0) || !(windowWidth > 0) || oldWindowWidth === windowWidth) {
+    return {}
+  }
+  const scale = windowWidth / oldWindowWidth
+  const scaleSecondaryPreview = state.secondaryPreviewVisible && state.secondaryPreviewPlacement !== 'bottomLeft'
+  return {
+    ...(state.previewVisible ? { previewWidth: scaleWidth(state.previewWidth, scale) } : {}),
+    ...(scaleSecondaryPreview ? { secondaryPreviewWidth: scaleWidth(state.secondaryPreviewWidth, scale) } : {}),
+  }
+}
+
 export const handleResize = async (state: LayoutState, windowWidth: number, windowHeight: number) => {
   const newState = getPoints({
     ...state,
+    ...getPreviewWidthsForWindowWidth(state, windowWidth),
     windowWidth,
     windowHeight,
   })

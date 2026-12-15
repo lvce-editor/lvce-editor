@@ -880,6 +880,65 @@ test('resizing the primary preview preserves the secondary preview width', async
   })
 })
 
+test('maximizing the window keeps the browser preview at half of the window width', async () => {
+  const state = LayoutPoints.getPoints({
+    ...ViewletLayout.create(1),
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    previewMinWidth: 100,
+    previewUri: 'simple-browser://',
+    previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
+    previewWidth: 480,
+    sideBarMinWidth: 170,
+    sideBarVisible: true,
+    sideBarWidth: 240,
+    titleBarHeight: 35,
+    windowHeight: 1000,
+    windowWidth: 960,
+  })
+
+  const maximized = await ViewletLayout.handleResize(state, 1920, 1080)
+
+  expect(maximized.newState).toMatchObject({
+    previewLeft: 960,
+    previewWidth: 960,
+    windowWidth: 1920,
+  })
+
+  const restored = await ViewletLayout.handleResize(maximized.newState, 960, 1000)
+
+  expect(restored.newState).toMatchObject({
+    previewLeft: 480,
+    previewWidth: 480,
+    windowWidth: 960,
+  })
+})
+
+test('resizing the window keeps the share of both side by side preview areas', async () => {
+  const state = LayoutPoints.getPoints({
+    ...ViewletLayout.create(1),
+    previewMinWidth: 100,
+    previewVisible: true,
+    previewWidth: 300,
+    secondaryPreviewMinWidth: 100,
+    secondaryPreviewVisible: true,
+    secondaryPreviewWidth: 200,
+    titleBarHeight: 35,
+    windowHeight: 800,
+    windowWidth: 1000,
+  })
+
+  const result = await ViewletLayout.handleResize(state, 2000, 800)
+
+  expect(result.newState).toMatchObject({
+    previewLeft: 1000,
+    previewWidth: 600,
+    secondaryPreviewLeft: 1600,
+    secondaryPreviewWidth: 400,
+  })
+})
+
 test('double clicking the preview sash resets the preview to half the window width', async () => {
   const state = LayoutPoints.getPoints({
     ...ViewletLayout.create(1),
