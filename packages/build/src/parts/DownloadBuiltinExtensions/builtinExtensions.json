@@ -17,8 +17,8 @@
   {
     "name": "builtin.git",
     "repository": "github.com/lvce-editor/git",
-    "version": "5.48.1",
-    "sha256": "bf67bc0cd415a3f7a40c8a08f5b36cb0c3ce3236b4c1f7bb79430737c9225d79",
+    "version": "5.48.2",
+    "sha256": "8c7ff6eafd8d743f239d797c7a7a7913e837b7016c20aa248f5efaeb7bf37d98",
     "created": "2022-07-02"
   },
   {
