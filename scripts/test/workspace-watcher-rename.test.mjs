@@ -120,6 +120,31 @@ const getSourceControlBadge = (page) => {
   return page.locator('.ActivityBarItem[title^="Source Control"] .ActivityBarItemBadge')
 }
 
+// The watcher starts in the background and misses changes until its initial scan
+// has finished, which can take several seconds on Windows runners. Create probe
+// files until one of them shows up through a watcher event.
+const waitForWatcher = async (page, workspace) => {
+  const probes = []
+  try {
+    for (let i = 0; i < 30; i++) {
+      const name = `watcher-probe-${i}.txt`
+      const probe = join(workspace, '.github', name)
+      probes.push(probe)
+      await writeFile(probe, '')
+      try {
+        await expect(getExplorerItem(page, name)).toBeVisible({ timeout: 1000 })
+        return
+      } catch {
+        // The watcher is not ready yet.
+      }
+    }
+    throw new Error('Workspace file watcher did not report any probe file')
+  } finally {
+    await Promise.all(probes.map((probe) => rm(probe, { force: true })))
+    await expect(page.locator('.Explorer .TreeItem').filter({ hasText: /^watcher-probe-/ })).toHaveCount(0, { timeout: 10_000 })
+  }
+}
+
 const expandGitHubFolder = async (page) => {
   const github = getExplorerItem(page, '.github')
   await expect(github).toBeVisible({ timeout: 30_000 })
@@ -148,6 +173,7 @@ const assertRenameIsReflected = async (page, workspace) => {
 test('an external folder rename updates the explorer and the source control badge', { timeout: 180_000 }, async () => {
   await withWorkbench('lvce-watcher-rename-', { 'files.workspaceWatcher.enabled': true }, async ({ page, workspace }) => {
     await expandGitHubFolder(page)
+    await waitForWatcher(page, workspace)
     await assertRenameIsReflected(page, workspace)
   })
 })
