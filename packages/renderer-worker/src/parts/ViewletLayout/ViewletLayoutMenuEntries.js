@@ -493,7 +493,7 @@ export const getQuickPickMenuEntries = async () => {
       label: 'Window: Reset Zoom',
     },
     { id: 'Workspace.openRemote', label: 'Git: Open Remote in Simple Browser' },
-    { id: 'Layout.toggleSimpleBrowserFullWidth', label: 'Simple Browser: Toggle Full Width' },
+    { id: 'Layout.toggleSimpleBrowserFullWidth', label: 'Simple Browser: Toggle Full Width (Hide Left Part)' },
     {
       id: 'Main.openUri',
       label: 'Simple Browser: Open',

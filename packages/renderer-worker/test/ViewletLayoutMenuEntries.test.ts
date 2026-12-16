@@ -204,3 +204,12 @@ test('getQuickPickMenuEntries includes the outline view command', async () => {
     aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
   })
 })
+
+test('getQuickPickMenuEntries includes toggle simple browser full width command with hide left part label', async () => {
+  const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
+
+  expect(entries).toContainEqual({
+    id: 'Layout.toggleSimpleBrowserFullWidth',
+    label: 'Simple Browser: Toggle Full Width (Hide Left Part)',
+  })
+})
