@@ -213,6 +213,10 @@ jobs:
       - name: Test Open Folder error reporting in Electron
         if: runner.os == 'Linux'
         run: xvfb-run -a node --test scripts/test/electron-open-folder.test.mjs
+      - name: Test Board layout hides Simple Browser in Electron
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a node --test scripts/test/electron-board-hides-simple-browser.test.mjs
       - name: Test Board window colors in Electron (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 5

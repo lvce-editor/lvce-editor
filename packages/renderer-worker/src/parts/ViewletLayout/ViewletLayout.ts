@@ -3,6 +3,7 @@ import * as AiNativeLayout from '../AiNativeLayout/AiNativeLayout.ts'
 import * as RuntimeConfig from '../RuntimeConfig/RuntimeConfig.ts'
 import * as HtmlPreviewUrl from '../HtmlPreviewUrl/HtmlPreviewUrl.js'
 import * as BrowserFullWidth from '../BrowserFullWidth/BrowserFullWidth.js'
+import * as SideBarFocusModeBrowsers from '../SideBarFocusModeBrowsers/SideBarFocusModeBrowsers.js'
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
@@ -3677,6 +3678,7 @@ export const afterRender = async (oldState: LayoutState, newState: LayoutState) 
     }
   }
   await BrowserFullWidth.afterRender(oldState, newState)
+  await SideBarFocusModeBrowsers.afterRender(oldState, newState)
   const oldShowSideBarThings = !oldState.titleBarless && oldState.browserFullWidth?.hideTitleBar !== true
   const showSideBarThings = !newState.titleBarless && newState.browserFullWidth?.hideTitleBar !== true
   if (oldShowSideBarThings !== showSideBarThings) {
