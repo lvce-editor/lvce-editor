@@ -207,7 +207,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/main-area-worker
-          ref: 58e6c499dbd55f289a429ef287ef7e9842de31fa
+          ref: 6a9f7245287871f42e5e2d9b96ed7acd37c06cca
           path: .tmp/electron-tab-move-tests
       - name: Install Electron for tab move regressions
         run: node node_modules/electron/install.js
