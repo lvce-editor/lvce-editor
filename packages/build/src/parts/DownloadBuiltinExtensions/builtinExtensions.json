@@ -140,8 +140,8 @@
   {
     "name": "builtin.remote-ssh",
     "repository": "github.com/lvce-editor/remote-ssh",
-    "version": "0.29.0",
-    "sha256": "f4bae9b56b1cd7b07e1a0d8a40449a3b7be205888f42c3cfaa6a5ce53e2b96c9",
+    "version": "0.31.0",
+    "sha256": "a20a7c5ac603168a0b445fe15cd3ffea1a394284bf17eee68de61a40328bed10",
     "created": "2026-10-29"
   },
   {
