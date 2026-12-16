@@ -1406,6 +1406,11 @@ export const openOutput = async (state: LayoutState, channelId?: string): Promis
   } else {
     await ViewletManager.executeForApplication(state.applicationId, 'Output.selectChannel', channelId)
   }
+  // Like VS Code, showing a specific output channel moves keyboard focus into its content.
+  const outputInstance = ViewletStates.getInstance(ViewletModuleId.Output, state.applicationId)
+  if (outputInstance) {
+    await RendererProcess.invoke('Viewlet.focusSelector', outputInstance.state.uid, '.OutputContent')
+  }
   return {
     newState: state,
     commands: [],
