@@ -549,7 +549,12 @@
     "repository": "github.com/lvce-editor/prettier",
     "version": "2.31.0",
     "sha256": "98a5159a2e98f479441df924203362a63913e6f6916da25088140341f7869d70",
-    "created": "2022-06-16"
+    "created": "2022-06-16",
+    "outputChannelOptions": {
+      "prettier": {
+        "parseLinks": false
+      }
+    }
   },
   {
     "name": "builtin.theme-atom-one-dark",
