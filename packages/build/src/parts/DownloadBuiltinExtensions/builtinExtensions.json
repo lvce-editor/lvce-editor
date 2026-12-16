@@ -118,8 +118,8 @@
   {
     "name": "builtin.eslint",
     "repository": "github.com/lvce-editor/eslint",
-    "version": "1.26.3",
-    "sha256": "dfa65c109dc111e3f626b605c5ac6708e03d6d31760bee1da2dfe34d1d2221cd",
+    "version": "1.26.4",
+    "sha256": "aaba05cf93c05be7e0a80ac1b75e213c01eb0a64d515dbf6c80bcdc86a1029e4",
     "created": "2026-08-01"
   },
   {
