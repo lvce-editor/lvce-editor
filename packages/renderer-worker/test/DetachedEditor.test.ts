@@ -55,6 +55,24 @@ test('source edits during the transfer reject the move and close destination', a
   expect(invokeShared).toHaveBeenLastCalledWith('ElectronWindow.close', 2)
 })
 
+test('copies keep the destination when the source changes during the transfer', async () => {
+  instance.mockReturnValue({ moduleId: ViewletModuleId.EditorText })
+  invokeEditor
+    .mockResolvedValueOnce('before')
+    .mockResolvedValueOnce(new Uint32Array([0, 2, 0, 2]))
+    .mockResolvedValueOnce('after')
+  await openNewWithEditorInput({ type: 'editor', uri: 'file:///workspace/a.txt' }, 12, true, { copy: true })
+  expect(invokeShared).toHaveBeenCalledTimes(1)
+  expect(invokeShared).toHaveBeenCalledWith('ElectronWindow.openNewWithEditorInput', 1, {
+    editorInput: { type: 'editor', uri: 'file:///workspace/a.txt' },
+    workspaceUri: 'file:///workspace',
+    isDirty: true,
+    text: 'before',
+    selections: [0, 2, 0, 2],
+  })
+  expect(invokeEditor).toHaveBeenCalledTimes(2)
+})
+
 test.each(['loaded', 'binary', 3, 4])('accepts %s loading state when opening a transferred editor', async (loadingState) => {
   invokeShared.mockImplementation(async (command) => {
     if (command === 'ElectronWindow.takeEditorTransfer') {
