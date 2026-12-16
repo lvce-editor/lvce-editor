@@ -316,8 +316,8 @@
   {
     "name": "builtin.language-basics-json",
     "repository": "github.com/lvce-editor/language-basics-json",
-    "version": "2.11.1",
-    "sha256": "93f873e1fe183d4f4ec4ebbc487d49814d295d6bad80ff2bb45b03ad3152596a",
+    "version": "2.15.0",
+    "sha256": "bd1e58846e9410ca5cba64529603336f99062a9f50b0417f8e4652d34025ff4a",
     "created": "2022-06-16"
   },
   {
