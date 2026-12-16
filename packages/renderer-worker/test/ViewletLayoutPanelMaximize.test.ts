@@ -233,6 +233,27 @@ test('showPanel selects requested panel view when panel is hidden', async () => 
   expect(ViewletManager.load).toHaveBeenCalledWith(expect.objectContaining({ id: 'Panel' }), false, true, undefined)
 })
 
+test('showPanel opens a hidden panel at the default height when no height is stored', async () => {
+  jest.mocked(ViewletManager.load).mockResolvedValue([['Viewlet.create', 'Panel', 77]])
+  const state = {
+    ...ViewletLayout.create(1),
+    panelVisible: false,
+    panelHeight: 0,
+    panelMinHeight: 150,
+    panelMaxHeight: 600,
+    statusBarVisible: true,
+    statusBarHeight: 20,
+    titleBarHeight: 0,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+
+  const result = await ViewletLayout.showPanel(state, 'Problems')
+
+  expect(result.newState.panelVisible).toBe(true)
+  expect(result.newState.panelHeight).toBe(400)
+})
+
 test('showPanel keeps the panel visible when Problems is already selected', async () => {
   createPanelInstance()
   const state = {
