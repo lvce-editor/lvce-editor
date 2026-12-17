@@ -68,6 +68,10 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
 
     browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN })
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    // Diagnostics for the failure message only: renderer errors and sidebar state when the Outline view does not mount.
+    const consoleMessages = []
+    page.on('console', (message) => consoleMessages.push(`${message.type()}: ${message.text()}`))
+    page.on('pageerror', (error) => consoleMessages.push(`pageerror: ${error.message}`))
     await page.goto(`${url}/#workspace=${encodeURIComponent(pathToFileURL(workspace).href)}`)
     await expect(page.locator('.Main')).toBeVisible({ timeout: 20_000 })
     const rendererEntry = await page.locator('script[type="module"][src*="rendererProcessMain"]').evaluate((entry) => entry.src)
@@ -86,13 +90,22 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
     const outline = page.locator('.Outline')
     // Opening the Outline sidebar view is idempotent, so re-issue it until the view is mounted. This covers a
     // command that lands while the editor is still starting on slow runners.
-    await expect(async () => {
-      await page.evaluate(async (rendererEntry) => {
-        const renderer = await import(rendererEntry)
-        await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
-      }, rendererEntry)
-      await expect(outline).toBeVisible({ timeout: 3_000 })
-    }).toPass({ timeout: 40_000 })
+    try {
+      await expect(async () => {
+        await page.evaluate(async (rendererEntry) => {
+          const renderer = await import(rendererEntry)
+          await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
+        }, rendererEntry)
+        await expect(outline).toBeVisible({ timeout: 3_000 })
+      }).toPass({ timeout: 40_000 })
+    } catch (error) {
+      const sideBar = await page.evaluate(() => ({
+        sideBarText: document.querySelector('.SideBar')?.textContent?.slice(0, 500) ?? null,
+        activityTabs: [...document.querySelectorAll('.ActivityBarLayout [role="tab"]')].map((tab) => tab.textContent),
+        outlineNodes: document.querySelectorAll('.Outline').length,
+      }))
+      throw new Error(`Outline did not mount: ${JSON.stringify(sideBar)}\nConsole: ${JSON.stringify(consoleMessages.slice(-30))}\n${error.message}`)
+    }
     const items = outline.locator('.OutlineItem')
     await expect(items).toHaveCount(3, { timeout: 60_000 })
     await expect(items.locator('.OutlineLabel')).toHaveText(['Greeter', 'greet', 'answer'])
