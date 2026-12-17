@@ -27,7 +27,7 @@ export const getTestRequestResponse = async (request: any, indexHtmlPath: any): 
         [HttpHeader.CrossOriginOpenerPolicy]: CrossOriginOpenerPolicy.value,
         [HttpHeader.CrossOriginResourcePolicy]: CrossOriginResourcePolicy.value,
       }
-      return GetContentResponse.getContentResponse(content, headers)
+      return await GetContentResponse.getContentResponse(content, headers)
     }
     if (pathName.endsWith('.html')) {
       const body = await readFile(indexHtmlPath, 'utf8')
@@ -39,7 +39,7 @@ export const getTestRequestResponse = async (request: any, indexHtmlPath: any): 
         [HttpHeader.CrossOriginOpenerPolicy]: CrossOriginOpenerPolicy.value,
         [HttpHeader.CrossOriginResourcePolicy]: CrossOriginResourcePolicy.value,
       }
-      return GetContentResponse.getContentResponse(content, headers)
+      return await GetContentResponse.getContentResponse(content, headers)
     }
     if (pathName === '/tests') {
       const requestUrl = request.url || ''
@@ -48,7 +48,7 @@ export const getTestRequestResponse = async (request: any, indexHtmlPath: any): 
       const headers = {
         [HttpHeader.Location]: `/tests/${search}`,
       }
-      return GetContentResponse.getContentResponse('', headers, HttpStatusCode.PermanentRedirect)
+      return await GetContentResponse.getContentResponse('', headers, HttpStatusCode.PermanentRedirect)
     }
     if (pathName === '/tests/') {
       const testPath = GetTestPath.getTestPath()
@@ -61,7 +61,7 @@ export const getTestRequestResponse = async (request: any, indexHtmlPath: any): 
         [HttpHeader.CrossOriginEmbedderPolicy]: CrossOriginEmbedderPolicy.value,
         [HttpHeader.CrossOriginOpenerPolicy]: CrossOriginOpenerPolicy.value,
       }
-      return GetContentResponse.getContentResponse(body, headers)
+      return await GetContentResponse.getContentResponse(body, headers)
     }
     return GetNotFoundResponse.getNotFoundResponse()
   } catch (error) {

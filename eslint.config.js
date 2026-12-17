@@ -37,6 +37,22 @@ export default defineConfig([
       'regex/hoist-regex': 'error',
       'virtual-dom/no-object-attribute-values': 'off',
       'virtual-dom/prefer-state-destructuring': 'off',
+      // Legacy shared-process code: typing every any and replacing every ts-comment is out of scope
+      // for the eslint-config 19 update (about 2200 sites).
+      '@typescript-eslint/ban-ts-comment': 'off',
+      '@typescript-eslint/no-explicit-any': 'off',
+      // Many guards check untyped runtime input (process.env, Electron and IPC payloads) typed as always set.
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      // shared-process owns the low-level IPC layer; moving it to @lvce-editor/rpc is a separate migration.
+      'rpc/no-low-level-rpc-packages': 'off',
+      'rpc/no-manual-json-rpc-messages': 'off',
+    },
+  },
+  {
+    // These tests wait on real child processes, file watchers and timers.
+    files: ['packages/shared-process/test/**/*.{ts,js}'],
+    rules: {
+      'unit-test/no-real-timers': 'off',
     },
   },
 ])
