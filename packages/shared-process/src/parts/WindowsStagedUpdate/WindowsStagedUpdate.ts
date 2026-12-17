@@ -35,7 +35,8 @@ const RE_TAG = /^v/
 const RE_TOKEN = /^[a-f0-9]{32}$/
 const MINIMUM_STAGED_UPDATE_VERSION = '0.116.2'
 
-export const supportsStagedUpdate = (version: string): boolean => CompareVersion.isGreater(version, MINIMUM_STAGED_UPDATE_VERSION) || version === MINIMUM_STAGED_UPDATE_VERSION
+export const supportsStagedUpdate = (version: string): boolean =>
+  CompareVersion.isGreater(version, MINIMUM_STAGED_UPDATE_VERSION) || version === MINIMUM_STAGED_UPDATE_VERSION
 
 export const validateAsset = (asset: { name: string; browser_download_url: string; digest: string }, version: string, arch: string): void => {
   if (!RE_VERSION.test(version) || !['x64', 'arm64'].includes(arch)) {

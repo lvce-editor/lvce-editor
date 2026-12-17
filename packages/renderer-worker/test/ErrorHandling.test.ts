@@ -19,12 +19,12 @@ jest.unstable_mockModule('../src/parts/Ajax/Ajax.js', () => {
 })
 
 jest.unstable_mockModule('../src/parts/PrettyError/PrettyError.js', () => ({
+  getMessage: jest.fn(),
   prepare: jest.fn(async (error: unknown) => ({
     codeFrame: '  1 | source',
     message: error instanceof Error ? error.message : String(error),
   })),
   print: jest.fn(),
-  getMessage: jest.fn(),
 }))
 
 jest.unstable_mockModule('../src/parts/Logger/Logger.js', () => {

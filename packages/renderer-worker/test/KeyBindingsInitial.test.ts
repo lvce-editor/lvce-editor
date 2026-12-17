@@ -5,9 +5,9 @@ jest.unstable_mockModule('../src/parts/ExtensionKeyBindings/ExtensionKeyBindings
     getKeyBindings: jest.fn(() => {
       return [
         {
-          key: 3,
-          command: 'ExtensionHost.executeCommand',
           args: ['extension.command'],
+          command: 'ExtensionHost.executeCommand',
+          key: 3,
         },
       ]
     }),
@@ -25,22 +25,22 @@ jest.unstable_mockModule('../src/parts/ViewletModule/ViewletModule.js', () => {
     load: jest.fn((id) => {
       if (id === 'Broken') {
         return {
-          name: 'BrokenView',
           getKeyBindings() {
             throw new Error('Command not found BrokenView.getKeyBindings')
           },
+          name: 'BrokenView',
         }
       }
       return {
-        name: 'WorkingView',
         getKeyBindings() {
           return [
             {
-              key: 2,
               command: 'WorkingView.focus',
+              key: 2,
             },
           ]
         },
+        name: 'WorkingView',
       }
     }),
   }
@@ -59,13 +59,13 @@ const Logger = await import('../src/parts/Logger/Logger.js')
 test('getKeyBindings', async () => {
   expect(await KeyBindingsInitial.getKeyBindings()).toEqual([
     {
-      key: 2,
       command: 'WorkingView.focus',
+      key: 2,
     },
     {
-      key: 3,
-      command: 'ExtensionHost.executeCommand',
       args: ['extension.command'],
+      command: 'ExtensionHost.executeCommand',
+      key: 3,
     },
   ])
   expect(Logger.warn).toHaveBeenCalledTimes(1)

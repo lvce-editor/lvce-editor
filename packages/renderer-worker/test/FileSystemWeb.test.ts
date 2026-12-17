@@ -20,7 +20,7 @@ test('readFile - error', async () => {
 })
 
 test('rename', async () => {
-  expect(FileSystemWeb.rename('/tmp/some-file.txt', '/tmp/renamed.txt')).rejects.toThrow(new Error('not implemented'))
+  await expect(FileSystemWeb.rename('/tmp/some-file.txt', '/tmp/renamed.txt')).rejects.toThrow(new Error('not implemented'))
 })
 
 test('writeFile', async () => {

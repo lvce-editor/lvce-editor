@@ -27,7 +27,7 @@ export const openNewWithEditorInput = async (editorInput, editorUid, isDirty, op
   const instance = ViewletStates.getInstance(editorUid)
   if (instance?.moduleId === ViewletModuleId.EditorText) {
     payload.text = await EditorWorker.invoke('Editor.getText', editorUid)
-    payload.selections = Array.from(await EditorWorker.invoke('Editor.getSelections2', editorUid))
+    payload.selections = [...(await EditorWorker.invoke('Editor.getSelections2', editorUid))]
   }
   const destinationWindowId = await SharedProcess.invoke('ElectronWindow.openNewWithEditorInput', windowId, payload)
   if (!options.copy && payload.text !== undefined && payload.text !== (await EditorWorker.invoke('Editor.getText', editorUid))) {

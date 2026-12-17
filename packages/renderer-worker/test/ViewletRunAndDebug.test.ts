@@ -6,10 +6,10 @@ beforeEach(() => {
 
 jest.unstable_mockModule('../src/parts/Debug/Debug.js', () => {
   return {
-    start: jest.fn(() => {}),
     listProcesses: jest.fn(() => {
       throw new Error('not implemented')
     }),
+    start: jest.fn(() => {}),
   }
 })
 
@@ -43,18 +43,18 @@ test.skip('dispose', () => {
 test.skip('resize', () => {
   const state = ViewletRunAndDebug.create()
   const newState = ViewletRunAndDebug.resize(state, {
+    height: 200,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
-    height: 200,
   })
   // TODO
   expect(newState).toMatchObject({
     disposed: false,
     height: 200,
     id: undefined,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
   })
 })

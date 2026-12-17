@@ -1,8 +1,8 @@
-import * as ViewletLayoutRenderDom from '../ViewletLayout/ViewletLayoutRenderDom.ts'
 import type { LayoutState, WidgetReference } from '../ViewletLayout/LayoutState.ts'
+import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
+import * as ViewletLayoutRenderDom from '../ViewletLayout/ViewletLayoutRenderDom.ts'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
-import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 
 const setWidgetsCommand = 'Viewlet.setWidgets'
 
@@ -30,10 +30,12 @@ const widgetReferencesEqual = (a: readonly WidgetReference[] = [], b: readonly W
 
 const collectDescendants = (state: LayoutState, parentUid: number, result: number[], retainedUids?: ReadonlySet<number>): void => {
   for (const widget of state.widgetReferences || []) {
-    if (widget.parentUid === parentUid && !result.includes(widget.uid) && !retainedUids?.has(widget.uid)) {
-      result.push(widget.uid)
-      collectDescendants(state, widget.uid, result, retainedUids)
+    if (widget.parentUid !== parentUid || result.includes(widget.uid) || retainedUids?.has(widget.uid)) {
+      continue
     }
+
+    result.push(widget.uid)
+    collectDescendants(state, widget.uid, result, retainedUids)
   }
 }
 

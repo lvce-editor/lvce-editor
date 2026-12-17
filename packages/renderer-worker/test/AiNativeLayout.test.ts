@@ -11,7 +11,7 @@ const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts'
 
 test('activity bar wheel only enters upwards and exits downwards, suppressing repeated gesture events', async () => {
   const state = ViewletLayout.create(1)
-  jest.useFakeTimers({ now: 10000 })
+  jest.useFakeTimers({ now: 10_000 })
   try {
     await AiNativeLayout.handleActivityBarWheel(state, 10)
     expect(execute).not.toHaveBeenCalled()
@@ -34,7 +34,7 @@ test('ignores layout gestures when the extension does not contribute the toggle'
   getCommands.mockResolvedValueOnce([])
   execute.mockClear()
   const state = ViewletLayout.create(2)
-  jest.useFakeTimers({ now: 20000 })
+  jest.useFakeTimers({ now: 20_000 })
   try {
     expect(await AiNativeLayout.handleActivityBarWheel(state, -100)).toBe(state)
     expect(execute).not.toHaveBeenCalled()
@@ -46,7 +46,7 @@ test('ignores layout gestures when the extension does not contribute the toggle'
 test('two upward gestures reach boards and downward gestures return through chat to IDE', async () => {
   const state = ViewletLayout.create(3)
   execute.mockClear()
-  jest.useFakeTimers({ now: 30000 })
+  jest.useFakeTimers({ now: 30_000 })
   try {
     await AiNativeLayout.handleActivityBarWheel(state, -20)
     expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'chat2.toggleAiNativeLayout')
@@ -75,7 +75,7 @@ test('continuous wheel bursts require a quiet gap before the next layout', async
   execute.mockClear()
   const state = ViewletLayout.create(4)
   const chat = { ...state, aiNativeLayout: true, sideBarView: 'chat2.views.chat' }
-  jest.useFakeTimers({ now: 40000 })
+  jest.useFakeTimers({ now: 40_000 })
   try {
     await AiNativeLayout.handleActivityBarWheel(state, -10)
     for (let index = 0; index < 4; index++) {

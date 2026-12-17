@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals'
-import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
 import * as SideBarLocationType from '../src/parts/SideBarLocationType/SideBarLocationType.js'
+import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
 import * as ViewletLayout from '../src/parts/ViewletLayout/ViewletLayout.ts'
 
 const createState = (sideBarLocation: number, titleBarless: boolean) => {
@@ -9,18 +9,18 @@ const createState = (sideBarLocation: number, titleBarless: boolean) => {
     activityBarVisible: true,
     activityBarWidth: 48,
     panelHeight: 160,
-    panelMinHeight: 150,
     panelMaxHeight: 600,
+    panelMinHeight: 150,
     panelVisible: true,
-    sideBarLocation,
-    sideBarMinWidth: 170,
-    sideBarMaxWidth: 9999999,
-    sideBarVisible: true,
-    sideBarWidth: 240,
+    secondarySideBarMaxWidth: 9_999_999,
     secondarySideBarMinWidth: 220,
-    secondarySideBarMaxWidth: 9999999,
     secondarySideBarVisible: true,
     secondarySideBarWidth: 260,
+    sideBarLocation,
+    sideBarMaxWidth: 9_999_999,
+    sideBarMinWidth: 170,
+    sideBarVisible: true,
+    sideBarWidth: 240,
     statusBarHeight: 20,
     statusBarVisible: true,
     titleBarHeight: titleBarless ? 29 : 35,
@@ -40,14 +40,14 @@ for (const [locationName, location] of [
     const regular = createState(location, false)
 
     expect(titleBarless).toMatchObject({
-      activityBarTop: 29,
       activityBarHeight: regular.activityBarHeight + 6,
-      mainTop: 0,
+      activityBarTop: 29,
       mainHeight: regular.mainHeight + 35,
-      secondarySideBarTop: 0,
+      mainTop: 0,
       secondarySideBarHeight: regular.secondarySideBarHeight + 35,
-      sideBarTop: 29,
+      secondarySideBarTop: 0,
       sideBarHeight: regular.sideBarHeight + 6,
+      sideBarTop: 29,
       titleBarVisible: true,
     })
   })
@@ -67,12 +67,12 @@ test('titlebarless layout stays opt-in', () => {
 
 test('hidden primary sidebar reserves a full-width control strip', () => {
   const state = LayoutPoints.getPoints({ ...createState(SideBarLocationType.Right, true), sideBarVisible: false })
-  expect(state).toMatchObject({ titleBarLeft: 0, titleBarWidth: 1200, mainTop: 29, activityBarTop: 29 })
+  expect(state).toMatchObject({ activityBarTop: 29, mainTop: 29, titleBarLeft: 0, titleBarWidth: 1200 })
 })
 
 test('fullscreen removes both the window controls and their clearance', () => {
-  const state = LayoutPoints.getPoints({ ...createState(SideBarLocationType.Right, true), titleBarVisible: false, fullScreen: true })
-  expect(state).toMatchObject({ mainTop: 0, sideBarTop: 0, activityBarTop: 0, secondarySideBarTop: 0 })
+  const state = LayoutPoints.getPoints({ ...createState(SideBarLocationType.Right, true), fullScreen: true, titleBarVisible: false })
+  expect(state).toMatchObject({ activityBarTop: 0, mainTop: 0, secondarySideBarTop: 0, sideBarTop: 0 })
 })
 
 test('preview space is excluded from the compact window control strip', () => {

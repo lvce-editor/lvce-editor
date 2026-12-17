@@ -23,7 +23,7 @@ export const getResponseInfoProduction = (request: Request): ResponseInfo => {
     }
   }
   const pathName = request.path || request.url?.split('?', 1)[0] || '/'
-  const appRoute = pathName.match(appRoutePattern)
+  const appRoute = appRoutePattern.exec(pathName)
   const result = Files.get(pathName) || (appRoute && Files.get(`/${appRoute[1]}`))
   if (!result) {
     return {

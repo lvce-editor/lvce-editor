@@ -229,22 +229,27 @@ test('rejects duplicate live extension ids without replacing the first worker', 
 test('memory optimized build: a builtin extension bundled into the renderer worker runs in this realm', async () => {
   const messages: any[] = []
   const entry = {
-    path: '/extensions/builtin.git/dist/gitMain.js',
     create(scope: any): void {
       scope.addEventListener('message', (event: any) => {
         messages.push(event.data)
-        scope.postMessage({ jsonrpc: '2.0', id: event.data.id, result: null })
+        scope.postMessage({ id: event.data.id, jsonrpc: '2.0', result: null })
       })
       scope.postMessage('ready')
     },
+    path: '/extensions/builtin.git/dist/gitMain.js',
   }
   // @ts-ignore
   globalThis.lvceInProcessWorkers = [entry]
   try {
     const port = { close: jest.fn() }
-    await LaunchIsolatedExtensionHostWorker.launchIsolatedExtensionHostWorker(port, 'builtin.git', '/abc/extensions/builtin.git/dist/gitMain.js', 'Git')
+    await LaunchIsolatedExtensionHostWorker.launchIsolatedExtensionHostWorker(
+      port,
+      'builtin.git',
+      '/abc/extensions/builtin.git/dist/gitMain.js',
+      'Git',
+    )
     expect(RendererProcess.invokeAndTransfer).not.toHaveBeenCalled()
-    expect(messages).toEqual([{ jsonrpc: '2.0', id: 1, method: 'initialize', params: ['message-port', port] }])
+    expect(messages).toEqual([{ id: 1, jsonrpc: '2.0', method: 'initialize', params: ['message-port', port] }])
     expect(await LaunchIsolatedExtensionHostWorker.getMemoryUsage('builtin.git')).toBe(0)
     expect(RendererProcess.invoke).not.toHaveBeenCalled()
 

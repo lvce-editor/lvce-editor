@@ -1,7 +1,7 @@
 import * as DebugWorker from '../DebugWorker/DebugWorker.js'
-import * as ViewletStates from '../ViewletStates/ViewletStates.js'
-import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as NameAnonymousFunction from '../NameAnonymousFunction/NameAnonymousFunction.js'
+import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
+import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
 export const wrapRunAndDebugCommand = (key: string, getExtraArgs?: () => readonly unknown[]) => {
   const fn = async (state, ...args) => {
@@ -24,8 +24,8 @@ export const wrapRunAndDebugCommand = (key: string, getExtraArgs?: () => readonl
     const latest = ViewletStates.getState(ViewletModuleId.RunAndDebug)
     return {
       ...latest,
-      commands,
       actionsDom,
+      commands,
     }
   }
   NameAnonymousFunction.nameAnonymousFunction(fn, `Debug/${key}`)

@@ -4,8 +4,8 @@ import * as VirtualListHandleTouchEnd from '../src/parts/VirtualList/VirtualList
 
 test('handleTouchEnd - empty touches array', () => {
   const state = VirtualList.create({
-    itemHeight: 62,
     headerHeight: 0,
+    itemHeight: 62,
     minimumSliderSize: 1,
   })
   expect(VirtualListHandleTouchEnd.handleTouchEnd(state, [])).toBe(state)

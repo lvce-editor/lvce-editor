@@ -17,15 +17,15 @@ beforeEach(() => {
 test('getKeyBindings', async () => {
   invoke.mockResolvedValue([
     {
-      key: 2,
       command: 'DiffView.moveCursorDown',
+      key: 2,
     },
   ])
 
   expect(await ViewletDiffEditor2KeyBindings.getKeyBindings()).toEqual([
     {
-      key: 2,
       command: 'DiffView.moveCursorDown',
+      key: 2,
     },
   ])
   expect(invoke).toHaveBeenCalledWith('DiffView.getKeyBindings')

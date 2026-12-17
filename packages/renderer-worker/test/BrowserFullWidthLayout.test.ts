@@ -1,23 +1,23 @@
 import { expect, test } from '@jest/globals'
-import * as Layout from '../src/parts/ViewletLayout/ViewletLayout.ts'
-import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
 import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
+import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
+import * as Layout from '../src/parts/ViewletLayout/ViewletLayout.ts'
 
 const createState = () =>
   LayoutPoints.getPoints({
     ...Layout.create(1),
-    windowWidth: 1200,
-    windowHeight: 800,
-    titleBarVisible: true,
-    titleBarId: 2,
-    titleBarHeight: 35,
     mainVisible: true,
-    previewVisible: true,
-    previewId: 3,
-    previewWidth: 420,
-    panelVisible: true,
     panelHeight: 180,
+    panelVisible: true,
+    previewId: 3,
+    previewVisible: true,
+    previewWidth: 420,
     statusBarVisible: true,
+    titleBarHeight: 35,
+    titleBarId: 2,
+    titleBarVisible: true,
+    windowHeight: 800,
+    windowWidth: 1200,
   })
 
 test('full width mounts only title bar and existing browser reference', () => {
@@ -25,15 +25,15 @@ test('full width mounts only title bar and existing browser reference', () => {
   const fullWidth = LayoutPoints.getPoints({
     ...state,
     browserFullWidth: {
-      browserUid: 3,
-      layout: { previewWidth: 420, panelVisible: true, mainVisible: true, previewVisible: true, statusBarVisible: true },
-      browserBounds: { x: 780, y: 35, width: 420, height: 765 },
-      ideFocusUid: 10,
       addressFocused: false,
+      browserBounds: { height: 765, width: 420, x: 780, y: 35 },
+      browserUid: 3,
       hiddenBrowserUids: [],
+      ideFocusUid: 10,
+      layout: { mainVisible: true, panelVisible: true, previewVisible: true, previewWidth: 420, statusBarVisible: true },
     },
   })
-  expect(fullWidth).toEqual(expect.objectContaining({ mainVisible: false, previewVisible: false, panelVisible: false, statusBarVisible: false }))
+  expect(fullWidth).toEqual(expect.objectContaining({ mainVisible: false, panelVisible: false, previewVisible: false, statusBarVisible: false }))
   const dom = getLayoutVirtualDom(fullWidth)
   expect(dom).toHaveLength(3)
   expect(dom[0].className).toContain('BrowserFullWidth')
@@ -48,21 +48,21 @@ test('full width can reclaim the title bar height without changing the saved lay
   const fullWidth = LayoutPoints.getPoints({
     ...state,
     browserFullWidth: {
+      addressFocused: false,
+      browserBounds: { height: 765, width: 420, x: 780, y: 35 },
       browserUid: 3,
+      hiddenBrowserUids: [],
       hideTitleBar: true,
+      ideFocusUid: 10,
       layout: {
+        mainVisible: true,
+        panelVisible: true,
+        previewVisible: true,
+        previewWidth: 420,
+        statusBarVisible: true,
         titleBarHeight: state.titleBarHeight,
         titleBarVisible: true,
-        previewWidth: 420,
-        panelVisible: true,
-        mainVisible: true,
-        previewVisible: true,
-        statusBarVisible: true,
       },
-      browserBounds: { x: 780, y: 35, width: 420, height: 765 },
-      ideFocusUid: 10,
-      addressFocused: false,
-      hiddenBrowserUids: [],
     },
   })
   expect(fullWidth).toEqual(expect.objectContaining({ titleBarHeight: 0, titleBarVisible: true }))

@@ -39,17 +39,17 @@ jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
-    platform: PlatformType.Remote,
-    getPlatform: jest.fn(() => {
-      return PlatformType.Remote
+    assetDir: '',
+    getConfigPath: jest.fn(() => {
+      throw new Error('not implemented')
     }),
     getLogsDir: jest.fn(() => {
       throw new Error('not implemented')
     }),
-    getConfigPath: jest.fn(() => {
-      throw new Error('not implemented')
+    getPlatform: jest.fn(() => {
+      return PlatformType.Remote
     }),
-    assetDir: '',
+    platform: PlatformType.Remote,
   }
 })
 jest.unstable_mockModule('../src/parts/ProcessExplorer/ProcessExplorer.js', () => {
@@ -75,10 +75,10 @@ beforeAll(() => {
     switch (moduleId) {
       case ModuleId.Download:
         return import('../src/parts/Download/Download.ipc.js')
-      case ModuleId.Viewlet:
-        return import('../src/parts/Viewlet/Viewlet.ipc.js')
       case ModuleId.OpenNativeFolder:
         return import('../src/parts/OpenNativeFolder/OpenNativeFolder.ipc.js')
+      case ModuleId.Viewlet:
+        return import('../src/parts/Viewlet/Viewlet.ipc.js')
       default:
         throw new Error(`module not found ${moduleId}`)
     }
@@ -131,37 +131,37 @@ test.skip('startupPerformance', async () => {
     switch (method) {
       case 200:
         return {
-          name: 'node',
-          entryType: 'node',
-          startTime: 0,
-          duration: 1427.8611280000769,
-          nodeStart: 0.1311999997124076,
-          v8Start: 0.742397999856621,
           bootstrapComplete: 25.16905999975279,
+          duration: 1427.8611280000769,
+          entryType: 'node',
           environment: 11.306466999929398,
-          loopStart: 30.154075999744236,
-          loopExit: -1,
           idleTime: 1218.696944,
+          loopExit: -1,
+          loopStart: 30.154075999744236,
+          name: 'node',
+          nodeStart: 0.1311999997124076,
+          startTime: 0,
+          v8Start: 0.742397999856621,
         }
       case 8309:
         return {
           entries: [
             {
-              name: 'code/appReady',
-              entryType: 'mark',
-              startTime: 277.44424299895763,
-              duration: 0,
               detail: null,
+              duration: 0,
+              entryType: 'mark',
+              name: 'code/appReady',
+              startTime: 277.44424299895763,
             },
             {
-              name: 'code/serverReady',
-              entryType: 'mark',
-              startTime: 337.72121299803257,
-              duration: 0,
               detail: null,
+              duration: 0,
+              entryType: 'mark',
+              name: 'code/serverReady',
+              startTime: 337.72121299803257,
             },
           ],
-          timeOrigin: 1639505170123.671,
+          timeOrigin: 1_639_505_170_123.671,
         }
       default:
         throw new Error('unexpected message')
@@ -171,12 +171,12 @@ test.skip('startupPerformance', async () => {
     // @ts-ignore
     getEntriesByType: jest.fn(() => [
       {
+        duration: 22.12345,
         name: 'loadMain',
         startTime: 11.12345,
-        duration: 22.12345,
       },
     ]),
-    timeOrigin: 1639505170333.671,
+    timeOrigin: 1_639_505_170_333.671,
   }
   // @ts-ignore
   globalThis.PerformanceObserver = class {
@@ -252,19 +252,19 @@ test.skip('monitorPerformance', async () => {
     switch (method) {
       case 284:
         return {
-          rss: 60567552,
-          heapTotal: 11350016,
-          heapUsed: 8160336,
-          external: 1654987,
-          arrayBuffers: 85610,
+          arrayBuffers: 85_610,
+          external: 1_654_987,
+          heapTotal: 11_350_016,
+          heapUsed: 8_160_336,
+          rss: 60_567_552,
         }
       case 393:
         return {
-          rss: 60567552,
-          heapTotal: 11350016,
-          heapUsed: 8160336,
-          external: 1654987,
-          arrayBuffers: 85610,
+          arrayBuffers: 85_610,
+          external: 1_654_987,
+          heapTotal: 11_350_016,
+          heapUsed: 8_160_336,
+          rss: 60_567_552,
         }
       default:
         throw new Error('unexpected message')
@@ -273,18 +273,18 @@ test.skip('monitorPerformance', async () => {
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(() => {
     return {
-      jsHeapSizeLimit: 2172649472,
-      totalJSHeapSize: 2822704,
-      usedJSHeapSize: 2400652,
+      jsHeapSizeLimit: 2_172_649_472,
+      totalJSHeapSize: 2_822_704,
+      usedJSHeapSize: 2_400_652,
     }
   })
 
   globalThis.performance = {
     // @ts-ignore
     memory: {
-      jsHeapSizeLimit: 2172649472,
-      totalJSHeapSize: 2822704,
-      usedJSHeapSize: 2400652,
+      jsHeapSizeLimit: 2_172_649_472,
+      totalJSHeapSize: 2_822_704,
+      usedJSHeapSize: 2_400_652,
     },
   }
   // @ts-ignore
@@ -293,10 +293,10 @@ test.skip('monitorPerformance', async () => {
   SharedProcess.state.totalReceived = 1693
   await Developer.getMemoryUsageContent()
   expect(SharedProcess.invoke).toHaveBeenCalledWith({
+    id: 1,
     jsonrpc: '2.0',
     method: 284,
     params: [],
-    id: 1,
   })
   expect(RendererProcess.invoke).toHaveBeenCalledWith([
     2134,

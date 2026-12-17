@@ -52,8 +52,8 @@ test('launchExtensionManagementWorker - launches web worker without shared proce
     '/packages/renderer-worker/node_modules/@lvce-editor/extension-management-worker/dist/extensionManagementWorkerMain.js',
   )
   expect(IpcParent.create).toHaveBeenCalledWith({
-    method: IpcParentType.ModuleWorkerAndWorkaroundForChromeDevtoolsBug,
     id: expect.any(Number),
+    method: IpcParentType.ModuleWorkerAndWorkaroundForChromeDevtoolsBug,
     name: 'Extension Management Worker',
     parentName: 'Renderer Worker',
     url: 'https://example.com/extension-management-worker.js',
@@ -74,7 +74,6 @@ test('launchExtensionManagementWorker - loads development config for remote work
   expect(SharedProcess.invoke).toHaveBeenCalledWith('ExtensionManagement.getLinkedExtensionDevelopmentConfig')
   expect(JsonRpc.invoke).toHaveBeenCalledWith(ipc, 'Extensions.initialize', PlatformType.Remote, developmentConfig)
 })
-
 
 test('initializes the precreated extension worker through its transferred port', async () => {
   const IpcState = await import('../src/parts/IpcState/IpcState.js')

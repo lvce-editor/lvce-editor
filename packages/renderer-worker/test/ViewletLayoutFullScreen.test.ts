@@ -98,8 +98,8 @@ test('showing or toggling the title bar is ignored in full screen', async () => 
     titleBarVisibleBeforeFullScreen: true,
   }
 
-  expect(await ViewletLayout.showTitleBar(state)).toEqual({ newState: state, commands: [] })
-  expect(await ViewletLayout.toggleTitleBar(state)).toEqual({ newState: state, commands: [] })
+  expect(await ViewletLayout.showTitleBar(state)).toEqual({ commands: [], newState: state })
+  expect(await ViewletLayout.toggleTitleBar(state)).toEqual({ commands: [], newState: state })
 })
 
 test('leaving fullscreen recreates the title bar after restoring the full-width browser layout', async () => {
@@ -118,13 +118,13 @@ test('leaving fullscreen recreates the title bar after restoring the full-width 
     const expanded = {
       ...state,
       browserFullWidth: {
-        browserUid: 88,
-        layout: { titleBarVisible: true, titleBarHeight: 35, mainVisible: true, panelHeight: 200, panelHeightBeforeMaximize: 200 },
-        browserWasVisible: true,
-        browserBounds: { x: 600, y: 35, width: 600, height: 765 },
-        ideFocusUid: 1,
         addressFocused: false,
+        browserBounds: { height: 765, width: 600, x: 600, y: 35 },
+        browserUid: 88,
+        browserWasVisible: true,
         hiddenBrowserUids: [],
+        ideFocusUid: 1,
+        layout: { mainVisible: true, panelHeight: 200, panelHeightBeforeMaximize: 200, titleBarHeight: 35, titleBarVisible: true },
       },
     }
     const entered = await ViewletLayout.handleFullScreenChange(expanded, true)
@@ -140,7 +140,7 @@ test('leaving fullscreen recreates the title bar after restoring the full-width 
       true,
       undefined,
     )
-    expect(exited.newState).toMatchObject({ titleBarVisible: true, fullScreen: false, browserFullWidth: undefined })
+    expect(exited.newState).toMatchObject({ browserFullWidth: undefined, fullScreen: false, titleBarVisible: true })
     state = exited.newState
   }
 })

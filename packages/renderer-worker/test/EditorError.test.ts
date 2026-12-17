@@ -19,15 +19,15 @@ const EditorError = await import('../src/parts/EditorError/EditorError.js')
 
 test('show', async () => {
   const editor = {
-    lines: [''],
+    columnWidth: 8,
     cursor: {
-      rowIndex: 0,
       columnIndex: 0,
+      rowIndex: 0,
     },
+    lines: [''],
+    rowHeight: 20,
     x: 0,
     y: 0,
-    columnWidth: 8,
-    rowHeight: 20,
   }
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(() => {})

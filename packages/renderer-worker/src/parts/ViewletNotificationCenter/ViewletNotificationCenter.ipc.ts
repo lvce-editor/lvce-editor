@@ -2,11 +2,10 @@ import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.
 
 export const {
   Commands,
-  Css,
-  Events,
-  Variables,
   create,
+  Css,
   dispose,
+  Events,
   getCommands,
   getKeyBindings,
   hasDirectRender,
@@ -23,4 +22,5 @@ export const {
   renderEventListeners,
   resize,
   saveState,
+  Variables,
 } = createWorkerViewlet({ workerId: 'notificationCenterView' })

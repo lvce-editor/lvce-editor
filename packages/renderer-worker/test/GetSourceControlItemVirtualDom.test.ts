@@ -6,59 +6,59 @@ import * as VirtualDomElements from '../src/parts/VirtualDomElements/VirtualDomE
 
 test('wraps the filename in a separate span', () => {
   const dom = GetSourceControlItemVirtualDom.getSourceControlItemVirtualDom({
-    posInSet: 1,
-    setSize: 1,
-    icon: '/file-icon.svg',
-    file: '/workspace/src/file.js',
-    label: 'file.js',
+    buttons: EmptySourceControlButtons.emptySourceControlButtons,
     decorationIcon: '/modified.svg',
     decorationIconTitle: 'Modified',
     decorationStrikeThrough: false,
     detail: 'src/',
-    buttons: EmptySourceControlButtons.emptySourceControlButtons,
+    file: '/workspace/src/file.js',
+    icon: '/file-icon.svg',
+    label: 'file.js',
+    posInSet: 1,
+    setSize: 1,
     type: DirentType.File,
   })
 
   expect(dom.slice(2, 7)).toEqual([
     {
-      type: VirtualDomElements.Div,
-      className: 'Label Grow',
       childCount: 2,
+      className: 'Label Grow',
+      type: VirtualDomElements.Div,
     },
     {
-      type: VirtualDomElements.Span,
       childCount: 1,
+      type: VirtualDomElements.Span,
     },
     {
-      type: VirtualDomElements.Text,
+      childCount: 0,
       text: 'file.js',
-      childCount: 0,
-    },
-    {
-      type: VirtualDomElements.Span,
-      className: 'LabelDetail',
-      childCount: 1,
-    },
-    {
       type: VirtualDomElements.Text,
-      text: 'src/',
+    },
+    {
+      childCount: 1,
+      className: 'LabelDetail',
+      type: VirtualDomElements.Span,
+    },
+    {
       childCount: 0,
+      text: 'src/',
+      type: VirtualDomElements.Text,
     },
   ])
 })
 
 test('does not render an empty file icon', () => {
   const dom = GetSourceControlItemVirtualDom.getSourceControlItemVirtualDom({
-    posInSet: 1,
-    setSize: 1,
-    icon: '',
-    file: '/workspace/src/file.js',
-    label: 'file.js',
+    buttons: EmptySourceControlButtons.emptySourceControlButtons,
     decorationIcon: '/modified.svg',
     decorationIconTitle: 'Modified',
     decorationStrikeThrough: false,
     detail: 'src/',
-    buttons: EmptySourceControlButtons.emptySourceControlButtons,
+    file: '/workspace/src/file.js',
+    icon: '',
+    label: 'file.js',
+    posInSet: 1,
+    setSize: 1,
     type: DirentType.File,
   })
 

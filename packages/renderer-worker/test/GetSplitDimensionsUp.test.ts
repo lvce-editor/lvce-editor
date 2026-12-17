@@ -30,9 +30,9 @@ test('getSplitDimensionsUp', () => {
     overlayX: 0,
     overlayY: 35,
     sashHeight: 4,
+    sashOrientation: SashOrientation.Horizontal,
     sashWidth: 100,
     sashX: 0,
     sashY: 50,
-    sashOrientation: SashOrientation.Horizontal,
   })
 })

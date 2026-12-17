@@ -5,12 +5,18 @@
 // Regular builds do not define it, so every worker keeps its own thread.
 
 export interface InProcessWorkerEntry {
-  /** Production path suffix of the worker url, e.g. `/packages/panel-worker/dist/panelWorkerMain.js` */
-  readonly path: string
-  /** Renderer process preload id, when the renderer process would otherwise precreate the worker */
-  readonly preloadId?: string
-  /** Runs the bundled worker code with `scope` as its `globalThis` and `self` */
+  /**
+  Runs the bundled worker code with `scope` as its `globalThis` and `self`
+  */
   readonly create: (scope: any, self: any) => unknown
+  /**
+  Production path suffix of the worker url, e.g. `/packages/panel-worker/dist/panelWorkerMain.js`
+  */
+  readonly path: string
+  /**
+  Renderer process preload id, when the renderer process would otherwise precreate the worker
+  */
+  readonly preloadId?: string
 }
 
 export const registryKey = 'lvceInProcessWorkers'
@@ -57,11 +63,11 @@ const shouldBind = (value: unknown): value is Function => {
 }
 
 /**
- * Creates an object that behaves like a dedicated worker global scope for
- * code written for a module worker: messages posted to it go to `postToHost`,
- * message listeners receive messages from `dispatch`, global writes stay
- * private to this worker and everything else comes from the actual global.
- */
+Creates an object that behaves like a dedicated worker global scope for
+code written for a module worker: messages posted to it go to `postToHost`,
+message listeners receive messages from `dispatch`, global writes stay
+private to this worker and everything else comes from the actual global.
+*/
 export const createScope = (name: string, postToHost: (message: unknown) => void): { scope: any; dispatch: (data: unknown) => void } => {
   const realGlobal: any = globalThis
   const messageTarget = new EventTarget()
@@ -70,19 +76,22 @@ export const createScope = (name: string, postToHost: (message: unknown) => void
   let onmessage: any = null
   let closed = false
   const own: Record<PropertyKey, unknown> = {
-    name,
-    postMessage(message: unknown): void {
-      if (closed) {
-        return
-      }
-      deliverLater(() => postToHost(message))
-    },
     addEventListener(type: string, listener: any, options?: any): void {
       if (isMessageEventType(type)) {
         messageTarget.addEventListener(type, listener, options)
         return
       }
       realGlobal.addEventListener(type, listener, options)
+    },
+    close(): void {
+      closed = true
+    },
+    name,
+    postMessage(message: unknown): void {
+      if (closed) {
+        return
+      }
+      deliverLater(() => postToHost(message))
     },
     removeEventListener(type: string, listener: any, options?: any): void {
       if (isMessageEventType(type)) {
@@ -91,11 +100,12 @@ export const createScope = (name: string, postToHost: (message: unknown) => void
       }
       realGlobal.removeEventListener(type, listener, options)
     },
-    close(): void {
-      closed = true
-    },
   }
   const scope: any = new Proxy(realGlobal, {
+    deleteProperty(_target, key): boolean {
+      overlay.delete(key)
+      return true
+    },
     get(target, key): unknown {
       if (key === 'globalThis' || key === 'self') {
         return scope
@@ -121,6 +131,9 @@ export const createScope = (name: string, postToHost: (message: unknown) => void
       boundFunctions.set(value, bound)
       return bound
     },
+    has(target, key): boolean {
+      return key === 'onmessage' || Object.hasOwn(own, key) || overlay.has(key) || Reflect.has(target, key)
+    },
     set(_target, key, value): boolean {
       if (key === 'onmessage') {
         if (onmessage) {
@@ -135,13 +148,6 @@ export const createScope = (name: string, postToHost: (message: unknown) => void
       overlay.set(key, value)
       return true
     },
-    has(target, key): boolean {
-      return key === 'onmessage' || Object.hasOwn(own, key) || overlay.has(key) || Reflect.has(target, key)
-    },
-    deleteProperty(_target, key): boolean {
-      overlay.delete(key)
-      return true
-    },
   })
   const dispatch = (data: unknown): void => {
     deliverLater(() => {
@@ -150,12 +156,14 @@ export const createScope = (name: string, postToHost: (message: unknown) => void
       }
       const event = new MessageEvent('message', { data })
       // Rpc clients which listen on the worker global reply via `event.target`.
-      Object.defineProperty(event, 'target', { value: scope })
-      Object.defineProperty(event, 'currentTarget', { value: scope })
+      Object.defineProperties(event, {
+        currentTarget: { value: scope },
+        target: { value: scope },
+      })
       messageTarget.dispatchEvent(event)
     })
   }
-  return { scope, dispatch }
+  return { dispatch, scope }
 }
 
 const isInitializeResponse = (message: any): boolean => {
@@ -163,24 +171,26 @@ const isInitializeResponse = (message: any): boolean => {
 }
 
 /**
- * Starts a bundled worker in this realm and connects it to `port`, using the
- * same `ready` / `initialize` handshake the renderer process uses for workers.
- */
+Starts a bundled worker in this realm and connects it to `port`, using the
+same `ready` / `initialize` handshake the renderer process uses for workers.
+*/
 export const launch = async ({ entry, name, port }: { entry: InProcessWorkerEntry; name: string; port: MessagePort }): Promise<void> => {
   const ready = Promise.withResolvers<void>()
   const initialized = Promise.withResolvers<void>()
-  const { scope, dispatch } = createScope(name, (message: any) => {
+  const { dispatch, scope } = createScope(name, (message: any) => {
     if (message === 'ready') {
       ready.resolve()
       return
     }
-    if (isInitializeResponse(message)) {
-      if (message.error) {
-        initialized.reject(new Error(`Failed to initialize ${name}: ${message.error.message || message.error}`))
-        return
-      }
-      initialized.resolve()
+    if (!isInitializeResponse(message)) {
+      return
     }
+
+    if (message.error) {
+      initialized.reject(new Error(`Failed to initialize ${name}: ${message.error.message || message.error}`))
+      return
+    }
+    initialized.resolve()
   })
   let isLaunched = false
   // Avoid an unhandled rejection when the worker fails before it is ready.
@@ -201,8 +211,8 @@ export const launch = async ({ entry, name, port }: { entry: InProcessWorkerEntr
   }
   await ready.promise
   dispatch({
-    jsonrpc: '2.0',
     id: initializeId,
+    jsonrpc: '2.0',
     method: 'initialize',
     params: ['message-port', port],
   })

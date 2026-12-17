@@ -1,8 +1,8 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 const execute = jest.fn(async (..._args: unknown[]) => {})
 const instances = [
-  { moduleId: 'SimpleBrowser', state: { uid: 41, hostState: { browserViewIds: [11] } } },
-  { moduleId: 'SimpleBrowser', state: { uid: 42, hostState: { browserViewIds: [12] } } },
+  { moduleId: 'SimpleBrowser', state: { hostState: { browserViewIds: [11] }, uid: 41 } },
+  { moduleId: 'SimpleBrowser', state: { hostState: { browserViewIds: [12] }, uid: 42 } },
 ]
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute }))
 jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => ({ getValues: () => instances }))

@@ -2,13 +2,12 @@ import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.
 
 export const {
   Commands,
-  Css,
-  Events,
-  Variables,
   create,
+  Css,
   dispose,
-  getComponentState,
+  Events,
   getCommands,
+  getComponentState,
   getKeyBindings,
   getMenus,
   getTitle,
@@ -27,4 +26,5 @@ export const {
   resize,
   saveState,
   setComponentState,
+  Variables,
 } = createWorkerViewlet({ workerId: 'portsView' })

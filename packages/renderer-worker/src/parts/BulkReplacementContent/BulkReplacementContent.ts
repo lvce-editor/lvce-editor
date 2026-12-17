@@ -1,5 +1,5 @@
-import * as GetNewLineIndex from '../GetNewLineIndex/GetNewLineIndex.js'
 import type { TextEdit } from '../TextEdit/TextEdit.ts'
+import * as GetNewLineIndex from '../GetNewLineIndex/GetNewLineIndex.js'
 
 export const getNewContent = (oldContent: string, changes: readonly TextEdit[]): string => {
   if (changes.length === 0) {
@@ -11,7 +11,7 @@ export const getNewContent = (oldContent: string, changes: readonly TextEdit[]):
   let newContent = ''
   for (let i = 0; i < changes.length; i++) {
     // TODO support multiline changes
-    const { text, startColumnIndex, startRowIndex, endColumnIndex } = changes[i]
+    const { endColumnIndex, startColumnIndex, startRowIndex, text } = changes[i]
     while (rowIndex < startRowIndex) {
       newLineIndex = GetNewLineIndex.getNewLineIndex(oldContent, newLineIndex + 1)
       rowIndex++

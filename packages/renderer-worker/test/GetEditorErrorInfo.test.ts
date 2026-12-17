@@ -9,13 +9,13 @@ test('error - not found', () => {
   }
   const info = GetEditorErrorInfo.getEditorErrorInfo(error)
   expect(info).toEqual({
-    type: EditorErrorType.Error,
-    message: 'The editor could not be opened because the file was not found',
     actions: [
       {
         name: 'Create File',
       },
     ],
+    message: 'The editor could not be opened because the file was not found',
+    type: EditorErrorType.Error,
   })
 })
 
@@ -23,9 +23,9 @@ test('error - other', () => {
   const error = new TypeError(`x is not a function`)
   const info = GetEditorErrorInfo.getEditorErrorInfo(error)
   expect(info).toEqual({
-    type: EditorErrorType.Error,
-    message: 'TypeError: x is not a function',
     actions: [],
+    message: 'TypeError: x is not a function',
+    type: EditorErrorType.Error,
   })
 })
 
@@ -39,8 +39,8 @@ test('error - prepared message', () => {
     at treeToArray (editorWorkerMain.js:10:8)`
   const info = GetEditorErrorInfo.getEditorErrorInfo(error, preparedMessage)
   expect(info).toEqual({
-    type: EditorErrorType.Error,
-    message: preparedMessage,
     actions: [],
+    message: preparedMessage,
+    type: EditorErrorType.Error,
   })
 })

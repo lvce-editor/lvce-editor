@@ -20,9 +20,9 @@ test('applyIncomingIpcResponse - send error', async () => {
     },
   }
 
-  await expect(
-    ApplyIncomingIpcResponse.applyIncomingIpcResponse(target, { method: 'Test.execute', params: [], type: 'send' }, 1),
-  ).resolves.toBe(error)
+  await expect(ApplyIncomingIpcResponse.applyIncomingIpcResponse(target, { method: 'Test.execute', params: [], type: 'send' }, 1)).resolves.toBe(
+    error,
+  )
 })
 
 test('applyIncomingIpcResponse - unexpected response', async () => {

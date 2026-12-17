@@ -150,9 +150,9 @@ test('getExtensionEntryPath', () => {
   expect(BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: 'dist/gitMain.js', isolated: true })).toBe(
     'builtin.git/dist/gitMain.js',
   )
-  expect(BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: './dist/../dist/gitMain.js', isolated: true })).toBe(
-    'builtin.git/dist/gitMain.js',
-  )
+  expect(
+    BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: './dist/../dist/gitMain.js', isolated: true }),
+  ).toBe('builtin.git/dist/gitMain.js')
   // Extensions which are not isolated run in the extension host worker.
   expect(() => BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: 'dist/gitMain.js' })).toThrow(
     'expected an isolated extension',

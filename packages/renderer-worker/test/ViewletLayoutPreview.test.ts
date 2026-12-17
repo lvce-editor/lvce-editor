@@ -9,8 +9,8 @@ jest.unstable_mockModule('../src/parts/SaveState/SaveState.js', () => {
 
 jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => {
   return {
-    executeViewletCommand: jest.fn(),
     disposeFunctional: jest.fn(() => []),
+    executeViewletCommand: jest.fn(),
     resize: jest.fn(() => []),
   }
 })
@@ -67,8 +67,8 @@ test('loadContent enables preview sash when preview is restored', () => {
   const result = ViewletLayout.loadContent(state, {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     previewVisible: true,
@@ -76,15 +76,15 @@ test('loadContent enables preview sash when preview is restored', () => {
   })
 
   expect(result).toMatchObject({
-    previewVisible: true,
     previewSashVisible: true,
     previewViewletId: 'Preview',
+    previewVisible: true,
   })
 })
 
 test('loadContent places chat 2 in the secondary side bar by default', () => {
   const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
   })
 
   expect(result).toMatchObject({
@@ -95,7 +95,7 @@ test('loadContent places chat 2 in the secondary side bar by default', () => {
 
 test('loadContent preserves standalone display mode for authentication', () => {
   const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
-    Layout: { bounds: { isStandalone: true, windowWidth: 412, windowHeight: 915 } },
+    Layout: { bounds: { isStandalone: true, windowHeight: 915, windowWidth: 412 } },
   })
 
   expect(result.isStandalone).toBe(true)
@@ -103,7 +103,7 @@ test('loadContent preserves standalone display mode for authentication', () => {
 
 test('toggleSecondarySideBar opens the default chat 2 view', async () => {
   const initial = ViewletLayout.loadContent(ViewletLayout.create(1), {
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
   })
 
   const result = await ViewletLayout.toggleSecondarySideBar(initial)
@@ -116,7 +116,7 @@ test('toggleSecondarySideBar opens the default chat 2 view', async () => {
 
 test('loadContent migrates the previous default chat placement to chat 2', () => {
   const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
     secondarySideBarView: 'Chat',
     secondarySideBarViewlets: [],
   })
@@ -129,7 +129,7 @@ test('loadContent migrates the previous default chat placement to chat 2', () =>
 
 test('loadContent migrates the legacy chat viewlet inside moved secondary sidebar viewlets', () => {
   const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
     secondarySideBarView: 'Explorer',
     secondarySideBarViewlets: ['Chat', 'Search', 'chat2.views.chat'],
   })
@@ -148,7 +148,7 @@ test('layout save and restore preserve moved secondary sidebar viewlets', () => 
   expect(ViewletLayout.saveState(state).secondarySideBarViewlets).toEqual(['Explorer', 'Search'])
   expect(
     ViewletLayout.loadContent(state, {
-      Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+      Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
       secondarySideBarViewlets: ['Explorer', 'Search'],
     }),
   ).toMatchObject({
@@ -162,8 +162,8 @@ test('loadContent restores both preview areas independently', () => {
   const result = ViewletLayout.loadContent(state, {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     previewUri: 'simple-browser://',
@@ -192,8 +192,8 @@ test('loadContent restores vertically stacked preview areas', () => {
   const result = ViewletLayout.loadContent(state, {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     previewHeight: 300,
@@ -227,8 +227,8 @@ test('loadSecondaryPreviewIfVisible restores the simple browser in the secondary
   const result = ViewletLayout.loadContent(state, {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     secondaryPreviewUri: 'simple-browser://12',
@@ -262,8 +262,8 @@ test('loadPreviewIfVisible restores the simple browser preview', async () => {
   const state = ViewletLayout.loadContent(ViewletLayout.create(1), {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     previewUri: 'simple-browser://',
@@ -292,8 +292,8 @@ test('loadSecondaryPreviewIfVisible restores its extension view', async () => {
   const state = ViewletLayout.loadContent(ViewletLayout.create(1), {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     secondaryPreviewUri: 'gpt-voice.views.default',
@@ -322,8 +322,8 @@ test('loadPreviewIfVisible uses the latest preview bounds when the window is res
   const state = ViewletLayout.loadContent(ViewletLayout.create(1), {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     previewUri: 'simple-browser://',
@@ -333,8 +333,8 @@ test('loadPreviewIfVisible uses the latest preview bounds when the window is res
   })
   const latestState = LayoutPoints.getPoints({
     ...state,
-    windowWidth: 1600,
     windowHeight: 900,
+    windowWidth: 1600,
   })
   // @ts-ignore
   ViewletStates.getState.mockReturnValue(latestState)
@@ -343,10 +343,10 @@ test('loadPreviewIfVisible uses the latest preview bounds when the window is res
   // @ts-ignore
   const loadedViewlet = ViewletManager.load.mock.calls[0][0]
   const latestBounds = {
+    height: latestState.previewHeight,
+    width: latestState.previewWidth,
     x: latestState.previewLeft,
     y: latestState.previewTop,
-    width: latestState.previewWidth,
-    height: latestState.previewHeight,
   }
 
   expect(Viewlet.resize).toHaveBeenCalledWith(loadedViewlet.uid, latestBounds)
@@ -364,8 +364,8 @@ test('loadContent ignores saved layout when restore is disabled', () => {
   const result = ViewletLayout.loadContent(state, {
     Layout: {
       bounds: {
-        windowWidth: 1200,
         windowHeight: 800,
+        windowWidth: 1200,
       },
     },
     panelVisible: true,
@@ -399,10 +399,10 @@ test('showPreview enables preview sash', async () => {
   const result = await ViewletLayout.showPreview(state, 'file:///test.html')
 
   expect(result.newState).toMatchObject({
-    previewVisible: true,
     previewSashVisible: true,
     previewUri: 'html-preview:///file/test.html',
     previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
   })
 })
 
@@ -420,9 +420,9 @@ test('showPreview opens memfs HTML with a readable preview URL', async () => {
   const result = await ViewletLayout.showPreview(state, 'memfs://inventing-on-principles.html')
 
   expect(result.newState).toMatchObject({
-    previewVisible: true,
     previewUri: 'html-preview:///memfs/inventing-on-principles.html',
     previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
   })
 })
 
@@ -453,15 +453,15 @@ test('showPreview keeps the preview hidden until its viewlet has loaded', async 
   const resultPromise = ViewletLayout.showPreview(state, 'file:///test.html')
 
   expect(latestState).toMatchObject({
-    previewVisible: false,
     previewUri: 'html-preview:///file/test.html',
+    previewVisible: false,
   })
 
   resolveLoad([['Viewlet.createFunctionalRoot', 'Preview', 2, true]])
   const result = await resultPromise
   expect(result.newState).toMatchObject({
-    previewVisible: true,
     previewUri: 'html-preview:///file/test.html',
+    previewVisible: true,
   })
 })
 
@@ -479,10 +479,10 @@ test('showPreview opens the simple browser in the preview area', async () => {
   const result = await ViewletLayout.showPreview(state, 'simple-browser://')
 
   expect(result.newState).toMatchObject({
-    previewVisible: true,
     previewSashVisible: true,
     previewUri: 'simple-browser://',
     previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
   })
   expect(ViewletManager.load).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -515,9 +515,9 @@ test('showPreview opens the packaged accounts view in the simple browser', async
   const result = await ViewletLayout.showPreview(state, accountsUrl)
 
   expect(result.newState).toMatchObject({
-    previewVisible: true,
     previewUri: previewUrl,
     previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
   })
   expect(ViewletManager.load).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -535,9 +535,9 @@ test('showPreview opens the packaged accounts view in the simple browser', async
 })
 
 test('showPreview opens HTML in the existing browser without a second preview area', async () => {
-  const state = { ...ViewletLayout.create(1), previewVisible: true, previewViewletId: 'SimpleBrowser', previewId: 7 }
+  const state = { ...ViewletLayout.create(1), previewId: 7, previewViewletId: 'SimpleBrowser', previewVisible: true }
   const result = await ViewletLayout.showPreview(state, 'file:///test.html')
-  expect(result).toEqual({ newState: state, commands: [] })
+  expect(result).toEqual({ commands: [], newState: state })
   expect(Viewlet.executeViewletCommand).toHaveBeenCalledWith(7, 'openTab', 'html-preview:///file/test.html', 'foreground-tab')
   expect(ViewletManager.load).not.toHaveBeenCalled()
   expect(Viewlet.disposeFunctional).not.toHaveBeenCalled()
@@ -758,8 +758,8 @@ test('showSecondaryPreview keeps an open primary preview mounted', async () => {
     expect.objectContaining({
       id: 'ExtensionView',
       uri: 'gpt-voice.views.default',
-      x: 800,
       width: 400,
+      x: 800,
     }),
     false,
     true,
@@ -1016,12 +1016,12 @@ test('showPreview replaces an open file preview with the simple browser', async 
   expect(Viewlet.disposeFunctional).toHaveBeenCalledWith(7)
   expect(ViewletManager.load).toHaveBeenCalledWith(
     expect.objectContaining({
+      height: 600,
       id: 'SimpleBrowser',
       uri: 'simple-browser://',
+      width: 600,
       x: 600,
       y: 35,
-      width: 600,
-      height: 600,
     }),
     false,
     true,
@@ -1094,8 +1094,8 @@ test('hidePreview disables preview sash', async () => {
 
   expect(result.newState).toMatchObject({
     previewId: -1,
-    previewVisible: false,
     previewSashVisible: false,
+    previewVisible: false,
   })
   expect(SaveState.saveViewletStateWithStorageId).toHaveBeenCalledWith(7, 'Preview')
   expect(Viewlet.disposeFunctional).toHaveBeenCalledWith(7)
@@ -1132,17 +1132,17 @@ test.each([SideBarLocationType.Left, SideBarLocationType.Right])(
   'bottom-left browser keeps the right preview full height (%s)',
   (sideBarLocation) => {
     const initial = ViewletLayout.loadContent(ViewletLayout.create(1), {
-      Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+      Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
+      previewViewletId: 'SimpleBrowser',
       previewVisible: true,
       previewWidth: 600,
-      previewViewletId: 'SimpleBrowser',
       sideBarLocation,
     })
     const result = LayoutPoints.getPoints({
       ...initial,
-      secondaryPreviewVisible: true,
-      secondaryPreviewPlacement: 'bottomLeft',
       secondaryPreviewHeight: 350,
+      secondaryPreviewPlacement: 'bottomLeft',
+      secondaryPreviewVisible: true,
     })
     expect(result.previewLeft).toBe(initial.previewLeft)
     expect(result.previewHeight).toBe(initial.previewHeight)
@@ -1151,7 +1151,7 @@ test.each([SideBarLocationType.Left, SideBarLocationType.Right])(
     expect(result.secondaryPreviewTop).toBe(450)
     expect(result.secondaryPreviewHeight).toBe(350)
     expect(result.mainTop + result.mainHeight).toBeLessThanOrEqual(result.secondaryPreviewTop)
-    const resized = LayoutPoints.getPoints({ ...result, windowWidth: 1000, windowHeight: 500 })
+    const resized = LayoutPoints.getPoints({ ...result, windowHeight: 500, windowWidth: 1000 })
     expect(resized.secondaryPreviewTop + resized.secondaryPreviewHeight).toBe(500)
     expect(resized.secondaryPreviewWidth).toBe(resized.previewLeft)
     expect(resized.mainHeight).toBeGreaterThan(0)
@@ -1177,13 +1177,13 @@ test('allows a bottom-left browser tab drag back to a right Simple Browser previ
     browserTabDragSource: 3,
     previewId: 4,
     previewLeft: 600,
-    previewVisible: true,
     previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
     secondaryPreviewId: 3,
     secondaryPreviewPlacement: 'bottomLeft' as const,
     secondaryPreviewVisible: true,
-    titleBarVisible: true,
     titleBarHeight: 40,
+    titleBarVisible: true,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -1199,8 +1199,8 @@ test('begins a return drag only from a bottom-left browser with an active tab dr
   const state = {
     ...ViewletLayout.create(1),
     previewId: 4,
-    previewVisible: true,
     previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
     secondaryPreviewId: 3,
     secondaryPreviewPlacement: 'bottomLeft' as const,
     secondaryPreviewVisible: true,

@@ -19,30 +19,30 @@ const getIconClass = (isActive) => {
 }
 
 const getTestDom = (test: any) => {
-  const { name, isActive } = test
+  const { isActive, name } = test
   const dom: any[] = []
   const iconClass = getIconClass(isActive)
   dom.push(
     {
-      type: VirtualDomElements.Div,
       childCount: 2,
       className: getTreeItemClassName(isActive),
+      type: VirtualDomElements.Div,
     },
     {
-      type: VirtualDomElements.Button,
+      ariaLabel: 'Pause',
       childCount: 1,
       className: 'InlineButton',
-      ariaLabel: 'Pause',
+      type: VirtualDomElements.Button,
     },
     {
-      type: VirtualDomElements.I,
-      className: MergeClassNames.mergeClassNames(ClassNames.MaskIcon, iconClass),
       childCount: 0,
+      className: MergeClassNames.mergeClassNames(ClassNames.MaskIcon, iconClass),
+      type: VirtualDomElements.I,
     },
     {
-      type: VirtualDomElements.Span,
-      className: ClassNames.Label,
       childCount: 1,
+      className: ClassNames.Label,
+      type: VirtualDomElements.Span,
     },
     text(name),
   )
@@ -52,11 +52,11 @@ const getTestDom = (test: any) => {
 export const getE2eTestsVirtualDom = (tests: any[]) => {
   return [
     {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet E2eTests Tree',
       childCount: tests.length,
+      className: 'Viewlet E2eTests Tree',
       onClick: DomEventListenerFunctions.HandleClickAt,
       onContextMenu: DomEventListenerFunctions.HandleContextMenu,
+      type: VirtualDomElements.Div,
     },
     ...tests.flatMap(getTestDom),
   ]

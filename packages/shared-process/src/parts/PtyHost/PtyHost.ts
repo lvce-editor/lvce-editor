@@ -56,7 +56,10 @@ export const release = (id: number): void => {
   generation.connections.delete(id)
   if (generation.connections.size) return
   if (current === generation) detach()
-  retiring = generation.promise.then((ipc) => ipc.dispose(), () => {})
+  retiring = generation.promise.then(
+    (ipc) => ipc.dispose(),
+    () => {},
+  )
   // Preserve rejection for the next acquisition while avoiding an unhandled rejection.
   void retiring.catch(() => {})
 }
@@ -69,7 +72,10 @@ export const disposeAll = (): void => {
   if (!generation) return
   for (const id of generation.connections) connections.delete(id)
   generation.connections.clear()
-  retiring = generation.promise.then((ipc) => ipc.dispose(), () => {})
+  retiring = generation.promise.then(
+    (ipc) => ipc.dispose(),
+    () => {},
+  )
   // Preserve rejection for the next acquisition while avoiding an unhandled rejection.
   void retiring.catch(() => {})
 }

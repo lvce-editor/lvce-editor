@@ -85,12 +85,12 @@ test('Separator', () => {
 test('SubMenu', () => {
   expect(
     ToElectronMenuItem.toElectronMenuItem({
-      label: 'test',
       flags: MenuItemFlags.SubMenu,
+      label: 'test',
     }),
   ).toEqual({
     label: 'test',
-    type: ElectronMenuItemType.SubMenu,
     submenu: [],
+    type: ElectronMenuItemType.SubMenu,
   })
 })

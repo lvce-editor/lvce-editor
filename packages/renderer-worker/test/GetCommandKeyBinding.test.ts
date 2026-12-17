@@ -10,13 +10,13 @@ test('getCommandKeyBinding - empty', () => {
 test('getCommandKeyBinding - match', () => {
   const keyBindings = [
     {
-      key: 123,
       command: 'test',
+      key: 123,
     },
   ]
   const command = 'test'
   expect(GetCommandKeyBinding.getCommandKeyBinding(keyBindings, command)).toEqual({
-    key: 123,
     command: 'test',
+    key: 123,
   })
 })

@@ -73,8 +73,8 @@ test.skip('loadContent', async () => {
   // @ts-ignore
   ExtensionManagement.getExtension.mockImplementation(() => {
     return {
-      path: '/test/test-extension',
       name: 'Test Extension',
+      path: '/test/test-extension',
     }
   })
   // @ts-ignore
@@ -87,9 +87,9 @@ test.skip('loadContent', async () => {
     uri: 'extension-detail://test-extension',
   }
   expect(await ViewletExtensionDetail.loadContent(state, {})).toMatchObject({
-    sanitizedReadmeHtml: '<h1 id="test-extension">Test Extension</h1>',
     iconSrc: '/icons/extensionDefaultIcon.png',
     name: 'Test Extension',
+    sanitizedReadmeHtml: '<h1 id="test-extension">Test Extension</h1>',
   })
   expect(ExtensionManagement.getExtension).toHaveBeenCalledTimes(1)
   expect(ExtensionManagement.getExtension).toHaveBeenCalledWith('test-extension')
@@ -101,8 +101,8 @@ test.skip('loadContent - error - readme not found', async () => {
   // @ts-ignore
   ExtensionManagement.getExtension.mockImplementation(() => {
     return {
-      path: '/test/test-extension',
       name: 'Test Extension',
+      path: '/test/test-extension',
     }
   })
   // @ts-ignore
@@ -115,9 +115,9 @@ test.skip('loadContent - error - readme not found', async () => {
     uri: 'extension-detail://test-extension',
   }
   expect(await ViewletExtensionDetail.loadContent(state, {})).toMatchObject({
-    sanitizedReadmeHtml: '<h1 id="test-extension">Test Extension</h1>',
     iconSrc: '/icons/extensionDefaultIcon.png',
     name: 'Test Extension',
+    sanitizedReadmeHtml: '<h1 id="test-extension">Test Extension</h1>',
   })
   expect(ExtensionManagement.getExtension).toHaveBeenCalledTimes(1)
   expect(ExtensionManagement.getExtension).toHaveBeenCalledWith('test-extension')
@@ -126,8 +126,8 @@ test.skip('loadContent - error - readme not found', async () => {
 })
 
 test('resize forwards dimensions to the worker and renders the updated layout', async () => {
-  const state = { uid: 42, width: 1000, height: 600, x: 0, y: 0 }
-  const dimensions = { width: 400, height: 600, x: 0, y: 0 }
+  const state = { height: 600, uid: 42, width: 1000, x: 0, y: 0 }
+  const dimensions = { height: 600, width: 400, x: 0, y: 0 }
   const commands = [['Viewlet.setCss', 42, ':root {}']]
   // @ts-ignore
   ExtensionDetailViewWorker.invoke.mockImplementation(async (method) => {

@@ -1,17 +1,17 @@
+import type { ExtensionView } from '../GetExtensionViews/GetExtensionViews.ts'
+import type { ViewletExtensionViewState } from './ViewletExtensionViewState.ts'
 import * as ActionType from '../ActionType/ActionType.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as Command from '../Command/Command.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
 import * as Focus from '../Focus/Focus.js'
-import type { ExtensionView } from '../GetExtensionViews/GetExtensionViews.ts'
 import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
 import * as GetExtensionViews from '../GetExtensionViews/GetExtensionViews.ts'
 import { getPlatform } from '../Platform/Platform.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
-import * as VirtualDomHelpers from '../VirtualDomHelpers/VirtualDomHelpers.js'
 import * as ViewWorkbenchLayout from '../ViewWorkbenchLayout/ViewWorkbenchLayout.ts'
+import * as VirtualDomHelpers from '../VirtualDomHelpers/VirtualDomHelpers.js'
 import * as WhenExpression from '../WhenExpression/WhenExpression.js'
-import type { ViewletExtensionViewState } from './ViewletExtensionViewState.ts'
 
 // Keep extension state changes, DOM patches, and focus updates in event order.
 export const serializeCommands = true
@@ -30,8 +30,8 @@ interface ViewRenderResult {
   readonly scrollPosition?: readonly [selector: string, scrollTop: number]
   readonly selections?: readonly ViewSelection[]
   readonly title?: string
-  readonly workbenchLayout?: 'ide' | 'ai-native'
   readonly type: string
+  readonly workbenchLayout?: 'ide' | 'ai-native'
 }
 
 interface ViewSelection {
@@ -55,8 +55,6 @@ interface CreateViewInstanceError {
   }
   readonly ok: false
 }
-
-type CreateViewInstanceResult = CreateViewInstanceSuccess | CreateViewInstanceError
 
 interface ViewAction {
   readonly command: string
@@ -119,7 +117,7 @@ const loadCss = async (view: ExtensionView): Promise<string> => {
     }
     const css = await response.text()
     const stylesheetUrl = new URL(view.css, globalThis.location?.href || 'http://localhost/')
-    return css.replace(/url\(\s*(?:(['"])(.*?)\1|([^)]*?))\s*\)/gi, (match, quote, quotedUrl, unquotedUrl) => {
+    return css.replaceAll(/url\(\s*(?:(['"])(.*?)\1|([^)]*?))\s*\)/gi, (match, quote, quotedUrl, unquotedUrl) => {
       const assetUrl = (quotedUrl ?? unquotedUrl ?? '').trim()
       if (!assetUrl || /^(?:[a-z][\w+.-]*:|\/|#|var\()/i.test(assetUrl)) {
         return match
@@ -215,10 +213,7 @@ const getActionsDom = async (state: ViewletExtensionViewState): Promise<readonly
     assetDir,
     getPlatform(),
   )) as readonly ViewAction[]
-  if (isExtensionDisabled(state)) {
-    return []
-  }
-  if (actions.length === 0) {
+  if (isExtensionDisabled(state) || actions.length === 0) {
     return []
   }
   return GetActionsVirtualDom.getActionsVirtualDom(
@@ -246,10 +241,10 @@ export const create = (
   return {
     actionsDom: [],
     commands: [],
+    credentialless: true,
+    csp: '',
     css: '',
     cssId: '',
-    csp: '',
-    credentialless: true,
     dom: [],
     editorStorageKey,
     eventListeners: [],
@@ -283,10 +278,10 @@ export const loadContent = async (
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Invalid browser iframe URL')
     return {
       ...state,
-      kind: 'iframe',
-      iframeSrc: url.href,
-      iframeSandbox: ['allow-scripts', 'allow-forms', ...(url.origin === globalThis.location?.origin ? [] : ['allow-same-origin'])],
       credentialless: true,
+      iframeSandbox: ['allow-scripts', 'allow-forms', ...(url.origin === globalThis.location?.origin ? [] : ['allow-same-origin'])],
+      iframeSrc: url.href,
+      kind: 'iframe',
       title: url.host,
     }
   }
@@ -310,6 +305,7 @@ export const loadContent = async (
   const cssId = css ? getCssId(view) : ''
   const contributedEventListeners = view.eventListeners || []
   if (view.kind === 'virtualDom') {
+    type CreateViewInstanceResult = CreateViewInstanceSuccess | CreateViewInstanceError
     const result = await ExtensionManagementWorker.invoke(
       'Extensions.createViewInstance',
       view.id,
@@ -320,14 +316,14 @@ export const loadContent = async (
       state.applicationId,
     )
     const createResult = result as CreateViewInstanceResult
-    if (createResult.ok === false) {
+    if (!createResult.ok) {
       throw restoreError(createResult.error)
     }
     if (isExtensionDisabled(stateWithViewId)) {
       return getDisabledState(stateWithViewId)
     }
-    const renderResult = createResult.ok === true ? createResult.result : (result as ViewRenderResult)
-    const eventListeners = createResult.ok === true ? createResult.eventListeners || contributedEventListeners : contributedEventListeners
+    const renderResult = createResult.ok ? createResult.result : (result as ViewRenderResult)
+    const eventListeners = createResult.ok ? createResult.eventListeners || contributedEventListeners : contributedEventListeners
     const initialState = {
       ...stateWithViewId,
       title,
@@ -338,7 +334,7 @@ export const loadContent = async (
       cssId,
       eventListeners,
       kind: view.kind,
-      stateful: createResult.ok === true && createResult.stateful === true,
+      stateful: createResult.ok && createResult.stateful === true,
     }
     const loadedState = {
       ...newState,
@@ -352,10 +348,10 @@ export const loadContent = async (
   const loadedState = {
     ...stateWithViewId,
     actionsDom: [],
+    credentialless: view.iframe.credentialless,
+    csp: view.iframe.csp,
     css,
     cssId,
-    csp: view.iframe.csp,
-    credentialless: view.iframe.credentialless,
     eventListeners: contributedEventListeners,
     iframeSandbox: view.iframe.sandbox,
     iframeSrc: view.iframe.src,
@@ -536,21 +532,20 @@ export const afterRender = async (oldState: ViewletExtensionViewState, newState:
   if (!newState.uri || newState.modified === undefined || oldState.modified === newState.modified) {
     return
   }
-  if (newState.applicationId !== undefined) {
-    await Command.execute('Application.execute', newState.applicationId, 'Main.handleModifiedStatusChange', newState.uri, newState.modified)
-  } else {
+  if (newState.applicationId === undefined) {
     await Command.execute('Main.handleModifiedStatusChange', newState.uri, newState.modified)
+  } else {
+    await Command.execute('Application.execute', newState.applicationId, 'Main.handleModifiedStatusChange', newState.uri, newState.modified)
   }
 }
 
 export const Commands = {
-  save,
-  handleExtensionsChanged,
   handleActiveEditorChange,
   handleBlur,
-  handleContextMenu,
   handleClick,
   handleClickAction,
+  handleContextMenu,
+  handleExtensionsChanged,
   handleFocus,
   handleInput,
   handleSubmit,
@@ -560,6 +555,7 @@ export const Commands = {
   reloadBrowserIframe: (state: ViewletExtensionViewState): ViewletExtensionViewState =>
     state.uri.startsWith('browser-iframe:///') ? { ...state, iframeReloadVersion: (state.iframeReloadVersion || 0) + 1 } : state,
   rerender,
+  save,
 }
 
 export function handleExtensionsChanged(state: ViewletExtensionViewState, extensionId?: string, disabled?: boolean): ViewletExtensionViewState {

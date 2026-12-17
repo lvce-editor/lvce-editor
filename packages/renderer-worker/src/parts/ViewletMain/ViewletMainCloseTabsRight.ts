@@ -1,20 +1,20 @@
+import type { MainState, MainStateResult } from './ViewletMainTypes.ts'
 // @ts-nocheck
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import * as ViewletManager from '../ViewletManager/ViewletManager.js'
 import * as ViewletMap from '../ViewletMap/ViewletMap.js'
 import * as ViewletModule from '../ViewletModule/ViewletModule.js'
-import type { MainState, MainStateResult } from './ViewletMainTypes.ts'
 
 export const closeTabsRight = async (state: MainState): Promise<MainStateResult> => {
-  const { groups, activeGroupIndex } = state
+  const { activeGroupIndex, groups } = state
   if (activeGroupIndex === -1) {
     return {
-      newState: state,
       commands: [],
+      newState: state,
     }
   }
   const group = groups[activeGroupIndex]
-  const { editors, activeIndex, focusedIndex } = group
+  const { activeIndex, editors, focusedIndex } = group
   const commands = []
   const newEditors = editors.slice(0, focusedIndex + 1)
   if (focusedIndex >= activeIndex) {
@@ -29,13 +29,13 @@ export const closeTabsRight = async (state: MainState): Promise<MainStateResult>
     }
     commands.push(...disposeCommands)
     const newActiveEditor = newEditors[focusedIndex]
-    const x = state.x
+    const { x } = state
     const y = state.y + state.tabHeight
-    const width = state.width
+    const { width } = state
     const contentHeight = state.height - state.tabHeight
-    const uri = newActiveEditor.uri
+    const { uri } = newActiveEditor
     const moduleId = await ViewletMap.getModuleId(uri)
-    const uid = newActiveEditor.uid
+    const { uid } = newActiveEditor
     const instance = ViewletManager.create(ViewletModule.load, moduleId, state.uid, uri, x, y, width, contentHeight)
     // @ts-ignore
     instance.show = false
@@ -52,16 +52,16 @@ export const closeTabsRight = async (state: MainState): Promise<MainStateResult>
     ...groups.slice(0, activeGroupIndex),
     {
       ...group,
-      editors: newEditors,
       activeIndex: focusedIndex,
+      editors: newEditors,
     },
     ...groups.slice(activeGroupIndex + 1),
   ]
   return {
+    commands,
     newState: {
       ...state,
       groups: newGroups,
     },
-    commands,
   }
 }

@@ -3,26 +3,26 @@ import * as VirtualDomElements from '../VirtualDomElements/VirtualDomElements.js
 export const getE2eTestVirtualDom = (content: any) => {
   return [
     {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet E2eTest',
       childCount: 2,
+      className: 'Viewlet E2eTest',
+      type: VirtualDomElements.Div,
     },
     {
-      type: VirtualDomElements.Div,
+      childCount: 0,
       className: 'SashCorner',
-      role: 'none',
-      childCount: 0,
       onPointerDown: 'handleSashCornerPointerDown',
+      role: 'none',
+      type: VirtualDomElements.Div,
     },
     {
-      type: VirtualDomElements.Div,
-      className: 'E2eTestPreview',
       childCount: 1,
+      className: 'E2eTestPreview',
+      type: VirtualDomElements.Div,
     },
     {
-      type: VirtualDomElements.Div,
-      className: 'E2eTestIframeWrapper',
       childCount: 0,
+      className: 'E2eTestIframeWrapper',
+      type: VirtualDomElements.Div,
     },
   ]
 }

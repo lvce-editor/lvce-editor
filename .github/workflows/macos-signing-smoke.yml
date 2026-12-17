@@ -35,7 +35,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: 0
         with:
           path: '**/node_modules'
-          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
       - uses: actions/cache@v6
         id: electron-builder-cache
         with:

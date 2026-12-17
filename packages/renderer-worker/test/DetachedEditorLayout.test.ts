@@ -3,13 +3,13 @@ import * as Layout from '../src/parts/ViewletLayout/ViewletLayout.ts'
 
 test('detached editor layout uses all content bounds without restoring sidebars or panels', () => {
   const state = Layout.loadContent(Layout.create(1), {
-    Layout: { bounds: { windowWidth: 800, windowHeight: 600 } },
     detachedEditor: true,
-    restore: false,
-    sideBarVisible: true,
-    secondarySideBarVisible: true,
+    Layout: { bounds: { windowHeight: 600, windowWidth: 800 } },
     panelVisible: true,
     previewVisible: true,
+    restore: false,
+    secondarySideBarVisible: true,
+    sideBarVisible: true,
   })
   expect(state.mainVisible).toBe(true)
   expect(state.mainLeft).toBe(0)

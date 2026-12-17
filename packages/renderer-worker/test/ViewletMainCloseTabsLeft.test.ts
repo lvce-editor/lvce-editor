@@ -24,9 +24,9 @@ jest.unstable_mockModule('../src/parts/SharedProcess/SharedProcess.js', () => {
 
 jest.unstable_mockModule('../src/parts/Css/Css.js', () => {
   return {
+    addDynamicCss: jest.fn(() => {}),
     loadCssStyleSheet: jest.fn(() => {}),
     loadCssStyleSheets: jest.fn(() => {}),
-    addDynamicCss: jest.fn(() => {}),
   }
 })
 
@@ -35,10 +35,10 @@ jest.unstable_mockModule('../src/parts/ViewletEditorText/ViewletEditorText.js', 
     create() {
       return {}
     },
+    hasFunctionalRender: true,
     loadContent(state) {
       return state
     },
-    hasFunctionalRender: true,
     render: [],
   }
 })
@@ -53,6 +53,7 @@ test.skip('closeTabsLeft - 0 0 - first tab is focused and first tab is selected'
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 0,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -64,7 +65,6 @@ test.skip('closeTabsLeft - 0 0 - first tab is focused and first tab is selected'
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 0,
     focusedIndex: 0,
   }
   ViewletStates.set('EditorText', {
@@ -94,6 +94,7 @@ test.skip('closeTabsLeft - 0 1 - first tab is focused and second tab is selected
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 1,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -105,7 +106,6 @@ test.skip('closeTabsLeft - 0 1 - first tab is focused and second tab is selected
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 1,
     focusedIndex: 0,
   }
   ViewletStates.set('EditorText', {
@@ -135,6 +135,7 @@ test.skip('closeTabsLeft - 0 2 - first tab is focused and third tab is selected'
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 2,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -146,7 +147,6 @@ test.skip('closeTabsLeft - 0 2 - first tab is focused and third tab is selected'
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 2,
     focusedIndex: 0,
   }
   ViewletStates.set('EditorText', {
@@ -176,6 +176,7 @@ test.skip('closeTabsLeft - 1 0 - second tab is focused and first tab is selected
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 0,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -187,7 +188,6 @@ test.skip('closeTabsLeft - 1 0 - second tab is focused and first tab is selected
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 0,
     focusedIndex: 1,
   }
   ViewletStates.set('EditorText', {
@@ -214,6 +214,7 @@ test.skip('closeTabsLeft - 1 1 - second tab is focused and second tab is selecte
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 1,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -225,7 +226,6 @@ test.skip('closeTabsLeft - 1 1 - second tab is focused and second tab is selecte
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 1,
     focusedIndex: 1,
   }
   ViewletStates.set('EditorText', {
@@ -252,6 +252,7 @@ test.skip('closeTabsLeft - 1 2 - second tab is focused and third tab is selected
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 2,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -263,7 +264,6 @@ test.skip('closeTabsLeft - 1 2 - second tab is focused and third tab is selected
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 2,
     focusedIndex: 1,
   }
   ViewletStates.set('EditorText', {
@@ -290,6 +290,7 @@ test.skip('closeTabsLeft - 2 0 - third tab is focused and first tab is selected'
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 0,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -301,7 +302,6 @@ test.skip('closeTabsLeft - 2 0 - third tab is focused and first tab is selected'
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 0,
     focusedIndex: 2,
   }
   ViewletStates.set('EditorText', {
@@ -325,6 +325,7 @@ test.skip('closeTabsLeft - 2 1 - third tab is focused and second tab is selected
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 1,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -336,7 +337,6 @@ test.skip('closeTabsLeft - 2 1 - third tab is focused and second tab is selected
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 1,
     focusedIndex: 2,
   }
   ViewletStates.set('EditorText', {
@@ -360,6 +360,7 @@ test.skip('closeTabsLeft - 2 2 - third tab is focused and third tab is selected'
   RendererProcess.invoke.mockImplementation(() => {})
   const state = {
     ...ViewletMain.create(1),
+    activeIndex: 1,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -371,7 +372,6 @@ test.skip('closeTabsLeft - 2 2 - third tab is focused and third tab is selected'
         uri: '/test/file-3.txt',
       },
     ],
-    activeIndex: 1,
     focusedIndex: 2,
   }
   ViewletStates.set('EditorText', {
@@ -394,10 +394,10 @@ test.skip('resize', () => {
   const state = ViewletMain.create(1)
   // @ts-ignore
   const { newState } = ViewletMain.resize(state, {
+    height: 200,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
-    height: 200,
   })
   expect(newState).toEqual({
     activeIndex: -1,
@@ -405,8 +405,8 @@ test.skip('resize', () => {
     editors: [],
     focusedIndex: -1,
     height: 200,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
   })
 })

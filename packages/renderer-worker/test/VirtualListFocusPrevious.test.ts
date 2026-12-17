@@ -3,10 +3,10 @@ import * as VirtualListFocusPrevious from '../src/parts/VirtualList/VirtualListF
 
 test('focusPrevious', () => {
   const state = {
-    items: [1, 2, 3],
     focusedIndex: 1,
     headerHeight: 0,
     itemHeight: 62,
+    items: [1, 2, 3],
   }
   expect(VirtualListFocusPrevious.focusPrevious(state)).toMatchObject({
     focusedIndex: 0,
@@ -15,10 +15,10 @@ test('focusPrevious', () => {
 
 test('focusPrevious - at start', () => {
   const state = {
-    items: [1, 2, 3],
     focusedIndex: 0,
     headerHeight: 0,
     itemHeight: 62,
+    items: [1, 2, 3],
   }
   expect(VirtualListFocusPrevious.focusPrevious(state)).toMatchObject({
     focusedIndex: 0,
@@ -27,10 +27,10 @@ test('focusPrevious - at start', () => {
 
 test('focusPrevious - no items', () => {
   const state = {
-    items: [],
     focusedIndex: -1,
     headerHeight: 0,
     itemHeight: 62,
+    items: [],
   }
   expect(VirtualListFocusPrevious.focusPrevious(state)).toBe(state)
 })

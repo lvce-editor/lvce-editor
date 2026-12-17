@@ -22,7 +22,7 @@ beforeEach(() => {
 })
 
 test('disposes only the owned source control worker state', async () => {
-  const state = { uid: 42, disposed: false }
+  const state = { disposed: false, uid: 42 }
   expect(await ViewletSourceControl.dispose(state)).toEqual({ ...state, disposed: true })
   expect(sourceControlWorkerInvoke.mock.calls).toEqual([['SourceControl.dispose', 42]])
   expect(state.disposed).toBe(false)
@@ -36,16 +36,16 @@ test('refreshes source control icons through its worker after an icon theme chan
   }
   sourceControlWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'SourceControl.updateIcons':
-        return undefined
       case 'SourceControl.diff2':
         return [1]
+      case 'SourceControl.getBadgeCount':
+        return 3
       case 'SourceControl.render2':
         return [['Viewlet.commitPending', 42, 9]]
       case 'SourceControl.renderActions':
         return ['actions']
-      case 'SourceControl.getBadgeCount':
-        return 3
+      case 'SourceControl.updateIcons':
+        return undefined
       default:
         throw new Error(`unexpected method ${method}`)
     }
@@ -77,10 +77,10 @@ test('renders pending source control worker state without replaying a command', 
     switch (method) {
       case 'SourceControl.diff2':
         return [1]
-      case 'SourceControl.render2':
-        return [['Viewlet.setDom2', 42, ['div']]]
       case 'SourceControl.getBadgeCount':
         return 2
+      case 'SourceControl.render2':
+        return [['Viewlet.setDom2', 42, ['div']]]
       case 'SourceControl.renderActions':
         return ['actions']
       default:
@@ -142,16 +142,16 @@ test('reloads source control contributions when extensions change', async () => 
   }
   sourceControlWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'SourceControl.loadContent':
-        return undefined
       case 'SourceControl.diff2':
         return [1]
+      case 'SourceControl.getBadgeCount':
+        return 0
+      case 'SourceControl.loadContent':
+        return undefined
       case 'SourceControl.render2':
         return [['Viewlet.setDom2', 42, ['div']]]
       case 'SourceControl.renderActions':
         return ['new-actions']
-      case 'SourceControl.getBadgeCount':
-        return 0
       default:
         throw new Error(`unexpected method ${method}`)
     }
@@ -222,7 +222,7 @@ test('retains the parent view for source control toolbar updates', () => {
 })
 
 test.each([undefined, 'application-a'])('commits every workspace refresh render for %s', async (applicationId) => {
-  const state = { uid: 42, applicationId, platform: 1, assetDir: '/assets' }
+  const state = { applicationId, assetDir: '/assets', platform: 1, uid: 42 }
   let transactionId = 0
   sourceControlWorkerInvoke.mockImplementation((method) => {
     switch (method) {
@@ -231,12 +231,12 @@ test.each([undefined, 'application-a'])('commits every workspace refresh render 
         return undefined
       case 'SourceControl.diff2':
         return [11, 10]
+      case 'SourceControl.getBadgeCount':
+        return 0
       case 'SourceControl.render2':
         return [['Viewlet.commitPending', 42, ++transactionId]]
       case 'SourceControl.renderActions':
         return []
-      case 'SourceControl.getBadgeCount':
-        return 0
       default:
         throw new Error(`unexpected method ${method}`)
     }
@@ -277,12 +277,12 @@ test('keeps title actions pending when a source control badge changes in the sam
     switch (method) {
       case 'SourceControl.diff2':
         return [1]
+      case 'SourceControl.getBadgeCount':
+        return 1
       case 'SourceControl.render2':
         return [['Viewlet.commitPending', 42, 9]]
       case 'SourceControl.renderActions':
         return ['view-as-list']
-      case 'SourceControl.getBadgeCount':
-        return 1
       default:
         throw new Error(`unexpected method ${method}`)
     }
@@ -300,9 +300,9 @@ test('keeps title actions pending when a source control badge changes in the sam
 })
 
 test('saves the worker-owned draft instead of stale renderer input when hiding source control', async () => {
-  const draft = { inputValue: 'worker draft', history: ['previous commit'] }
+  const draft = { history: ['previous commit'], inputValue: 'worker draft' }
   sourceControlWorkerInvoke.mockReturnValue(draft)
-  const state = { uid: 42, inputValue: 'stale renderer draft' }
+  const state = { inputValue: 'stale renderer draft', uid: 42 }
   expect(await ViewletSourceControl.saveState(state)).toEqual(draft)
   expect(sourceControlWorkerInvoke).toHaveBeenCalledWith('SourceControl.saveState', 42)
 })

@@ -7,7 +7,7 @@ interface ContentSecurityPolicyOptions {
   readonly isForElectronProduction: boolean
 }
 
-const getFrameSrc = ({ isForElectronProduction, applicationName = defaultApplicationName }: ContentSecurityPolicyOptions): readonly string[] => {
+const getFrameSrc = ({ applicationName = defaultApplicationName, isForElectronProduction }: ContentSecurityPolicyOptions): readonly string[] => {
   if (isForElectronProduction) {
     return [`frame-src ${applicationName}-webview:`]
   }
@@ -38,7 +38,7 @@ const getSandbox = () => {
   return [`sandbox allow-scripts allow-same-origin`]
 }
 
-export const getValue = ({ isForElectronProduction, applicationName = defaultApplicationName }: ContentSecurityPolicyOptions): string =>
+export const getValue = ({ applicationName = defaultApplicationName, isForElectronProduction }: ContentSecurityPolicyOptions): string =>
   GetContentSecurityPolicy.getContentSecurityPolicy([
     `default-src 'none'`,
     ...getConnectSrc({ isForElectronProduction }),
@@ -48,7 +48,7 @@ export const getValue = ({ isForElectronProduction, applicationName = defaultApp
     `script-src 'self'`,
     `style-src 'self' 'unsafe-inline'`,
     ...getFrameAncestors(),
-    ...getFrameSrc({ isForElectronProduction, applicationName }),
+    ...getFrameSrc({ applicationName, isForElectronProduction }),
     ...getManifestSrc(),
     ...getSandbox(),
   ])

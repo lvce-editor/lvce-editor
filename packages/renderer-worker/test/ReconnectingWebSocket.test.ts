@@ -3,7 +3,7 @@ import * as IpcParentWithWebSocket from '../src/parts/IpcParentWithWebSocket/Ipc
 import * as ReconnectingWebSocket from '../src/parts/ReconnectingWebSocket/ReconnectingWebSocket.js'
 
 const originalLocation = globalThis.location
-const originalWebSocket = globalThis.WebSocket
+const originalWebSocket = WebSocket
 
 class MockWebSocket extends EventTarget {
   static instances: MockWebSocket[] = []
@@ -34,28 +34,32 @@ class MockWebSocket extends EventTarget {
 beforeEach(() => {
   jest.useFakeTimers()
   MockWebSocket.instances = []
-  Object.defineProperty(globalThis, 'location', {
-    configurable: true,
-    value: {
-      host: 'localhost:3000',
-      protocol: 'http:',
+  Object.defineProperties(globalThis, {
+    location: {
+      configurable: true,
+      value: {
+        host: 'localhost:3000',
+        protocol: 'http:',
+      },
     },
-  })
-  Object.defineProperty(globalThis, 'WebSocket', {
-    configurable: true,
-    value: MockWebSocket,
+    WebSocket: {
+      configurable: true,
+      value: MockWebSocket,
+    },
   })
 })
 
 afterEach(() => {
   jest.useRealTimers()
-  Object.defineProperty(globalThis, 'location', {
-    configurable: true,
-    value: originalLocation,
-  })
-  Object.defineProperty(globalThis, 'WebSocket', {
-    configurable: true,
-    value: originalWebSocket,
+  Object.defineProperties(globalThis, {
+    location: {
+      configurable: true,
+      value: originalLocation,
+    },
+    WebSocket: {
+      configurable: true,
+      value: originalWebSocket,
+    },
   })
 })
 

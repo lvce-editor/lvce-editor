@@ -8,10 +8,10 @@ beforeEach(() => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
+    assetDir: '',
     getPlatform: jest.fn(() => {
       return PlatformType.Remote
     }),
-    assetDir: '',
   }
 })
 
@@ -40,18 +40,18 @@ const GetResolvedRoot = await import('../src/parts/GetResolvedRoot/GetResolvedRo
 
 test('getResolvedRoot - prefers explicit cli workspace over session storage', async () => {
   const sessionWorkspace = {
-    path: '/test/previous-workspace',
-    uri: 'file:///test/previous-workspace',
     homeDir: '/home/test',
+    path: '/test/previous-workspace',
     pathSeparator: '/',
     source: 'session-storage',
+    uri: 'file:///test/previous-workspace',
   }
   const cliWorkspace = {
-    path: '/test/cli-workspace',
-    uri: 'file:///test/cli-workspace',
     homeDir: '/home/test',
+    path: '/test/cli-workspace',
     pathSeparator: '/',
     source: 'shared-process-cli-arg',
+    uri: 'file:///test/cli-workspace',
   }
   // @ts-ignore
   Command.execute.mockImplementation(() => {
@@ -69,18 +69,18 @@ test('getResolvedRoot - prefers explicit cli workspace over session storage', as
 
 test('getResolvedRoot - keeps session workspace when no cli workspace was provided', async () => {
   const sessionWorkspace = {
-    path: '/test/previous-workspace',
-    uri: 'file:///test/previous-workspace',
     homeDir: '/home/test',
+    path: '/test/previous-workspace',
     pathSeparator: '/',
     source: 'session-storage',
+    uri: 'file:///test/previous-workspace',
   }
   const defaultWorkspace = {
-    path: '/test/playground',
-    uri: 'file:///test/playground',
     homeDir: '/home/test',
+    path: '/test/playground',
     pathSeparator: '/',
     source: 'shared-process-default',
+    uri: 'file:///test/playground',
   }
   // @ts-ignore
   Command.execute.mockImplementation(() => {

@@ -1,9 +1,9 @@
-import * as ViewletLayout from '../ViewletLayout/ViewletLayout.ts'
+import type { ViewletExtensionViewState } from '../ViewletExtensionView/ViewletExtensionViewState.ts'
 import type { LayoutState } from '../ViewletLayout/LayoutState.ts'
+import * as ViewletLayout from '../ViewletLayout/ViewletLayout.ts'
 import * as ViewletManager from '../ViewletManager/ViewletManager.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
-import type { ViewletExtensionViewState } from '../ViewletExtensionView/ViewletExtensionViewState.ts'
 
 // Return commands to the view's pending render, never send an intermediate frame.
 export const prepare = async (view: ViewletExtensionViewState): Promise<readonly (readonly unknown[])[]> => {

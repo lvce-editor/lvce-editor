@@ -1,5 +1,5 @@
-import { getLayoutVirtualDom } from '../GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 import type { LayoutState } from './LayoutState.ts'
+import { getLayoutVirtualDom } from '../GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 
 export const renderDom = (oldState: LayoutState, newState: LayoutState) => {
   const dom = getLayoutVirtualDom(newState)

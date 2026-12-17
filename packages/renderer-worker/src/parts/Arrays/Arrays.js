@@ -76,7 +76,7 @@ export const remove = (array, index, deleteCount) => {
 }
 
 export const toSorted = (array, compare) => {
-  return [...array].sort(compare)
+  return array.toSorted(compare)
 }
 
 export const removeElement = (array, element) => {

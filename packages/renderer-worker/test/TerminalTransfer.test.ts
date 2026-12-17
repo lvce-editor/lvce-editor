@@ -9,7 +9,7 @@ const execute = jest.fn<(...args: any[]) => Promise<any>>()
 const send = jest.fn<(...args: any[]) => Promise<any>>()
 jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => ({ getInstance: (uid) => instances.get(uid) }))
 jest.unstable_mockModule('../src/parts/ApplicationRegistry/ApplicationRegistry.ts', () => ({ getOwner: () => 'app-1' }))
-jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ dispose, resize, executeViewletCommand: execute }))
+jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ dispose, executeViewletCommand: execute, resize }))
 jest.unstable_mockModule('../src/parts/MainAreaWorker/MainAreaWorker.js', () => ({ invoke }))
 jest.unstable_mockModule('../src/parts/RenderMainAreaPending/RenderMainAreaPending.ts', () => ({ renderMainAreaPending: render }))
 jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke: send }))
@@ -22,14 +22,14 @@ beforeEach(() => {
   instances.set(100, { moduleId: 'Main', state: { uid: 100 } })
   instances.set(200, {
     moduleId: 'Terminals',
-    state: { uid: 200, tabs: [{ uid: 300, terminalUids: [300, 301], label: 'bash', icon: 'terminal-bash' }] },
+    state: { tabs: [{ icon: 'terminal-bash', label: 'bash', terminalUids: [300, 301], uid: 300 }], uid: 200 },
   })
-  instances.set(300, { moduleId: 'Terminal2', state: { uid: 300, disposed: false } })
+  instances.set(300, { moduleId: 'Terminal2', state: { disposed: false, uid: 300 } })
   resize.mockResolvedValue([])
 })
 
 test('round trip preserves the same live terminal and rejects duplicate ownership claims', async () => {
-  expect(await Transfer.takePanelTerminal(100, 200, 300)).toMatchObject({ uid: 300, label: 'bash', icon: '/icons/terminal-bash.svg' })
+  expect(await Transfer.takePanelTerminal(100, 200, 300)).toMatchObject({ icon: '/icons/terminal-bash.svg', label: 'bash', uid: 300 })
   expect(await Transfer.takePanelTerminal(100, 200, 300)).toBeUndefined()
   Transfer.commit(300, 100)
   expect(await Transfer.takePanelTerminal(100, 200, 300)).toBeUndefined()
@@ -37,7 +37,7 @@ test('round trip preserves the same live terminal and rejects duplicate ownershi
   await Transfer.attachPanelTerminal(100, 200, 300, 'bash', '/icons/terminal-bash.svg')
   expect(execute.mock.calls).toEqual([
     [200, 'detachTerminal', 300],
-    [200, 'attachTerminal', { uid: 300, label: 'bash', icon: 'terminal-bash' }],
+    [200, 'attachTerminal', { icon: 'terminal-bash', label: 'bash', uid: 300 }],
   ])
   expect(dispose).not.toHaveBeenCalled()
 })
@@ -45,7 +45,7 @@ test('round trip preserves the same live terminal and rejects duplicate ownershi
 test('rollback restores the split position without disposing the session', async () => {
   await Transfer.takePanelTerminal(100, 200, 300)
   await Transfer.rollback(300)
-  expect(execute).toHaveBeenLastCalledWith(200, 'attachTerminal', { uid: 300, groupUid: 300, label: 'bash', icon: 'terminal-bash' }, 0, 0)
+  expect(execute).toHaveBeenLastCalledWith(200, 'attachTerminal', { groupUid: 300, icon: 'terminal-bash', label: 'bash', uid: 300 }, 0, 0)
   expect(dispose).not.toHaveBeenCalled()
 })
 
@@ -92,7 +92,7 @@ test('closed terminals and invalid sources do not transfer', async () => {
 })
 
 test('resizes the existing terminal rather than creating another', async () => {
-  const bounds = { x: 0, y: 0, width: 800, height: 500 }
+  const bounds = { height: 500, width: 800, x: 0, y: 0 }
   resize.mockResolvedValue([['Viewlet.setBounds', 300, bounds]])
   await Transfer.resize(300, bounds)
   expect(resize).toHaveBeenCalledWith(300, bounds)

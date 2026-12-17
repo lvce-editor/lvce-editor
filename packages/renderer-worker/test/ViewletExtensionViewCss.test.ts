@@ -139,8 +139,8 @@ test('loadContent stores virtual dom without duplicate commands', async () => {
 test('loadContent continues to load available iframe views', async () => {
   Object.assign(extensionViews.view, {
     iframe: {
-      csp: "default-src 'self'",
       credentialless: true,
+      csp: "default-src 'self'",
       sandbox: ['allow-scripts'],
       src: 'https://extension.test/view.html',
     },
@@ -353,9 +353,9 @@ test('loadContent stores rendered sidebar actions', async () => {
       type: 4,
     },
     {
-      'data-command': 'sample.refresh',
       childCount: 1,
       className: 'IconButton',
+      'data-command': 'sample.refresh',
       title: 'Refresh',
       type: 1,
     },
@@ -444,7 +444,7 @@ test('handleClick stores focus selector from render result', async () => {
   const newState = await ViewletExtensionView.handleClick(state, 'connect')
 
   expect(newState.focusSelector).toBe('[name="newCardTitle:list-1"]')
-  expect(ViewletExtensionViewRender.render[3].apply(state as any, newState as any)).toEqual([
+  expect(ViewletExtensionViewRender.render[3].apply(state, newState)).toEqual([
     ['Viewlet.focusSelectorAfterRender', 1, '[name="newCardTitle:list-1"]'],
   ])
 })
@@ -463,8 +463,8 @@ test('renderFocus ignores missing, empty, and repeated selectors', () => {
     ...oldState,
   }
 
-  expect(ViewletExtensionViewRender.render[3].isEqual(oldState as any, resetState as any)).toBe(true)
-  expect(ViewletExtensionViewRender.render[3].isEqual(oldState as any, repeatedState as any)).toBe(true)
+  expect(ViewletExtensionViewRender.render[3].isEqual(oldState, resetState)).toBe(true)
+  expect(ViewletExtensionViewRender.render[3].isEqual(oldState, repeatedState)).toBe(true)
 })
 
 test('rerender stores patches without duplicate commands', async () => {
@@ -616,7 +616,7 @@ test('extension view menu entries use the supplied view id without a renderer vi
 test('loadContent ignores css load errors', async () => {
   globalThis.fetch = jest.fn(async () => {
     throw new Error('not found')
-  }) as any
+  })
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
   const state = ViewletExtensionView.create(1, 'sample.views.testing', 0, 0, 100, 100)
 

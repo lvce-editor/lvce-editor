@@ -27,7 +27,15 @@ export const handleJsonRpcMessage = async (ipc, message, execute, resolve, sourc
         })
         return
       } catch (error) {
-        send(ipc, JsonRpc.getErrorResponse(message, error, (value) => value, () => {}))
+        send(
+          ipc,
+          JsonRpc.getErrorResponse(
+            message,
+            error,
+            (value) => value,
+            () => {},
+          ),
+        )
         return
       }
     }

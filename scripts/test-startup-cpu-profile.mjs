@@ -211,10 +211,7 @@ try {
       const trace = await readFile(join(output, manifest.trace))
       assert.ok(trace.length > 0)
       if (!failure) {
-        assert.ok(
-          trace.includes(Buffer.from('cpuProfileDiagnosticWork')),
-          'Delayed diagnostic work was not captured',
-        )
+        assert.ok(trace.includes(Buffer.from('cpuProfileDiagnosticWork')), 'Delayed diagnostic work was not captured')
       }
     }
     assert.equal(await readFile(savedWindow, 'utf8'), original)

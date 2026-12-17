@@ -13,12 +13,12 @@ export const closeTabsLeft = (state: MainState) => {
     commands.push([/* Viewlet.send */ 'Viewlet.send', /* id */ state.uid, /* method */ 'closeTabsLeft', /* index */ state.focusedIndex])
   }
   return {
+    commands,
     newState: {
       ...state,
+      activeIndex: state.focusedIndex,
       // @ts-ignore
       editors: state.editors.slice(state.focusedIndex),
-      activeIndex: state.focusedIndex,
     },
-    commands,
   }
 }

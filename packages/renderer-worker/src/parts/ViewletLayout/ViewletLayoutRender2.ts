@@ -1,8 +1,8 @@
+import type { LayoutState } from './LayoutState.ts'
 import * as Assert from '../Assert/Assert.ts'
 import * as DomEventListenersFunctions from '../DomEventListenerFunctions/DomEventListenerFunctions.js'
 import * as PreviewOrientation from '../PreviewOrientation/PreviewOrientation.js'
 import * as SashType from '../SashType/SashType.js'
-import type { LayoutState } from './LayoutState.ts'
 import * as ViewletLayoutRenderDom from './ViewletLayoutRenderDom.ts'
 
 // @ts-ignore
@@ -92,6 +92,10 @@ export const hasFunctionalRootRender = true
 export const hasFunctionalEvents = true
 
 const renderDom = {
+  apply(oldState: LayoutState, newState: LayoutState) {
+    const commands = ViewletLayoutRenderDom.renderDom(oldState, newState)
+    return commands
+  },
   isEqual(oldState: LayoutState, newState: LayoutState) {
     return (
       oldState.aiNativeSettingsId === newState.aiNativeSettingsId &&
@@ -134,10 +138,6 @@ const renderDom = {
       oldState.mountedViewletsBySource === newState.mountedViewletsBySource
     )
   },
-  apply(oldState: LayoutState, newState: LayoutState) {
-    const commands = ViewletLayoutRenderDom.renderDom(oldState, newState)
-    return commands
-  },
   multiple: true,
 }
 
@@ -150,27 +150,27 @@ const getRoundedPixelValue = (value: number) => {
 }
 
 const getCss = (newState: LayoutState) => {
-  const explicitBounds = newState.explicitBounds
-  const windowWidth = newState.windowWidth
-  const windowHeight = newState.windowHeight
-  const sideBarWidth = newState.sideBarWidth
-  const activityBarWidth = newState.activityBarWidth
-  const panelHeight = newState.panelHeight
-  const panelWidth = newState.panelWidth
-  const secondarySideBarWidth = newState.secondarySideBarWidth
-  const titleBarHeight = newState.titleBarHeight
-  const previewLeft = newState.previewLeft
-  const previewHeight = newState.previewHeight
-  const previewWidth = newState.previewWidth
-  const secondaryPreviewLeft = newState.secondaryPreviewLeft
-  const secondaryPreviewTop = newState.secondaryPreviewTop
-  const secondaryPreviewHeight = newState.secondaryPreviewHeight
-  const secondaryPreviewWidth = newState.secondaryPreviewWidth
+  const { explicitBounds } = newState
+  const { windowWidth } = newState
+  const { windowHeight } = newState
+  const { sideBarWidth } = newState
+  const { activityBarWidth } = newState
+  const { panelHeight } = newState
+  const { panelWidth } = newState
+  const { secondarySideBarWidth } = newState
+  const { titleBarHeight } = newState
+  const { previewLeft } = newState
+  const { previewHeight } = newState
+  const { previewWidth } = newState
+  const { secondaryPreviewLeft } = newState
+  const { secondaryPreviewTop } = newState
+  const { secondaryPreviewHeight } = newState
+  const { secondaryPreviewWidth } = newState
   const previewAreasWidth =
     newState.previewOrientation === PreviewOrientation.Vertical ? Math.max(previewWidth, secondaryPreviewWidth) : previewWidth + secondaryPreviewWidth
   const previewVisible = !newState.browserFullWidth && (newState.previewVisible || newState.secondaryPreviewVisible)
   const sashSideBarLeft = newState.sideBarLeft
-  const secondarySideBarLeft = newState.secondarySideBarLeft
+  const { secondarySideBarLeft } = newState
   const sashPanelTop = newState.panelTop
   Assert.number(activityBarWidth)
   Assert.number(panelHeight)
@@ -230,13 +230,13 @@ const getCss = (newState: LayoutState) => {
 }
 
 const renderCss = {
-  isEqual(oldState: LayoutState, newState: LayoutState) {
-    return getCss(oldState) === getCss(newState)
-  },
   apply(oldState: LayoutState, newState: LayoutState) {
     // @ts-ignore
     const css = getCss(newState)
     return [['Viewlet.setCss', newState.uid, css]]
+  },
+  isEqual(oldState: LayoutState, newState: LayoutState) {
+    return getCss(oldState) === getCss(newState)
   },
   multiple: true,
 }
@@ -325,11 +325,11 @@ export const renderEventListeners = () => {
 }
 
 const renderWindowListeners = {
-  isEqual(oldState: LayoutState) {
-    return !oldState.initial
-  },
   apply() {
     return [['Viewlet.attachWindowEvents']]
+  },
+  isEqual(oldState: LayoutState) {
+    return !oldState.initial
   },
   multiple: true,
 }

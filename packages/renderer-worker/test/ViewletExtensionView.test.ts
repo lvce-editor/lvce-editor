@@ -26,10 +26,10 @@ const createState = () => {
   return {
     actionsDom: [],
     commands: [],
+    credentialless: true,
+    csp: '',
     css: '',
     cssId: '',
-    csp: '',
-    credentialless: true,
     dom: [],
     eventListeners: [],
     extensionId: 'sample.extension',
@@ -245,10 +245,7 @@ test('loadContent exposes managed extension view state', async () => {
 test('loadContent shows a graceful fallback when the extension view is unavailable', async () => {
   const invoke = ExtensionManagementWorker.invoke as any
   invoke.mockImplementation((method) => {
-    if (method === 'Extensions.getViews') {
-      return []
-    }
-    if (method === 'Extensions.getAllExtensions') {
+    if (method === 'Extensions.getViews' || method === 'Extensions.getAllExtensions') {
       return []
     }
     throw new Error(`unexpected method ${method}`)
@@ -457,7 +454,7 @@ test('iframe events do not change native keyboard focus', async () => {
 })
 
 test('committed document edits notify the owning main area of dirty state', async () => {
-  const state = { ...createState(), parentUid: 7, uri: 'file:///save.csv', modified: false }
+  const state = { ...createState(), modified: false, parentUid: 7, uri: 'file:///save.csv' }
   const dirty = { ...state, modified: true }
   await ViewletExtensionView.afterRender(state, dirty)
   expect(Command.execute).toHaveBeenCalledWith('Main.handleModifiedStatusChange', 'file:///save.csv', true)
@@ -466,7 +463,7 @@ test('committed document edits notify the owning main area of dirty state', asyn
 test('document save dispatches the save callback and retains its dirty result', async () => {
   const state = { ...createState(), modified: true }
   jest.mocked(ExtensionManagementWorker.invoke).mockImplementation(async (method) => {
-    if (method === 'Extensions.dispatchViewEvent') return { type: 'setPatches', patches: [], modified: false }
+    if (method === 'Extensions.dispatchViewEvent') return { modified: false, patches: [], type: 'setPatches' }
     return []
   })
   const saved = await ViewletExtensionView.save(state)
@@ -475,7 +472,7 @@ test('document save dispatches the save callback and retains its dirty result', 
     'Extensions.dispatchViewEvent',
     state.viewId,
     state.uid,
-    { type: 'command', handler: 'save', args: [] },
+    { args: [], handler: 'save', type: 'command' },
     expect.anything(),
     expect.anything(),
   )
@@ -507,10 +504,10 @@ test('browser iframe host preserves HTTP URL and renders a sandboxed frame', asy
   const state = { ...createState(), kind: '', uri: `browser-iframe:///${encodeURIComponent(url)}` }
   const loaded = await ViewletExtensionView.loadContent(state, undefined)
   expect(loaded).toMatchObject({
-    kind: 'iframe',
-    iframeSrc: url,
     credentialless: true,
     iframeSandbox: ['allow-scripts', 'allow-forms', 'allow-same-origin'],
+    iframeSrc: url,
+    kind: 'iframe',
   })
   const command = ViewletExtensionViewRender.render[0].apply(state, loaded)
   expect(command).toEqual(['setIframe', url, loaded.iframeSandbox, '', '', true, 'remote.example.com'])

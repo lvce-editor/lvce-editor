@@ -11,8 +11,8 @@ test('namespaces viewlet states while preserving global layout state', () => {
   const result = GetWorkspaceScopedViewletStates.getWorkspaceScopedViewletStates(instances, 'file:///workspace')
 
   expect(result).toEqual({
-    'viewlet:file:///workspace:Explorer': instances.Explorer,
     Layout: instances.Layout,
+    'viewlet:file:///workspace:Explorer': instances.Explorer,
     'viewlet:file:///workspace:Main': instances.Main,
   })
 })

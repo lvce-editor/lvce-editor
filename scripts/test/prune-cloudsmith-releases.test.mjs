@@ -42,11 +42,7 @@ test('keeps both architectures when a GitHub backup is missing or differs and pr
   protectedPair[0].tags = { version: ['latest'] }
   const changedRelease = release(different)
   changedRelease.assets[1].digest = `sha256:${'b'.repeat(64)}`
-  const plan = planPrune([...latest, ...missing, ...different, ...protectedPair], [
-    release([missing[0]]),
-    changedRelease,
-    release(protectedPair),
-  ])
+  const plan = planPrune([...latest, ...missing, ...different, ...protectedPair], [release([missing[0]]), changedRelease, release(protectedPair)])
   assert.deepEqual(plan.candidates, [])
   assert.deepEqual(plan.skipped, ['0.9.8', '0.9.7', '0.9.6'])
 })
@@ -69,5 +65,8 @@ test('defaults to a dry run and deletes only verified permanent package IDs in a
   await pruneReleases({ run, log: () => {} })
   assert.deepEqual(deletes, [])
   await pruneReleases({ apply: true, run, log: () => {} })
-  assert.deepEqual(deletes, old.map((pkg) => ['delete', '--yes', `lvce-editor/lvce-editor-2/${pkg.slug_perm}`]))
+  assert.deepEqual(
+    deletes,
+    old.map((pkg) => ['delete', '--yes', `lvce-editor/lvce-editor-2/${pkg.slug_perm}`]),
+  )
 })

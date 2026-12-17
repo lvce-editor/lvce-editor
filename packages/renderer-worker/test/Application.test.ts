@@ -21,21 +21,21 @@ jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({
   openWidgetForApplication: jest.fn(async () => {}),
 }))
 jest.unstable_mockModule('../src/parts/ExtensionHost/ExtensionHostQuickPick.js', () => ({
-  showQuickPick: jest.fn(async () => 'staging'),
   showQuickInput: jest.fn(async () => 'Ada'),
+  showQuickPick: jest.fn(async () => 'staging'),
 }))
 jest.unstable_mockModule('../src/parts/QuickPick/QuickPick.js', () => ({ showCustom: jest.fn(async () => ({ inputValue: 'Ada' })) }))
 jest.unstable_mockModule('../src/parts/ViewletManager/ViewletManager.js', () => ({
-  load: jest.fn(async () => []),
   executeForApplication: jest.fn(async () => {}),
+  load: jest.fn(async () => []),
 }))
 
 jest.unstable_mockModule('../src/parts/GetActiveEditor/GetActiveEditor.js', () => ({
   getActiveEditorInfo: jest.fn(async () => ({ id: 42, uri: 'memfs:///preview.css' })),
   getOpenEditorUris: jest.fn(async () => ['memfs:///source.ts', 'memfs:///hidden.ts']),
-  getOpenTextDocument: jest.fn(async (uri) => ({ id: 42, uri, text: 'let x: number = ""', modified: false })),
-  openColorPicker: jest.fn(async () => {}),
+  getOpenTextDocument: jest.fn(async (uri) => ({ id: 42, modified: false, text: 'let x: number = ""', uri })),
   getSelections: jest.fn(async () => [0, 1, 0, 4]),
+  openColorPicker: jest.fn(async () => {}),
   setSelections: jest.fn(async () => {}),
 }))
 
@@ -51,11 +51,11 @@ const ExtensionHostCommands = await import('../src/parts/ExtensionHost/Extension
 const LanguagesState = await import('../src/parts/LanguagesState/LanguagesState.js')
 
 const options = (id: string) => ({
+  height: 800,
+  href: '/samples',
   id,
   rootId: `${id}-root`,
   width: 600,
-  height: 800,
-  href: '/samples',
   workspacePath: id,
   workspaceUri: `memfs:///${id}`,
 })
@@ -150,8 +150,8 @@ test('concurrent disposal shares one teardown and preserves the sibling layout',
 
 test('a failed component teardown still releases application registrations', async () => {
   const uid = await Application.create(options('preview'))
-  const state = { uid, applicationId: 'preview' }
-  ViewletStates.set(uid, { state, renderedState: state, moduleId: 'Layout', factory: {} })
+  const state = { applicationId: 'preview', uid }
+  ViewletStates.set(uid, { factory: {}, moduleId: 'Layout', renderedState: state, state })
   jest.mocked(Viewlet.dispose).mockRejectedValueOnce(new Error('broken component'))
   await expect(Application.dispose('preview')).rejects.toThrow('Failed to dispose application')
   expect(ViewletStates.getByUid(uid)).toBeUndefined()
@@ -197,17 +197,17 @@ test('text editor associations are scoped to the source application', async () =
   await Application.create({ ...options('source'), textFileExtensions: ['.svg'] })
   await Application.create(options('preview'))
   jest.clearAllMocks()
-  await Application.execute('source', 'Main.openUri', { uri: 'memfs:///icon.svg', focus: true, preview: true })
+  await Application.execute('source', 'Main.openUri', { focus: true, preview: true, uri: 'memfs:///icon.svg' })
   expect(ViewletManager.executeForApplication).toHaveBeenCalledWith(
     'source',
     'Main.openInput',
-    expect.objectContaining({ editorInput: { type: 'editor', uri: 'memfs:///icon.svg', forceText: true }, focus: true, preview: true }),
+    expect.objectContaining({ editorInput: { forceText: true, type: 'editor', uri: 'memfs:///icon.svg' }, focus: true, preview: true }),
   )
   await Application.execute('preview', 'Main.openUri', 'memfs:///icon.svg')
   expect(ViewletManager.executeForApplication).toHaveBeenLastCalledWith('preview', 'Main.openUri', 'memfs:///icon.svg')
   await Application.execute('source', 'Main.openInput', { editorInput: { type: 'editor', uri: 'memfs:///icon.svg' }, focus: true })
   expect(ViewletManager.executeForApplication).toHaveBeenLastCalledWith('source', 'Main.openInput', {
-    editorInput: { type: 'editor', uri: 'memfs:///icon.svg', forceText: true },
+    editorInput: { forceText: true, type: 'editor', uri: 'memfs:///icon.svg' },
     focus: true,
   })
 })
@@ -229,12 +229,12 @@ test('extension commands execute in the owning application', async () => {
 test('extension reload refreshes existing application views without disposing the layout', async () => {
   const source = await Application.create(options('source'))
   const preview = await Application.create(options('preview'))
-  const replacement = { id: 'sample', browser: 'blob:new' }
+  const replacement = { browser: 'blob:new', id: 'sample' }
   const uri = 'sample-memfs:///README.md'
   ApplicationRegistry.own('preview', 100)
-  ViewletStates.set(100, { moduleId: 'Editor', factory: {}, state: { uid: 100, uri, applicationId: 'preview' }, renderedState: { uid: 100 } })
+  ViewletStates.set(100, { factory: {}, moduleId: 'Editor', renderedState: { uid: 100 }, state: { applicationId: 'preview', uid: 100, uri } })
   ApplicationRegistry.own('preview', 101)
-  ViewletStates.set(101, { moduleId: 'ExtensionView', factory: {}, state: { uid: 101, applicationId: 'preview' }, renderedState: { uid: 101 } })
+  ViewletStates.set(101, { factory: {}, moduleId: 'ExtensionView', renderedState: { uid: 101 }, state: { applicationId: 'preview', uid: 101 } })
   await Application.execute('preview', 'Extensions.reload', 'sample', replacement)
   expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith('Extensions.reloadApplicationExtension', 'preview', 'sample', replacement)
   expect(Viewlet.executeViewletCommand).toHaveBeenCalledWith(100, 'loadContent', undefined, { preserveFocus: true })
@@ -269,9 +269,9 @@ test('a failed extension replacement leaves application views mounted and does n
 })
 
 test('loads workspace ports before the initial panel is registered', async () => {
-  const ports = [{ port: 3000, forwardedAddress: 'https://test-3000.app.github.dev/' }]
+  const ports = [{ forwardedAddress: 'https://test-3000.app.github.dev/', port: 3000 }]
   jest.mocked(ExtensionManagementWorker.invoke).mockResolvedValueOnce([ports])
-  expect(await Application.executeForView(12345, 'PortProvider.getPorts', 'codespaces://test/app')).toEqual(ports)
+  expect(await Application.executeForView(12_345, 'PortProvider.getPorts', 'codespaces://test/app')).toEqual(ports)
   expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
     'Extensions.executeProvidersByEvent',
     'onPorts:codespaces',
@@ -283,13 +283,13 @@ test('loads workspace ports before the initial panel is registered', async () =>
 test('routes Remote SSH forwarding from the main workspace view', async () => {
   WorkspaceState.state.workspaceUri = 'remote-ssh://host/work'
   jest.mocked(ExtensionManagementWorker.invoke).mockResolvedValueOnce({ localPort: 3000 })
-  await expect(Application.executeForView(12345, 'PortProvider.forwardPort', 3000)).resolves.toEqual({ localPort: 3000 })
+  await expect(Application.executeForView(12_345, 'PortProvider.forwardPort', 3000)).resolves.toEqual({ localPort: 3000 })
   expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith('Extensions.executeCommand', 'remote-ssh.forwardPort', 'remote-ssh://host/work', 3000)
 })
 
 test('routes stopping Remote SSH forwarding from the main workspace view', async () => {
   WorkspaceState.state.workspaceUri = 'remote-ssh://host/work'
-  await Application.executeForView(12345, 'PortProvider.stopForwardPort', 3000)
+  await Application.executeForView(12_345, 'PortProvider.stopForwardPort', 3000)
   expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
     'Extensions.executeCommand',
     'remote-ssh.stopForwardPort',
@@ -343,7 +343,7 @@ test('dialog entry points create a widget in the calling application before an i
   await Application.create(options('source'))
   await Application.create(options('preview'))
   jest.clearAllMocks()
-  const warning = { title: 'Warning', message: 'Continue?', type: 'info' }
+  const warning = { message: 'Continue?', title: 'Warning', type: 'info' }
   await Application.execute('preview', 'Dialog.showWarning', warning)
   await Application.execute('source', 'Dialog.show', { message: 'Source dialog', type: 'info' })
   expect(Viewlet.openWidgetForApplication).toHaveBeenNthCalledWith(1, 'preview', 'Dialog', { ...warning, type: 'warning' })

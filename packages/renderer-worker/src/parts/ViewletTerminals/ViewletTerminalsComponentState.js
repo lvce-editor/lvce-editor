@@ -19,7 +19,11 @@ export const setComponentState = (currentState, componentState) => {
     }
     const currentTerminalUids = getTerminalUids(currentTab)
     const terminalUids = getTerminalUids(tab)
-    if (!Array.isArray(terminalUids) || terminalUids.length !== currentTerminalUids.length || terminalUids.some((uid, terminalIndex) => uid !== currentTerminalUids[terminalIndex])) {
+    if (
+      !Array.isArray(terminalUids) ||
+      terminalUids.length !== currentTerminalUids.length ||
+      terminalUids.some((uid, terminalIndex) => uid !== currentTerminalUids[terminalIndex])
+    ) {
       throw new Error('Terminals splits must keep their current identities')
     }
     if (typeof tab.label !== 'string') {

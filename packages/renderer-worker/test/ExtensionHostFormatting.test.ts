@@ -29,12 +29,12 @@ test('executeFormattingProvider', async () => {
   expect(await ExtensionHostFormatting.executeFormattingProvider(editor)).toBe('test content')
   expect(ExtensionHostEditor.execute).toHaveBeenCalledTimes(1)
   expect(ExtensionHostEditor.execute).toHaveBeenCalledWith({
+    args: [],
+    combineResults: expect.any(Function),
     editor,
     event: ExtensionHostActivationEvent.OnFormatting,
     method: 'ExtensionHostFormatting.executeFormattingProvider',
-    args: [],
     noProviderFoundMessage: 'No formatting provider found',
-    combineResults: expect.any(Function),
   })
 })
 

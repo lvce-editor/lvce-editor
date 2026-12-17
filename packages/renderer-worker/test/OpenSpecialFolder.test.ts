@@ -15,20 +15,20 @@ jest.unstable_mockModule('../src/parts/SharedProcess/SharedProcess.js', () => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
-    platform: PlatformType.Remote,
+    assetDir: '',
     getPlatform: () => {
       return PlatformType.Remote
     },
-    assetDir: '',
+    platform: PlatformType.Remote,
   }
 })
 
 jest.unstable_mockModule('../src/parts/PlatformPaths/PlatformPaths.js', () => {
   return {
-    getLogsDir: jest.fn(() => {
+    getConfigPath: jest.fn(() => {
       throw new Error('not implemented')
     }),
-    getConfigPath: jest.fn(() => {
+    getLogsDir: jest.fn(() => {
       throw new Error('not implemented')
     }),
   }

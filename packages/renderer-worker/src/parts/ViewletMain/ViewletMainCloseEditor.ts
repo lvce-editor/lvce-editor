@@ -1,21 +1,21 @@
+import type { MainState } from './ViewletMainTypes.ts'
 import * as Assert from '../Assert/Assert.ts'
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import { closeAllEditors } from './ViewletMainCloseAllEditors.ts'
-import type { MainState } from './ViewletMainTypes.ts'
 
 export const closeEditor = (state: MainState, index: number) => {
   Assert.object(state)
   Assert.number(index)
-  const { groups, activeGroupIndex } = state
+  const { activeGroupIndex, groups } = state
   if (groups.length === 0) {
     return {
-      newState: state,
       commands: [],
+      newState: state,
     }
   }
   const group = groups[activeGroupIndex]
   // @ts-ignore
-  const { editors, x, y, activeIndex } = group
+  const { activeIndex, editors, x, y } = group
   if (editors.length === 1) {
     return closeAllEditors(state)
   }
@@ -23,7 +23,7 @@ export const closeEditor = (state: MainState, index: number) => {
     const oldEditor = editors[index]
     const newEditors = [...editors.slice(0, index), ...editors.slice(index + 1)]
     const newActiveIndex = index === 0 ? index : index - 1
-    const uid = oldEditor.uid
+    const { uid } = oldEditor
     const commands = [...Viewlet.disposeFunctional(uid)]
     // const instance = Viewlet.create(id, 'uri', left, top, width, height)
     // TODO ideally content would load synchronously and there would be one layout and one paint for opening the new tab
@@ -39,17 +39,17 @@ export const closeEditor = (state: MainState, index: number) => {
     // })
     const newGroup = {
       ...group,
-      editors: newEditors,
       activeIndex: newActiveIndex,
+      editors: newEditors,
       focusedIndex: newActiveIndex,
     }
     const newGroups = [...groups.slice(0, activeGroupIndex), newGroup, ...groups.slice(activeGroupIndex + 1)]
     return {
+      commands,
       newState: {
         ...state,
         groups: newGroups,
       },
-      commands,
     }
   }
   const newEditors = [...editors.slice(0, index), ...editors.slice(index + 1)]
@@ -59,16 +59,16 @@ export const closeEditor = (state: MainState, index: number) => {
   }
   const newGroup = {
     ...group,
-    editors: newEditors,
     activeIndex: newActiveIndex,
+    editors: newEditors,
     focusedIndex: newActiveIndex,
   }
   const newGroups = [...groups.slice(0, activeGroupIndex), newGroup, ...groups.slice(activeGroupIndex + 1)]
   return {
+    commands: [],
     newState: {
       ...state,
       groups: newGroups,
     },
-    commands: [],
   }
 }

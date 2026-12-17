@@ -67,10 +67,7 @@ export const hydrate = async () => {
     return
   }
   try {
-    const [settingsPath, keyBindingsPath] = await Promise.all([
-      PlatformPaths.getUserSettingsPath(),
-      PlatformPaths.getUserKeyBindingsPath(),
-    ])
+    const [settingsPath, keyBindingsPath] = await Promise.all([PlatformPaths.getUserSettingsPath(), PlatformPaths.getUserKeyBindingsPath()])
     const settingsDirectory = GetPathDirName.getPathDirName(settingsPath)
     settingsUri = PathToFileUri.pathToFileUri(settingsPath)
     keyBindingsUri = PathToFileUri.pathToFileUri(keyBindingsPath)

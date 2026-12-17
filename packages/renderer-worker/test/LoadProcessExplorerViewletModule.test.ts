@@ -45,8 +45,7 @@ test('keeps electron platform with an active workspace connection', async () => 
 
   const module = await LoadProcessExplorerViewletModule.loadProcessExplorerViewletModule(PlatformType.Electron)
 
-  const state = module.create(7, 'process-explorer://', 1, 2, 3, 4)
-  const { platform } = state
+  const { platform } = module.create(7, 'process-explorer://', 1, 2, 3, 4)
   expect(platform).toBe(PlatformType.Electron)
 })
 

@@ -104,10 +104,10 @@ const getDiagnosticsForUri = async (dependencies: DiagnosticsDependencies, uri: 
 }
 
 /**
- * Runs the diagnostic providers for the given uris and returns their current diagnostics.
- * Without uris, it uses the documents open in the editor (at most `maxUris`).
- * Explicitly requested uris fail when they cannot be read; open editors that cannot be read are skipped.
- */
+Runs the diagnostic providers for the given uris and returns their current diagnostics.
+Without uris, it uses the documents open in the editor (at most `maxUris`).
+Explicitly requested uris fail when they cannot be read; open editors that cannot be read are skipped.
+*/
 export const getDiagnosticsWithDependencies = async (
   dependencies: DiagnosticsDependencies,
   uris?: unknown,

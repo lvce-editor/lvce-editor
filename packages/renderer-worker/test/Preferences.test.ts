@@ -38,10 +38,10 @@ jest.unstable_mockModule('../src/parts/SharedProcess/SharedProcess.js', () => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
+    assetDir: '',
     getPlatform: jest.fn(() => {
       return PlatformType.Remote
     }),
-    assetDir: '',
   }
 })
 
@@ -92,8 +92,8 @@ test('hydrate', async () => {
     switch (method) {
       case 'Preferences.getAll':
         return {
-          'editor.fontSize': 14,
           'editor.fontFamily': "'Fira Code'",
+          'editor.fontSize': 14,
         }
       default:
         throw new Error('unexpected message')
@@ -103,15 +103,15 @@ test('hydrate', async () => {
   RendererProcess.invoke.mockImplementation(() => {})
   await Preferences.hydrate()
   expect(Preferences.state).toEqual({
-    'editor.fontSize': 14,
     'editor.fontFamily': "'Fira Code'",
+    'editor.fontSize': 14,
   })
 })
 
 test('reload replaces preferences and emits a change event', async () => {
   Object.assign(Preferences.state, {
-    'workbench.iconTheme': null,
     stale: true,
+    'workbench.iconTheme': null,
   })
   // @ts-ignore
   SharedProcess.invoke.mockImplementation((method) => {
@@ -203,10 +203,10 @@ test.skip('set', async () => {
   // @ts-ignore
   SharedProcess.invoke.mockImplementation((method, ...params) => {
     switch (method) {
-      case 'Platform.getUserSettingsPath':
-        return '/test/settings.json'
       case 'FileSystem.writeFile':
         return null
+      case 'Platform.getUserSettingsPath':
+        return '/test/settings.json'
       default:
         throw new Error('unexpected message')
     }

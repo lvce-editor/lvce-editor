@@ -2,11 +2,10 @@ import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.
 
 export const {
   Commands,
-  Css,
-  Events,
-  Variables,
   create,
+  Css,
   dispose,
+  Events,
   getCommands,
   getKeyBindings,
   getMenus,
@@ -25,4 +24,5 @@ export const {
   renderTitle,
   resize,
   saveState,
+  Variables,
 } = createWorkerViewlet({ workerId: 'cookieImportView' })

@@ -317,7 +317,7 @@ test('an unavailable web terminal shows its explanation without creating a proce
   const state = await ViewletTerminal2.loadContent(ViewletTerminal2.create(55), undefined, { args: [], command: '', spawnError })
   await ViewletTerminal2.loadContentLater(state)
   await ViewletTerminal2.handleInput(state, 'input')
-  await ViewletTerminal2.resize(state, { width: 800, height: 600 })
+  await ViewletTerminal2.resize(state, { height: 600, width: 800 })
   await ViewletTerminal2.dispose(state)
   expect(terminalWorkerInvoke).not.toHaveBeenCalled()
   expect(rendererProcessInvoke).toHaveBeenCalledWith('Viewlet.send', 55, 'write', new TextEncoder().encode(`\r\n${spawnError}\r\n`))

@@ -1,13 +1,13 @@
-import { isCompactTitleBar } from '../ViewletLayout/IsCompactTitleBar.ts'
-import * as VirtualDomElements from '../VirtualDomElements/VirtualDomElements.js'
-import * as SideBarLocationType from '../SideBarLocationType/SideBarLocationType.js'
+import type { LayoutState } from '../ViewletLayout/LayoutState.ts'
 import * as DomEventListenerFunctions from '../DomEventListenerFunctions/DomEventListenerFunctions.js'
 import * as PreviewOrientation from '../PreviewOrientation/PreviewOrientation.js'
-import type { LayoutState } from '../ViewletLayout/LayoutState.ts'
+import * as SideBarLocationType from '../SideBarLocationType/SideBarLocationType.js'
+import { isCompactTitleBar } from '../ViewletLayout/IsCompactTitleBar.ts'
+import * as VirtualDomElements from '../VirtualDomElements/VirtualDomElements.js'
 import { text } from '../VirtualDomHelpers/VirtualDomHelpers.js'
 
 const getMainContentsVirtualDom = (state: LayoutState) => {
-  const { mainVisible, mainId, panelSashVisible, panelVisible, panelId } = state
+  const { mainId, mainVisible, panelId, panelSashVisible, panelVisible } = state
   const children: any[] = []
 
   if (mainVisible && mainId !== -1) {
@@ -30,9 +30,9 @@ const getMainContentsVirtualDom = (state: LayoutState) => {
 
   return [
     {
-      type: VirtualDomElements.Div,
-      className: 'MainContents',
       childCount: children.length,
+      className: 'MainContents',
+      type: VirtualDomElements.Div,
     },
     ...children,
   ]
@@ -41,18 +41,18 @@ const getMainContentsVirtualDom = (state: LayoutState) => {
 const getSashSideBarDom = () => {
   return [
     {
-      type: VirtualDomElements.Button,
+      childCount: 1,
       className: 'Viewlet Sash SashVertical SashSideBar',
-      tabIndex: -1,
-      role: 'none',
+      onContextMenu: DomEventListenerFunctions.HandleContextMenu,
       onDblClick: DomEventListenerFunctions.HandleSashDoubleClick,
       onPointerDown: DomEventListenerFunctions.HandleSashSideBarPointerDown,
-      onContextMenu: DomEventListenerFunctions.HandleContextMenu,
-      childCount: 1,
+      role: 'none',
+      tabIndex: -1,
+      type: VirtualDomElements.Button,
     },
     {
-      type: VirtualDomElements.Div,
       childCount: 0,
+      type: VirtualDomElements.Div,
     },
   ]
 }
@@ -60,68 +60,68 @@ const getSashSideBarDom = () => {
 const getSashSecondarySideBarDom = () => {
   return [
     {
-      type: VirtualDomElements.Button,
-      className: 'Viewlet Sash SashVertical SashSecondarySideBar',
-      tabIndex: -1,
-      role: 'none',
-      onPointerDown: DomEventListenerFunctions.HandleSashSecondarySideBarPointerDown,
-      onContextMenu: DomEventListenerFunctions.HandleContextMenu,
       childCount: 1,
+      className: 'Viewlet Sash SashVertical SashSecondarySideBar',
+      onContextMenu: DomEventListenerFunctions.HandleContextMenu,
+      onPointerDown: DomEventListenerFunctions.HandleSashSecondarySideBarPointerDown,
+      role: 'none',
+      tabIndex: -1,
+      type: VirtualDomElements.Button,
     },
     {
-      type: VirtualDomElements.Div,
       childCount: 0,
+      type: VirtualDomElements.Div,
     },
   ]
 }
 
 const getSashPreviewDom = () => {
   return {
-    type: VirtualDomElements.Div,
     className: 'Viewlet Sash SashVertical SashPreview',
-    tabIndex: -1,
-    role: 'none',
+    onContextMenu: DomEventListenerFunctions.HandleContextMenu,
     onDblClick: DomEventListenerFunctions.HandleSashPreviewDoubleClick,
     onPointerDown: DomEventListenerFunctions.HandleSashPreviewPointerDown,
-    onContextMenu: DomEventListenerFunctions.HandleContextMenu,
+    role: 'none',
+    tabIndex: -1,
+    type: VirtualDomElements.Div,
   }
 }
 
 const getSashSecondaryPreviewDom = (horizontal = false) => {
   return {
-    type: VirtualDomElements.Div,
     className: `Viewlet Sash ${horizontal ? 'SashHorizontal' : 'SashVertical'} SashSecondaryPreview`,
-    tabIndex: -1,
-    role: 'none',
-    onPointerDown: DomEventListenerFunctions.HandleSashSecondaryPreviewPointerDown,
     onContextMenu: DomEventListenerFunctions.HandleContextMenu,
+    onPointerDown: DomEventListenerFunctions.HandleSashSecondaryPreviewPointerDown,
+    role: 'none',
+    tabIndex: -1,
+    type: VirtualDomElements.Div,
   }
 }
 
 const getSashPanelDom = () => {
   return {
-    type: VirtualDomElements.Div,
     className: 'Viewlet Sash SashHorizontal SashPanel',
-    tabIndex: -1,
-    role: 'none',
-    onPointerDown: DomEventListenerFunctions.HandleSashPanelPointerDown,
     onContextMenu: DomEventListenerFunctions.HandleContextMenu,
+    onPointerDown: DomEventListenerFunctions.HandleSashPanelPointerDown,
+    role: 'none',
+    tabIndex: -1,
+    type: VirtualDomElements.Div,
   }
 }
 
 const getActivityBarDom = (activityBarId: number) => [
-  { type: VirtualDomElements.Div, className: 'ActivityBarLayout', childCount: 1, onWheel: 'handleActivityBarWheel' },
+  { childCount: 1, className: 'ActivityBarLayout', onWheel: 'handleActivityBarWheel', type: VirtualDomElements.Div },
   activityBarId === -1
-    ? { type: VirtualDomElements.Div, className: 'Viewlet ActivityBar', childCount: 0 }
+    ? { childCount: 0, className: 'Viewlet ActivityBar', type: VirtualDomElements.Div }
     : { type: VirtualDomElements.Reference, uid: activityBarId },
 ]
 
 const getSideBarDom = (sideBarId: number) => {
   if (sideBarId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet SideBar',
       childCount: 0,
+      className: 'Viewlet SideBar',
+      type: VirtualDomElements.Div,
     }
   }
   return {
@@ -133,9 +133,9 @@ const getSideBarDom = (sideBarId: number) => {
 const getSecondarySideBarDom = (secondarySideBarId: number) => {
   if (secondarySideBarId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet SecondarySideBar',
       childCount: 0,
+      className: 'Viewlet SecondarySideBar',
+      type: VirtualDomElements.Div,
     }
   }
   return {
@@ -145,43 +145,42 @@ const getSecondarySideBarDom = (secondarySideBarId: number) => {
 }
 
 const getSettingsDom = (uid: number) => [
-  { type: VirtualDomElements.Div, className: 'AiNativeSettings', childCount: 2 },
-  { type: VirtualDomElements.Div, className: 'AiNativeSettingsHeader', childCount: 2 },
-  { type: VirtualDomElements.Div, className: 'AiNativeSettingsTitle', childCount: 1 },
+  { childCount: 2, className: 'AiNativeSettings', type: VirtualDomElements.Div },
+  { childCount: 2, className: 'AiNativeSettingsHeader', type: VirtualDomElements.Div },
+  { childCount: 1, className: 'AiNativeSettingsTitle', type: VirtualDomElements.Div },
   text('Settings'),
   {
-    type: VirtualDomElements.Button,
-    className: 'IconButton AiNativeSettingsClose',
     ariaLabel: 'Close Settings',
-    title: 'Close Settings',
-    onClick: 'closeSettings',
     childCount: 1,
+    className: 'IconButton AiNativeSettingsClose',
+    onClick: 'closeSettings',
+    title: 'Close Settings',
+    type: VirtualDomElements.Button,
   },
-  { type: VirtualDomElements.Div, className: 'MaskIcon MaskIconClose', childCount: 0 },
+  { childCount: 0, className: 'MaskIcon MaskIconClose', type: VirtualDomElements.Div },
   { type: VirtualDomElements.Reference, uid },
 ]
 
 const getMainDom = (mainId: number) => {
   if (mainId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet Main',
       childCount: 0,
+      className: 'Viewlet Main',
+      type: VirtualDomElements.Div,
     }
-  } else {
-    return {
-      type: VirtualDomElements.Reference,
-      uid: mainId,
-    }
+  }
+  return {
+    type: VirtualDomElements.Reference,
+    uid: mainId,
   }
 }
 
 const getPreviewDom = (previewId: number) => {
   if (previewId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet Preview',
       childCount: 0,
+      className: 'Viewlet Preview',
+      type: VirtualDomElements.Div,
     }
   }
   return {
@@ -193,9 +192,9 @@ const getPreviewDom = (previewId: number) => {
 const getSecondaryPreviewDom = (secondaryPreviewId: number) => {
   if (secondaryPreviewId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet SecondaryPreview',
       childCount: 0,
+      className: 'Viewlet SecondaryPreview',
+      type: VirtualDomElements.Div,
     }
   }
   return {
@@ -284,15 +283,15 @@ const getVerticalPreviewAreasDom = (state: LayoutState) => {
 
 const getContentAreaVirtualDomLeft = (state: LayoutState) => {
   const {
-    activityBarVisible,
     activityBarId,
-    sideBarVisible,
+    activityBarVisible,
+    mainId,
+    mainVisible,
+    secondarySideBarId,
+    secondarySideBarVisible,
     sideBarId,
     sideBarSashVisible,
-    mainVisible,
-    mainId,
-    secondarySideBarVisible,
-    secondarySideBarId,
+    sideBarVisible,
   } = state
   const children: any[] = []
 
@@ -327,9 +326,9 @@ const getContentAreaVirtualDomLeft = (state: LayoutState) => {
 
   return [
     {
-      type: VirtualDomElements.Div,
-      className: 'ContentArea',
       childCount: children.length + delta,
+      className: 'ContentArea',
+      type: VirtualDomElements.Div,
     },
     ...children,
   ]
@@ -337,15 +336,15 @@ const getContentAreaVirtualDomLeft = (state: LayoutState) => {
 
 const getContentAreaVirtualDomRight = (state: LayoutState) => {
   const {
-    secondarySideBarVisible,
-    secondarySideBarId,
-    mainVisible,
+    activityBarId,
+    activityBarVisible,
     mainId,
+    mainVisible,
+    secondarySideBarId,
+    secondarySideBarVisible,
+    sideBarId,
     sideBarSashVisible,
     sideBarVisible,
-    sideBarId,
-    activityBarVisible,
-    activityBarId,
   } = state
   const children: any[] = []
   let delta = 0
@@ -376,9 +375,9 @@ const getContentAreaVirtualDomRight = (state: LayoutState) => {
   }
   return [
     {
-      type: VirtualDomElements.Div,
-      className: 'ContentArea',
       childCount: children.length + delta,
+      className: 'ContentArea',
+      type: VirtualDomElements.Div,
     },
     ...children,
   ]
@@ -387,44 +386,41 @@ const getContentAreaVirtualDomRight = (state: LayoutState) => {
 const getTitleBarDom = (titleBarId: number) => {
   if (titleBarId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet TitleBar',
       childCount: 0,
+      className: 'Viewlet TitleBar',
+      type: VirtualDomElements.Div,
     }
-  } else {
-    return {
-      type: VirtualDomElements.Reference,
-      uid: titleBarId,
-    }
+  }
+  return {
+    type: VirtualDomElements.Reference,
+    uid: titleBarId,
   }
 }
 
 const getStatusBarDom = (statusBarId: number) => {
   if (statusBarId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet StatusBar',
       childCount: 0,
+      className: 'Viewlet StatusBar',
+      type: VirtualDomElements.Div,
     }
-  } else {
-    return {
-      type: VirtualDomElements.Reference,
-      uid: statusBarId,
-    }
+  }
+  return {
+    type: VirtualDomElements.Reference,
+    uid: statusBarId,
   }
 }
 const getPanelDom = (panelId: number) => {
   if (panelId === -1) {
     return {
-      type: VirtualDomElements.Div,
-      className: 'Viewlet Panel',
       childCount: 0,
+      className: 'Viewlet Panel',
+      type: VirtualDomElements.Div,
     }
-  } else {
-    return {
-      type: VirtualDomElements.Reference,
-      uid: panelId,
-    }
+  }
+  return {
+    type: VirtualDomElements.Reference,
+    uid: panelId,
   }
 }
 
@@ -437,7 +433,7 @@ const getContentAreaVirtualDom = (state: LayoutState) => {
 }
 
 const getWorkbenchMainDom = (state: LayoutState) => {
-  const { panelVisible, panelId, statusBarVisible, statusBarId } = state
+  const { panelId, panelVisible, statusBarId, statusBarVisible } = state
   const children: any[] = [...getContentAreaVirtualDom(state)]
   let childCount = 1
 
@@ -476,11 +472,11 @@ const getWorkbenchBodyDom = (state: LayoutState) => {
     const right = state.previewVisible ? getPreviewAreaDom(previewId, previewActionsUid, false) : []
     return [
       {
-        type: VirtualDomElements.Div,
-        className: 'WorkbenchBody BrowserBottomLeft',
         childCount: 1 + Number(state.previewVisible) + Number(previewSashVisible),
+        className: 'WorkbenchBody BrowserBottomLeft',
+        type: VirtualDomElements.Div,
       },
-      { type: VirtualDomElements.Div, className: 'BrowserLeftColumn', childCount: 2 + Number(secondaryPreviewSashVisible) },
+      { childCount: 2 + Number(secondaryPreviewSashVisible), className: 'BrowserLeftColumn', type: VirtualDomElements.Div },
       ...getWorkbenchMainDom(state),
       ...(secondaryPreviewSashVisible ? [getSashSecondaryPreviewDom(true)] : []),
       ...getPreviewAreaDom(secondaryPreviewId, secondaryPreviewActionsUid, true),
@@ -540,16 +536,16 @@ const getWorkbenchBodyDom = (state: LayoutState) => {
 }
 
 export const getLayoutVirtualDom = (state: LayoutState) => {
-  const { titleBarVisible, titleBarId, panelSashVisible, widgetReferences = [], mountedViewletsBySource = {} } = state
+  const { mountedViewletsBySource = {}, panelSashVisible, titleBarId, titleBarVisible, widgetReferences = [] } = state
   const dom: any[] = []
   let workbenchChildCount = 0
 
   dom.push({
-    type: VirtualDomElements.Div,
-    id: state.applicationId === undefined ? 'Workbench' : `Workbench-${state.uid}`,
-    className: `Viewlet Layout Workbench new${state.titleBarless ? ' TitleBarless' : ''}${isCompactTitleBar(state) ? ' CompactTitleBar' : ''}`,
-    role: 'application',
     childCount: 0,
+    className: `Viewlet Layout Workbench new${state.titleBarless ? ' TitleBarless' : ''}${isCompactTitleBar(state) ? ' CompactTitleBar' : ''}`,
+    id: state.applicationId === undefined ? 'Workbench' : `Workbench-${state.uid}`,
+    role: 'application',
+    type: VirtualDomElements.Div,
   })
 
   if (state.aiNativeLayout) {
@@ -585,27 +581,29 @@ export const getLayoutVirtualDom = (state: LayoutState) => {
   ])
   const showAllWidgets = mountedSources.length === 0
   for (const widget of widgetReferences) {
-    if (showAllWidgets || mountedViewlets.has(widget.parentUid)) {
-      workbenchChildCount++
-      dom.push({
-        type: VirtualDomElements.Reference,
-        uid: widget.uid,
-      })
+    if (!(showAllWidgets || mountedViewlets.has(widget.parentUid))) {
+      continue
     }
+
+    workbenchChildCount++
+    dom.push({
+      type: VirtualDomElements.Reference,
+      uid: widget.uid,
+    })
   }
 
   if (state.browserTabDragSource !== undefined) {
     workbenchChildCount++
     const returningToPreview = state.browserTabDragSource === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft'
     dom.push({
-      type: VirtualDomElements.Div,
-      className: returningToPreview ? 'BrowserPreviewDropTarget' : 'BrowserBottomLeftDropTarget',
+      ariaLabel: returningToPreview ? 'Move browser tab to preview' : 'Move browser tab below editor',
       childCount: 0,
-      onDragOver: 'handleBrowserTabDragOver',
+      className: returningToPreview ? 'BrowserPreviewDropTarget' : 'BrowserBottomLeftDropTarget',
       onDragLeave: 'handleBrowserTabDragLeave',
+      onDragOver: 'handleBrowserTabDragOver',
       onDrop: 'handleBrowserTabDrop',
       role: 'region',
-      ariaLabel: returningToPreview ? 'Move browser tab to preview' : 'Move browser tab below editor',
+      type: VirtualDomElements.Div,
     })
   }
 
@@ -616,34 +614,34 @@ export const getLayoutVirtualDom = (state: LayoutState) => {
     workbenchChildCount++
     dom.push(
       {
-        type: VirtualDomElements.Div,
-        className: 'WorkspaceProgressOverlay',
         childCount: 1,
+        className: 'WorkspaceProgressOverlay',
+        type: VirtualDomElements.Div,
       },
       {
-        type: VirtualDomElements.Div,
-        className: 'WorkspaceProgressDialog',
-        role: 'dialog',
         ariaLabel: progressTitle,
         ariaModal: true,
         childCount: 3,
-      },
-      {
-        type: VirtualDomElements.Button,
-        className: 'WorkspaceProgressClose IconButton',
-        ariaLabel: cancelLabel,
-        title: cancelLabel,
-        onClick: DomEventListenerFunctions.HandleClickCancelWorkspaceProgress,
-        childCount: 1,
-      },
-      {
+        className: 'WorkspaceProgressDialog',
+        role: 'dialog',
         type: VirtualDomElements.Div,
-        className: 'MaskIcon MaskIconClose',
-        childCount: 0,
       },
-      { type: VirtualDomElements.Span, className: 'WorkspaceProgressTitle', childCount: 1 },
+      {
+        ariaLabel: cancelLabel,
+        childCount: 1,
+        className: 'WorkspaceProgressClose IconButton',
+        onClick: DomEventListenerFunctions.HandleClickCancelWorkspaceProgress,
+        title: cancelLabel,
+        type: VirtualDomElements.Button,
+      },
+      {
+        childCount: 0,
+        className: 'MaskIcon MaskIconClose',
+        type: VirtualDomElements.Div,
+      },
+      { childCount: 1, className: 'WorkspaceProgressTitle', type: VirtualDomElements.Span },
       text(progressTitle),
-      { type: VirtualDomElements.Span, className: 'WorkspaceProgressStage', childCount: 1 },
+      { childCount: 1, className: 'WorkspaceProgressStage', type: VirtualDomElements.Span },
       text(state.workspaceProgressMessage),
     )
   }

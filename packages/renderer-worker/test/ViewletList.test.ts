@@ -9,21 +9,21 @@ test('create', () => {
 test('focusFirst', async () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 1,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 1,
   }
   expect(ViewletList.focusFirst(state)).toMatchObject({ focusedIndex: 0 })
 })
@@ -36,21 +36,21 @@ test('focusFirst - no items', () => {
 test('focusLast', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 0,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 0,
   }
   expect(ViewletList.focusLast(state)).toMatchObject({
     focusedIndex: 1,
@@ -65,21 +65,21 @@ test('focusLast - no items', () => {
 test('focusNext', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 0,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 0,
   }
   expect(ViewletList.focusNext(state)).toMatchObject({ focusedIndex: 1 })
 })
@@ -87,21 +87,21 @@ test('focusNext', () => {
 test('focusNext - already at end', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 1,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 1,
   }
   expect(ViewletList.focusNext(state)).toBe(state)
 })
@@ -109,129 +109,129 @@ test('focusNext - already at end', () => {
 test('focusNextPage - scroll down one full page', () => {
   const state = {
     ...ViewletList.create(),
-    items: [
-      {
-        name: 'test extension 1',
-        authorId: 'test publisher 1',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-1',
-      },
-      {
-        name: 'test extension 2',
-        authorId: 'test publisher 2',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-2',
-      },
-      {
-        name: 'test extension 3',
-        authorId: 'test publisher 3',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-3',
-      },
-      {
-        name: 'test extension 4',
-        authorId: 'test publisher 4',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-4',
-      },
-      {
-        name: 'test extension 5',
-        authorId: 'test publisher 5',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-5',
-      },
-      {
-        name: 'test extension 6',
-        authorId: 'test publisher 6',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-6',
-      },
-    ],
-    minLineY: 0,
-    maxLineY: 3,
     focusedIndex: 0,
     height: ViewletList.ITEM_HEIGHT * 3,
+    items: [
+      {
+        authorId: 'test publisher 1',
+        id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 2',
+        id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 3',
+        id: 'test-publisher.test-extension-3',
+        name: 'test extension 3',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 4',
+        id: 'test-publisher.test-extension-4',
+        name: 'test extension 4',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 5',
+        id: 'test-publisher.test-extension-5',
+        name: 'test extension 5',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 6',
+        id: 'test-publisher.test-extension-6',
+        name: 'test extension 6',
+        version: '0.0.1',
+      },
+    ],
+    maxLineY: 3,
+    minLineY: 0,
   }
   expect(ViewletList.focusNextPage(state)).toMatchObject({
-    minLineY: 2,
-    maxLineY: 5,
     focusedIndex: 4,
+    maxLineY: 5,
+    minLineY: 2,
   })
 })
 
 test('focusNextPage - scroll down half a page', () => {
   const state = {
     ...ViewletList.create(),
-    items: [
-      {
-        name: 'test extension 1',
-        authorId: 'test publisher 1',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-1',
-      },
-      {
-        name: 'test extension 2',
-        authorId: 'test publisher 2',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-2',
-      },
-      {
-        name: 'test extension 3',
-        authorId: 'test publisher 3',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-3',
-      },
-      {
-        name: 'test extension 4',
-        authorId: 'test publisher 4',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-4',
-      },
-      {
-        name: 'test extension 5',
-        authorId: 'test publisher 5',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-5',
-      },
-      {
-        name: 'test extension 6',
-        authorId: 'test publisher 6',
-        version: '0.0.1',
-        id: 'test-publisher.test-extension-6',
-      },
-    ],
-    minLineY: 3,
-    maxLineY: 6,
     focusedIndex: 4,
     height: ViewletList.ITEM_HEIGHT * 3,
+    items: [
+      {
+        authorId: 'test publisher 1',
+        id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 2',
+        id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 3',
+        id: 'test-publisher.test-extension-3',
+        name: 'test extension 3',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 4',
+        id: 'test-publisher.test-extension-4',
+        name: 'test extension 4',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 5',
+        id: 'test-publisher.test-extension-5',
+        name: 'test extension 5',
+        version: '0.0.1',
+      },
+      {
+        authorId: 'test publisher 6',
+        id: 'test-publisher.test-extension-6',
+        name: 'test extension 6',
+        version: '0.0.1',
+      },
+    ],
+    maxLineY: 6,
+    minLineY: 3,
   }
   expect(ViewletList.focusNextPage(state)).toMatchObject({
-    minLineY: 3,
-    maxLineY: 6,
     focusedIndex: 5,
+    maxLineY: 6,
+    minLineY: 3,
   })
 })
 
 test('focusNextPage - already at end', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 1,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    minLineY: 1,
     maxLineY: 2,
-    focusedIndex: 1,
+    minLineY: 1,
   }
   expect(ViewletList.focusNextPage(state)).toBe(state)
 })
@@ -244,21 +244,21 @@ test('focusNext - no items', async () => {
 test('focusPrevious', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 1,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 1,
   }
   expect(ViewletList.focusPrevious(state)).toMatchObject({
     focusedIndex: 0,
@@ -268,21 +268,21 @@ test('focusPrevious', () => {
 test('focusPrevious - already at start', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 0,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 0,
   }
   expect(ViewletList.focusPrevious(state)).toBe(state)
 })
@@ -295,21 +295,21 @@ test('focusPrevious - no items', () => {
 test('focusPreviousPage - already at start', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 0,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 0,
   }
   expect(ViewletList.focusPreviousPage(state)).toBe(state)
 })
@@ -317,166 +317,166 @@ test('focusPreviousPage - already at start', () => {
 test('focusPreviousPage - scroll up one full page', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 3,
+    height: ViewletList.ITEM_HEIGHT * 3,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 3',
         authorId: 'test publisher 3',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-3',
+        name: 'test extension 3',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 4',
         authorId: 'test publisher 4',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-4',
+        name: 'test extension 4',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 5',
         authorId: 'test publisher 5',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-5',
+        name: 'test extension 5',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 6',
         authorId: 'test publisher 6',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-6',
+        name: 'test extension 6',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 3,
-    minLineY: 3,
     maxLineY: 6,
-    height: ViewletList.ITEM_HEIGHT * 3,
+    minLineY: 3,
   }
   expect(ViewletList.focusPreviousPage(state)).toMatchObject({
-    minLineY: 1,
-    maxLineY: 4,
     focusedIndex: 1,
+    maxLineY: 4,
+    minLineY: 1,
   })
 })
 
 test('focusPreviousPage - scroll up half a page', () => {
   const state = {
     ...ViewletList.create(),
+    focusedIndex: 1,
+    height: ViewletList.ITEM_HEIGHT * 3,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 3',
         authorId: 'test publisher 3',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-3',
+        name: 'test extension 3',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 4',
         authorId: 'test publisher 4',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-4',
+        name: 'test extension 4',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 5',
         authorId: 'test publisher 5',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-5',
+        name: 'test extension 5',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 6',
         authorId: 'test publisher 6',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-6',
+        name: 'test extension 6',
+        version: '0.0.1',
       },
     ],
-    focusedIndex: 1,
-    minLineY: 1,
     maxLineY: 4,
-    height: ViewletList.ITEM_HEIGHT * 3,
+    minLineY: 1,
   }
   expect(ViewletList.focusPreviousPage(state)).toMatchObject({
-    minLineY: 0,
-    maxLineY: 3,
     focusedIndex: 0,
+    maxLineY: 3,
+    minLineY: 0,
   })
 })
 
 test('handleWheel - scroll down', () => {
   const state = {
     ...ViewletList.create(),
+    deltaY: 0,
+    height: 124,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 3',
         authorId: 'test publisher 3',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-3',
+        name: 'test extension 3',
+        version: '0.0.1',
       },
     ],
-    height: 124,
-    deltaY: 0,
   }
   expect(ViewletList.handleWheel(state, 62)).toMatchObject({
-    minLineY: 1,
     deltaY: 62,
+    minLineY: 1,
   })
 })
 
 test('handleWheel - scroll up', () => {
   const state = {
     ...ViewletList.create(),
+    deltaY: 62,
+    height: 124,
     items: [
       {
-        name: 'test extension 1',
         authorId: 'test publisher 1',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-1',
+        name: 'test extension 1',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 2',
         authorId: 'test publisher 2',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-2',
+        name: 'test extension 2',
+        version: '0.0.1',
       },
       {
-        name: 'test extension 3',
         authorId: 'test publisher 3',
-        version: '0.0.1',
         id: 'test-publisher.test-extension-3',
+        name: 'test extension 3',
+        version: '0.0.1',
       },
     ],
-    height: 124,
-    deltaY: 62,
   }
   expect(ViewletList.handleWheel(state, -62)).toMatchObject({
     deltaY: 0,

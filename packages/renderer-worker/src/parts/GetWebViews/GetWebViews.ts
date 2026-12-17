@@ -6,10 +6,10 @@ import * as WebViews from '../WebViews/WebViews.ts'
 
 const getWebViewsDefault = async () => {
   switch (Platform.getPlatform()) {
-    case PlatformType.Web:
-      return GetWebViewsWeb.getWebViewsWeb()
     case PlatformType.Test:
       return []
+    case PlatformType.Web:
+      return GetWebViewsWeb.getWebViewsWeb()
     default:
       return GetWebViewsNode.getWebViewsNode()
   }

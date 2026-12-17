@@ -6,7 +6,7 @@ const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts'
 
 const getCssStatusBarHeight = async (): Promise<number> => {
   const css = await readFile(new URL('../../../static/css/parts/ViewletStatusBar.css', import.meta.url), 'utf8')
-  const match = css.match(/\.StatusBar\s*\{[^}]*?\bheight:\s*(\d+)px/)
+  const match = /\.StatusBar\s*\{[^}]*?\bheight:\s*(\d+)px/.exec(css)
   if (!match) {
     throw new Error('status bar height not found in ViewletStatusBar.css')
   }
@@ -32,8 +32,8 @@ test('side bar ends where the status bar starts', () => {
     activityBarVisible: true,
     activityBarWidth: 48,
     panelVisible: false,
+    sideBarMaxWidth: 9_999_999,
     sideBarMinWidth: 170,
-    sideBarMaxWidth: 9999999,
     sideBarVisible: true,
     sideBarWidth: 240,
     statusBarHeight: 23,

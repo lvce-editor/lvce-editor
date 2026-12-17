@@ -3,39 +3,39 @@ import * as FirstWorkerEventType from '../src/parts/FirstWorkerEventType/FirstWo
 import * as GetFirstWorkerEvent from '../src/parts/GetFirstWorkerEvent/GetFirstWorkerEvent.js'
 
 class TestWorker {
-  _onerror: any
-  _onmessage: any
+  #onerror: any
+  #onmessage: any
 
   constructor() {
-    this._onerror = undefined
-    this._onmessage = undefined
+    this.#onerror = undefined
+    this.#onmessage = undefined
   }
 
   get onmessage() {
-    return this._onmessage
+    return this.#onmessage
   }
 
   set onmessage(listener) {
-    this._onmessage = listener
+    this.#onmessage = listener
   }
 
   set onerror(listener) {
-    this._onerror = listener
+    this.#onerror = listener
   }
 
   get onerror() {
-    return this._onerror
+    return this.#onerror
   }
 
   dispatchMessage(event) {
-    if (this._onmessage) {
-      this._onmessage(event)
+    if (this.#onmessage) {
+      this.#onmessage(event)
     }
   }
 
   dispatchError(event) {
-    if (this._onerror) {
-      this._onerror(event)
+    if (this.#onerror) {
+      this.#onerror(event)
     }
   }
 }
@@ -46,8 +46,8 @@ test('getFirstWorkerEvent - message', async () => {
   const event = {}
   worker.dispatchMessage(event)
   expect(await promise).toEqual({
-    type: FirstWorkerEventType.Message,
     event,
+    type: FirstWorkerEventType.Message,
   })
   expect(worker.onmessage).toBeNull()
   expect(worker.onerror).toBeNull()
@@ -59,8 +59,8 @@ test('getFirstWorkerEvent - error', async () => {
   const event = {}
   worker.dispatchError(event)
   expect(await promise).toEqual({
-    type: FirstWorkerEventType.Error,
     event,
+    type: FirstWorkerEventType.Error,
   })
   expect(worker.onmessage).toBeNull()
   expect(worker.onerror).toBeNull()

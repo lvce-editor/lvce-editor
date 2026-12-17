@@ -5,10 +5,10 @@ import * as JsonRpc from '../src/parts/JsonRpc/JsonRpc.js'
 class NoErrorThrownError extends Error {}
 
 /**
- *
- * @param {any} promise
- * @returns {Promise<Error>}
- *  */
+
+@param {any} promise
+@returns {Promise<Error>}
+*/
 const getError = async (promise): Promise<any> => {
   try {
     await promise
@@ -49,8 +49,8 @@ test('invoke - error - string', async () => {
   expect(error.message).toBe('JsonRpc Error: something went wrong')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -64,8 +64,8 @@ test('invoke - error - TypeError', async () => {
         // @ts-ignore
         Callback.resolve(message.id, {
           error: {
-            type: 'TypeError',
             message: 'x is not a function',
+            type: 'TypeError',
           },
         })
       } else {
@@ -78,8 +78,8 @@ test('invoke - error - TypeError', async () => {
   expect(error.message).toBe('x is not a function')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -94,9 +94,9 @@ test('invoke - error - TypeError object', async () => {
         Callback.resolve(message.id, {
           error: {
             message: "Cannot set properties of undefined (setting 'id')",
+            name: 'TypeError',
             stack:
               "TypeError: Cannot set properties of undefined (setting 'id')\n    at Module.setFocusedIndex (/packages/renderer-process/src/parts/ViewletExplorer/ViewletExplorer.js:179:20)\n    at invoke",
-            name: 'TypeError',
             type: 'TypeError',
           },
         })
@@ -110,8 +110,8 @@ test('invoke - error - TypeError object', async () => {
   expect(error.message).toBe("Cannot set properties of undefined (setting 'id')")
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -125,8 +125,8 @@ test('invoke - error - SyntaxError', async () => {
         // @ts-ignore
         Callback.resolve(message.id, {
           error: {
-            type: 'SyntaxError',
             message: 'unexpected token',
+            type: 'SyntaxError',
           },
         })
       } else {
@@ -139,8 +139,8 @@ test('invoke - error - SyntaxError', async () => {
   expect(error.message).toBe('unexpected token')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -154,8 +154,8 @@ test('invoke - error - ReferenceError', async () => {
         // @ts-ignore
         Callback.resolve(message.id, {
           error: {
-            type: 'ReferenceError',
             message: 'x is not defined',
+            type: 'ReferenceError',
           },
         })
       } else {
@@ -168,8 +168,8 @@ test('invoke - error - ReferenceError', async () => {
   expect(error.message).toBe('x is not defined')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -193,8 +193,8 @@ test('invoke - error - null', async () => {
   expect(error.message).toBe('JsonRpc Error: null')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -218,8 +218,8 @@ test('invoke - error - empty object', async () => {
   expect(error.message).toBe('JsonRpc Error: [object Object]')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -233,9 +233,9 @@ test('invoke - error - DOMException', async () => {
         // @ts-ignore
         Callback.resolve(message.id, {
           error: {
-            type: 'DOMException',
-            name: 'AbortError',
             message: 'The user aborted a request.',
+            name: 'AbortError',
+            type: 'DOMException',
           },
         })
       } else {
@@ -317,9 +317,9 @@ test('invoke - error - method not found', async () => {
         // @ts-ignore
         Callback.resolve(message.id, {
           error: {
-            message: 'method not found',
-            code: -32000,
+            code: -32_000,
             data: '',
+            message: 'method not found',
           },
         })
       } else {
@@ -332,8 +332,8 @@ test('invoke - error - method not found', async () => {
   expect(error.message).toBe('method not found')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -356,8 +356,8 @@ test('invoke', async () => {
   expect(await JsonRpc.invoke(ipc, 'Test.execute', 'test message')).toEqual('success')
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })
@@ -380,8 +380,8 @@ test('invoke - result is of type number', async () => {
   expect(await JsonRpc.invoke(ipc, 'Test.execute', 'test message')).toEqual(0)
   expect(ipc.send).toHaveBeenCalledTimes(1)
   expect(ipc.send).toHaveBeenCalledWith({
-    jsonrpc: '2.0',
     id: expect.any(Number),
+    jsonrpc: '2.0',
     method: 'Test.execute',
     params: ['test message'],
   })

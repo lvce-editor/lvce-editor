@@ -6,8 +6,8 @@ beforeEach(() => {
 
 jest.unstable_mockModule('../src/parts/Logger/Logger.js', () => {
   return {
-    warn: jest.fn(),
     error: jest.fn(),
+    warn: jest.fn(),
   }
 })
 
@@ -17,8 +17,8 @@ const Logger = await import('../src/parts/Logger/Logger.js')
 test('safeTokenizeLine - error - missing lineState in return value', () => {
   const tokenizeLine = () => {}
   expect(SafeTokenizeLine.safeTokenizeLine('', tokenizeLine, 'test', {}, false)).toEqual({
-    tokens: [0, 4],
     lineState: {},
+    tokens: [0, 4],
   })
   expect(Logger.error).toHaveBeenCalledTimes(1)
   expect(Logger.error).toHaveBeenCalledWith(new Error('invalid tokenization result'))
@@ -31,8 +31,8 @@ test('safeTokenizeLine - error - missing tokens in return value', () => {
     }
   }
   expect(SafeTokenizeLine.safeTokenizeLine('', tokenizeLine, 'test', {}, false)).toEqual({
-    tokens: [0, 4],
     lineState: {},
+    tokens: [0, 4],
   })
   expect(Logger.error).toHaveBeenCalledTimes(1)
   expect(Logger.error).toHaveBeenCalledWith(new Error('invalid tokenization result'))
@@ -46,8 +46,8 @@ test('safeTokenizeLine - error - missing state in return value', () => {
     }
   }
   expect(SafeTokenizeLine.safeTokenizeLine('', tokenizeLine, 'test', {}, false)).toEqual({
-    tokens: [0, 4],
     lineState: {},
+    tokens: [0, 4],
   })
   expect(Logger.error).toHaveBeenCalledTimes(1)
   expect(Logger.error).toHaveBeenCalledWith(new Error('invalid tokenization result'))
@@ -57,19 +57,19 @@ test('safeTokenizeLine', () => {
   const tokenizeLine = () => {
     return {
       lineState: {},
+      state: 1,
       tokens: [
         {
-          type: 1,
           length: 4,
+          type: 1,
         },
       ],
-      state: 1,
     }
   }
   expect(SafeTokenizeLine.safeTokenizeLine('', tokenizeLine, 'test', {}, false)).toEqual({
-    tokens: [1, 4],
     lineState: {},
     state: 1,
+    tokens: [1, 4],
   })
   expect(Logger.error).not.toHaveBeenCalled()
 })
@@ -78,14 +78,14 @@ test('safeTokenizeLine - with array return', () => {
   const tokenizeLine = () => {
     return {
       lineState: {},
-      tokens: [{ type: 1, length: 4 }],
       state: 1,
+      tokens: [{ length: 4, type: 1 }],
     }
   }
   expect(SafeTokenizeLine.safeTokenizeLine('test', tokenizeLine, 'test', {}, false)).toEqual({
+    lineState: {},
     state: 1,
     tokens: [1, 4],
-    lineState: {},
   })
   expect(Logger.error).not.toHaveBeenCalled()
   expect(Logger.warn).toHaveBeenCalledTimes(1)

@@ -18,10 +18,10 @@ test('executeProviders invokes every isolated provider for the activation event'
   extensionManagementInvoke.mockResolvedValue([['first'], ['second']])
 
   const result = await ExtensionHostShared.executeProviders({
+    combineResults: (results) => results.flat(),
     event: 'onReferences:javascript',
     method: 'ExtensionHostReference.executeFileReferenceProvider',
     params: ['file:///test.js'],
-    combineResults: (results) => results.flat(),
   })
 
   expect(result).toEqual(['first', 'second'])
@@ -40,8 +40,8 @@ test('executeProviders returns the configured fallback when no provider matches'
     ExtensionHostShared.executeProviders({
       event: 'onStatusBarItem',
       method: 'ExtensionHostStatusBarItems.getStatusBarItems',
-      params: [],
       noProviderFoundResult: [],
+      params: [],
     }),
   ).resolves.toEqual([])
 })
@@ -53,8 +53,8 @@ test('executeProvider returns the first isolated provider result', async () => {
     ExtensionHostShared.executeProvider({
       event: 'onDebug:node',
       method: 'ExtensionHostDebug.resume',
-      params: ['node'],
       noProviderFoundMessage: 'no debug provider found',
+      params: ['node'],
     }),
   ).resolves.toBe('first')
 })
@@ -66,8 +66,8 @@ test('executeProvider reports a missing provider', async () => {
     ExtensionHostShared.executeProvider({
       event: 'onDebug:node',
       method: 'ExtensionHostDebug.resume',
-      params: ['node'],
       noProviderFoundMessage: 'no debug provider found',
+      params: ['node'],
     }),
   ).rejects.toThrow(new Error('no debug provider found'))
 })

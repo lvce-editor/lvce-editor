@@ -33,7 +33,7 @@ const flush = async () => {
   // Remove the snapshot before invoking workers: later notifications belong to
   // the next frame, even when they refer to a view currently being rendered.
   await Promise.allSettled(
-    [...requests.values()].map(async ({ render, resolve, reject }) => {
+    Array.from(requests.values(), async ({ render, resolve, reject }) => {
       try {
         resolve(await render())
       } catch (error) {

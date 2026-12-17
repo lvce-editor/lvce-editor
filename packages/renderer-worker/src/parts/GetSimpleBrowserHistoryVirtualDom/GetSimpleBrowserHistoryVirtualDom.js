@@ -29,7 +29,13 @@ const getFilteredEntries = (entries, searchValue) => {
   return filteredEntries
 }
 
-export const getSimpleBrowserHistoryVirtualDom = (entries, searchValue, inputValue = searchValue, scrollTop = 0, viewportHeight = defaultViewportHeight) => {
+export const getSimpleBrowserHistoryVirtualDom = (
+  entries,
+  searchValue,
+  inputValue = searchValue,
+  scrollTop = 0,
+  viewportHeight = defaultViewportHeight,
+) => {
   const filteredEntries = getFilteredEntries(entries, searchValue)
   const firstVisibleIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan)
   const lastVisibleIndex = Math.min(filteredEntries.length, Math.ceil((scrollTop + viewportHeight) / rowHeight) + overscan)
@@ -101,7 +107,12 @@ export const getSimpleBrowserHistoryVirtualDom = (entries, searchValue, inputVal
   dom.push({
     type: VirtualDomElements.Ul,
     className: 'SimpleBrowserHistoryList',
-    style: { boxSizing: 'border-box', height: `${filteredEntries.length * rowHeight}px`, paddingTop: `${topPadding}px`, paddingBottom: `${bottomPadding}px` },
+    style: {
+      boxSizing: 'border-box',
+      height: `${filteredEntries.length * rowHeight}px`,
+      paddingTop: `${topPadding}px`,
+      paddingBottom: `${bottomPadding}px`,
+    },
     childCount: visibleEntries.length,
   })
   for (const { entry, index } of visibleEntries) {

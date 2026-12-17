@@ -12,19 +12,19 @@ test.skip('render - add one keybinding', () => {
   const oldState = {
     ...ViewletKeyBindings.create(),
     filteredKeyBindings: [],
-    minLineY: 2,
     maxLineY: 3,
     maxVisibleItems: 1,
+    minLineY: 2,
   }
   const newState = {
     ...oldState,
     filteredKeyBindings: [
       {
-        rawKey: 'Enter',
+        command: 'EditorCompletion.selectCurrent',
         isCtrl: false,
         isShift: false,
         key: 'Enter',
-        command: 'EditorCompletion.selectCurrent',
+        rawKey: 'Enter',
         when: 'focus.editorCompletions',
       },
     ],
@@ -36,34 +36,34 @@ test.skip('render - add one keybinding', () => {
       'setTableDom',
       [
         {
-          childCount: 3,
           ariaLabel: 'KeyBindings',
           ariaRowCount: 1,
+          childCount: 3,
           className: 'KeyBindingsTable',
           type: VirtualDomElements.Table,
         },
         {
           childCount: 3,
-          type: VirtualDomElements.ColGroup,
           className: 'KeyBindingsTableColGroup',
+          type: VirtualDomElements.ColGroup,
         },
         {
           childCount: 0,
-          width: 0,
-          type: VirtualDomElements.Col,
           className: 'KeyBindingsTableCol',
+          type: VirtualDomElements.Col,
+          width: 0,
         },
         {
           childCount: 0,
-          width: 0,
-          type: VirtualDomElements.Col,
           className: 'KeyBindingsTableCol',
+          type: VirtualDomElements.Col,
+          width: 0,
         },
         {
           childCount: 0,
-          width: 0,
-          type: VirtualDomElements.Col,
           className: 'KeyBindingsTableCol',
+          type: VirtualDomElements.Col,
+          width: 0,
         },
         {
           childCount: 1,
@@ -71,8 +71,8 @@ test.skip('render - add one keybinding', () => {
           type: VirtualDomElements.THead,
         },
         {
-          childCount: 3,
           ariaRowIndex: 1,
+          childCount: 3,
           className: 'KeyBindingsTableRow',
           type: VirtualDomElements.Tr,
         },
@@ -122,17 +122,17 @@ test.skip('render - remove one keybinding', () => {
     ...ViewletKeyBindings.create(),
     filteredKeyBindings: [
       {
-        rawKey: 'Enter',
+        command: 'EditorCompletion.selectCurrent',
         isCtrl: false,
         isShift: false,
         key: 'Enter',
-        command: 'EditorCompletion.selectCurrent',
+        rawKey: 'Enter',
         when: 'focus.editorCompletions',
       },
     ],
-    minLineY: 2,
     maxLineY: 3,
     maxVisibleItems: 1,
+    minLineY: 2,
   }
   const newState = {
     ...oldState,
@@ -145,9 +145,9 @@ test.skip('render - remove one keybinding', () => {
       'setTableDom',
       [
         {
-          childCount: 3,
           ariaLabel: 'KeyBindings',
           ariaRowCount: 0,
+          childCount: 3,
           className: 'KeyBindingsTable',
           type: VirtualDomElements.Table,
         },
@@ -180,8 +180,8 @@ test.skip('render - remove one keybinding', () => {
           type: VirtualDomElements.THead,
         },
         {
-          childCount: 3,
           ariaRowIndex: 1,
+          childCount: 3,
           className: 'KeyBindingsTableRow',
           type: VirtualDomElements.Tr,
         },

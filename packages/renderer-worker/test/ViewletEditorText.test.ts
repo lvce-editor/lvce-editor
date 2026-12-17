@@ -145,7 +145,7 @@ test('loadContent - restores the editor worker state', async () => {
   })
   const state = ViewletEditorText.create(1, '/test/file.txt', 0, 0, 800, 600)
   const editorState = {
-    deltaY: 12000,
+    deltaY: 12_000,
     lines: ['saved content'],
     redoStack: [['redo']],
     undoStack: [['undo']],
@@ -283,8 +283,8 @@ test('loadContent - disables the editor file cache by default in e2e tests', asy
 
 test('loadContent - detects the language from the first line for an extensionless file', async () => {
   Languages.addLanguage({
-    id: 'javascript',
     firstLine: '^#!.*\\bnode',
+    id: 'javascript',
   })
   getTextEditorContent.mockReturnValue('#!/usr/bin/env node\n"use strict"')
   editorWorkerInvoke.mockImplementation((method) => {
@@ -340,10 +340,10 @@ test('handleSettingsChanged updates and rerenders the editor worker', async () =
   const commands = [['Viewlet.renderCanvas', '.EditorMinimap', 'EditorMinimapCanvas', 1, []]]
   editorWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'Editor.handleSettingsChanged':
-        return undefined
       case 'Editor.diff2':
         return [1]
+      case 'Editor.handleSettingsChanged':
+        return undefined
       case 'Editor.render2':
         return commands
       default:
@@ -364,46 +364,46 @@ test('handleSettingsChanged updates and rerenders the editor worker', async () =
 test('resize - increase height', async () => {
   editorWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'Editor.resize':
-        return undefined
       case 'Editor.diff2':
         return [1]
       case 'Editor.render2':
         return [['setRows']]
+      case 'Editor.resize':
+        return undefined
       default:
         throw new Error(`unexpected method ${method}`)
     }
   })
   const state = {
     ...ViewletEditorText.create(0, '', 0, 0, 20, 20),
-    lines: ['line 1', 'line 2', 'line 3', 'line 4', 'line 5'],
-    minLineY: 0,
-    maxLineY: 1,
-    numberOfVisibleLines: 1,
-    focused: true,
-    width: 800,
     differences: [0, 0, 0, 0],
+    focused: true,
+    lines: ['line 1', 'line 2', 'line 3', 'line 4', 'line 5'],
+    maxLineY: 1,
+    minLineY: 0,
+    numberOfVisibleLines: 1,
+    width: 800,
   }
   const newState = await ViewletEditorTextRender.resize(state, {
+    height: 60,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
-    height: 60,
   })
   expect(newState).toEqual(
     expect.objectContaining({
-      minLineY: 0,
+      finalDeltaY: 40,
       maxLineY: 3,
+      minLineY: 0,
       numberOfVisibleLines: 3,
       scrollBarHeight: 36,
-      finalDeltaY: 40,
     }),
   )
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(1, 'Editor.resize', 0, {
+    height: 60,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
-    height: 60,
   })
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(2, 'Editor.diff2', 0)
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(3, 'Editor.render2', 0, [1])
@@ -413,39 +413,39 @@ test('resize - increase height', async () => {
 test('resize - same height', async () => {
   editorWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'Editor.resize':
-        return undefined
       case 'Editor.diff2':
         return []
       case 'Editor.render2':
         return []
+      case 'Editor.resize':
+        return undefined
       default:
         throw new Error(`unexpected method ${method}`)
     }
   })
   const state = {
     ...ViewletEditorText.create(0, '', 0, 0, 20, 20),
-    lines: ['line 1', 'line 2', 'line 3', 'line 4', 'line 5'],
-    minLineY: 0,
-    maxLineY: 3,
-    numberOfVisibleLines: 3,
-    focused: true,
-    width: 800,
     differences: [0, 0, 0, 0],
+    focused: true,
+    lines: ['line 1', 'line 2', 'line 3', 'line 4', 'line 5'],
+    maxLineY: 3,
+    minLineY: 0,
+    numberOfVisibleLines: 3,
+    width: 800,
   }
   const newState = await ViewletEditorTextRender.resize(state, {
+    height: 60,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
-    height: 60,
   })
   expect(newState).toEqual(
     expect.objectContaining({
-      minLineY: 0,
+      finalDeltaY: 40,
       maxLineY: 3,
+      minLineY: 0,
       numberOfVisibleLines: 3,
       scrollBarHeight: 36,
-      finalDeltaY: 40,
     }),
   )
 })
@@ -453,40 +453,40 @@ test('resize - same height', async () => {
 test('resize - reduce height', async () => {
   editorWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'Editor.resize':
-        return undefined
       case 'Editor.diff2':
         return []
       case 'Editor.render2':
         return []
+      case 'Editor.resize':
+        return undefined
       default:
         throw new Error(`unexpected method ${method}`)
     }
   })
   const state = {
     ...ViewletEditorText.create(0, '', 0, 0, 20, 20),
-    lines: ['line 1', 'line 2', 'line 3', 'line 4', 'line 5'],
-    minLineY: 0,
-    maxLineY: 3,
-    numberOfVisibleLines: 3,
-    height: 60,
-    focused: true,
-    width: 800,
     differences: [0, 0, 0, 0],
+    focused: true,
+    height: 60,
+    lines: ['line 1', 'line 2', 'line 3', 'line 4', 'line 5'],
+    maxLineY: 3,
+    minLineY: 0,
+    numberOfVisibleLines: 3,
+    width: 800,
   }
   const newState = await ViewletEditorTextRender.resize(state, {
+    height: 20,
+    width: 200,
     x: 200,
     y: 200,
-    width: 200,
-    height: 20,
   })
   expect(newState).toEqual(
     expect.objectContaining({
-      minLineY: 0,
+      finalDeltaY: 80,
       maxLineY: 1,
+      minLineY: 0,
       numberOfVisibleLines: 1,
       scrollBarHeight: 20,
-      finalDeltaY: 80,
     }),
   )
 })
@@ -494,12 +494,12 @@ test('resize - reduce height', async () => {
 test('resize - increase height while scrolled clamps visible rows to bottom', async () => {
   editorWorkerInvoke.mockImplementation((method) => {
     switch (method) {
-      case 'Editor.resize':
-        return undefined
       case 'Editor.diff2':
         return []
       case 'Editor.render2':
         return []
+      case 'Editor.resize':
+        return undefined
       default:
         throw new Error(`unexpected method ${method}`)
     }
@@ -507,29 +507,29 @@ test('resize - increase height while scrolled clamps visible rows to bottom', as
   const state = {
     ...ViewletEditorText.create(0, '', 0, 0, 100, 200),
     deltaY: 1800,
+    differences: [0, 0, 0, 0],
     finalDeltaY: 1800,
     finalY: 90,
+    focused: true,
     lines: Array.from({ length: 100 }, (_, index) => `line ${index}`),
-    minLineY: 90,
     maxLineY: 100,
+    minLineY: 90,
     numberOfVisibleLines: 10,
     scrollBarHeight: 20,
-    focused: true,
     width: 100,
-    differences: [0, 0, 0, 0],
   }
   const newState = await ViewletEditorTextRender.resize(state, {
+    height: 400,
+    width: 100,
     x: 0,
     y: 0,
-    width: 100,
-    height: 400,
   })
   expect(newState).toEqual(
     expect.objectContaining({
       deltaY: 1600,
       finalDeltaY: 1600,
-      minLineY: 80,
       maxLineY: 100,
+      minLineY: 80,
       numberOfVisibleLines: 20,
       scrollBarHeight: 80,
     }),
@@ -584,8 +584,8 @@ test('functional editor with a known language does not read content twice or pro
 })
 
 test('language sniffing does not treat unread content as an empty file', async () => {
-  Languages.addLanguage({ id: 'empty-file', firstLine: '^$' })
-  Languages.addLanguage({ id: 'fixture-script', firstLine: '^#!fixture$' })
+  Languages.addLanguage({ firstLine: '^$', id: 'empty-file' })
+  Languages.addLanguage({ firstLine: '^#!fixture$', id: 'fixture-script' })
   getTextEditorContent.mockReturnValue('#!fixture\ncontent')
   editorWorkerInvoke.mockImplementation(() => [])
   const uri = 'remote-server://example.com/workspace/script-without-extension'

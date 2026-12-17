@@ -8,10 +8,10 @@ test('static icons preserve the icon RPC shape without loading a theme', () => {
   expect(isEnabled()).toBe(false)
   RuntimeConfig.initialize({
     staticFileIcons: {
-      'main.ts': '/icons/typescript.svg',
-      'folder:src': '/icons/folder-src.svg',
       defaultFileIcon: '/icons/file-default.svg',
       defaultFolderIcon: '/icons/folder-default.svg',
+      'folder:src': '/icons/folder-src.svg',
+      'main.ts': '/icons/typescript.svg',
     },
   })
   expect(isEnabled()).toBe(true)

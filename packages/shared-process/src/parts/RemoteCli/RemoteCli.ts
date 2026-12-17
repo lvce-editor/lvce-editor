@@ -14,10 +14,10 @@ const isOpenRequest = (value: unknown): value is OpenRequest => {
   const request = value as Partial<OpenRequest> | undefined
   return Boolean(
     request &&
-      (request.kind === 'file' || request.kind === 'folder') &&
-      typeof request.path === 'string' &&
-      request.path.startsWith('/') &&
-      !request.path.includes('\0'),
+    (request.kind === 'file' || request.kind === 'folder') &&
+    typeof request.path === 'string' &&
+    request.path.startsWith('/') &&
+    !request.path.includes('\0'),
   )
 }
 
@@ -34,9 +34,7 @@ export const open = (request: unknown): boolean => {
   return true
 }
 
-export const waitForOpenRequest = (
-  timeoutMs = 30_000,
-): Promise<OpenRequest | undefined> => {
+export const waitForOpenRequest = (timeoutMs = 30_000): Promise<OpenRequest | undefined> => {
   return new Promise((resolve) => {
     const waiter: Waiter = {
       resolve,

@@ -13,10 +13,10 @@ jest.unstable_mockModule('../src/parts/ElectronContentTracing/ElectronContentTra
 })
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
-    platform: PlatformType.Electron,
     getPlatform: () => {
       return PlatformType.Electron
     },
+    platform: PlatformType.Electron,
   }
 })
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
@@ -55,9 +55,9 @@ test('stop', async () => {
   expect(ElectronContentTracing.stopRecording).toHaveBeenCalledTimes(1)
   expect(Command.execute).toHaveBeenCalledTimes(1)
   expect(Command.execute).toHaveBeenCalledWith('Main.openInput', {
-    editorInput: { type: 'webview', uri: 'file:///test/records.txt', providerId: 'builtin.performance-profile-view' },
-    focus: true,
     args: [{ opener: 'builtin.performance-profile-view' }],
+    editorInput: { providerId: 'builtin.performance-profile-view', type: 'webview', uri: 'file:///test/records.txt' },
+    focus: true,
   })
 })
 

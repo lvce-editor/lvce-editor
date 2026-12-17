@@ -2,18 +2,17 @@ import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.
 
 export const {
   Commands,
-  Css,
-  Events,
-  Variables,
   create,
+  Css,
   dispose,
+  Events,
   focus,
   getCommands,
+  getComponentDom,
+  getComponentState,
   getKeyBindings,
   getMenus,
   getQuickPickMenuEntries,
-  getComponentDom,
-  getComponentState,
   getStorageKey,
   getTitle,
   hasDirectRender,
@@ -33,4 +32,5 @@ export const {
   resize,
   saveState,
   setComponentState,
+  Variables,
 } = createWorkerViewlet({ workerId: 'output' })

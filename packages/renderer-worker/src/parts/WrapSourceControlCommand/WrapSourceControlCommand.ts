@@ -1,7 +1,7 @@
-import * as SourceControlWorker from '../SourceControlWorker/SourceControlWorker.js'
 import * as Command from '../Command/Command.js'
-import * as ViewletStates from '../ViewletStates/ViewletStates.js'
+import * as SourceControlWorker from '../SourceControlWorker/SourceControlWorker.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
+import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
 export const renderPendingSourceControl = async (state) => {
   const [diffResult, actionsDom] = await Promise.all([
@@ -24,8 +24,8 @@ export const renderPendingSourceControl = async (state) => {
   if (state.badgeCount !== badgeCount) {
     const newState = {
       ...updatedState,
-      commands,
       badgeCount,
+      commands,
     }
 
     ViewletStates.setState(state.uid, newState)
@@ -33,8 +33,8 @@ export const renderPendingSourceControl = async (state) => {
   }
   return {
     ...updatedState,
-    commands,
     badgeCount,
+    commands,
   }
 }
 

@@ -29,8 +29,8 @@ beforeEach(() => {
 })
 
 const addTitleBar = (uid: number, applicationId: string) => {
-  ApplicationRegistry.create({ id: applicationId, layoutUid: uid + 100, workspacePath: '', workspaceUri: '', href: '' })
-  const state = { uid, applicationId }
+  ApplicationRegistry.create({ href: '', id: applicationId, layoutUid: uid + 100, workspacePath: '', workspaceUri: '' })
+  const state = { applicationId, uid }
   ViewletStates.set(uid, { factory: {}, moduleId: 'TitleBar', renderedState: state, state })
 }
 

@@ -17,18 +17,18 @@ test.skip('getIcon - match by lowerCase file name', () => {
   IconThemeState.setTheme({
     extensionPath: '',
     json: {
-      iconDefinitions: {
-        f_license: '/test/file_license.svg',
-      },
       fileNames: {
         license: 'f_license',
+      },
+      iconDefinitions: {
+        f_license: '/test/file_license.svg',
       },
     },
   })
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'license',
+      type: DirentType.File,
     }),
   ).toBe('/remote/test/file_license.svg')
 })
@@ -36,17 +36,17 @@ test.skip('getIcon - match by lowerCase file name', () => {
 test.skip('getIcon - match by upperCase file name', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      f_license: '/test/file_license.svg',
-    },
     fileNames: {
       license: 'f_license',
+    },
+    iconDefinitions: {
+      f_license: '/test/file_license.svg',
     },
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'LICENSE',
+      type: DirentType.File,
     }),
   ).toBe('/remote/test/file_license.svg')
 })
@@ -54,17 +54,17 @@ test.skip('getIcon - match by upperCase file name', () => {
 test.skip('getIcon - match by lowerCase folder name', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      fd_test: '/test/folder_test.svg',
-    },
     folderNames: {
       test: 'fd_test',
+    },
+    iconDefinitions: {
+      fd_test: '/test/folder_test.svg',
     },
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.Directory,
       name: 'test',
+      type: DirentType.Directory,
     }),
   ).toBe('/remote/test/folder_test.svg')
 })
@@ -72,17 +72,17 @@ test.skip('getIcon - match by lowerCase folder name', () => {
 test.skip('getIcon - match by upperCase folder name', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      fd_test: '/test/folder_test.svg',
-    },
     folderNames: {
       test: 'fd_test',
+    },
+    iconDefinitions: {
+      fd_test: '/test/folder_test.svg',
     },
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.Directory,
       name: 'TEST',
+      type: DirentType.Directory,
     }),
   ).toBe('/remote/test/folder_test.svg')
 })
@@ -90,19 +90,19 @@ test.skip('getIcon - match by upperCase folder name', () => {
 test.skip('getIcon - match by file extension', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      f_test: '/test/file_test.svg',
-    },
-    fileNames: {},
-    languageIds: {},
     fileExtensions: {
       test: 'f_test',
     },
+    fileNames: {},
+    iconDefinitions: {
+      f_test: '/test/file_test.svg',
+    },
+    languageIds: {},
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'abc.test',
+      type: DirentType.File,
     }),
   ).toBe('/remote/test/file_test.svg')
 })
@@ -110,19 +110,19 @@ test.skip('getIcon - match by file extension', () => {
 test.skip('getIcon - match by lowercase file extension', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      f_test: '/test/file_test.svg',
-    },
-    fileNames: {},
-    languageIds: {},
     fileExtensions: {
       test: 'f_test',
     },
+    fileNames: {},
+    iconDefinitions: {
+      f_test: '/test/file_test.svg',
+    },
+    languageIds: {},
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'abc.Test',
+      type: DirentType.File,
     }),
   ).toBe('/remote/test/file_test.svg')
 })
@@ -136,8 +136,8 @@ test.skip('getIcon - match by file extension but icon theme has no fileNames pro
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'abc.test',
+      type: DirentType.File,
     }),
   ).toBe('f_test')
 })
@@ -151,8 +151,8 @@ test.skip('getIcon - match by file extension but icon theme has no languages pro
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'abc.test',
+      type: DirentType.File,
     }),
   ).toBe('f_test')
 })
@@ -160,17 +160,17 @@ test.skip('getIcon - match by file extension but icon theme has no languages pro
 test.skip('getIcon - match by folder name expanded', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      fd_api_open: '/test/folder_api_open.svg',
-    },
     folderNamesExpanded: {
       api: 'fd_api_open',
+    },
+    iconDefinitions: {
+      fd_api_open: '/test/folder_api_open.svg',
     },
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.DirectoryExpanded,
       name: 'api',
+      type: DirentType.DirectoryExpanded,
     }),
   ).toBe('/remote/test/folder_api_open.svg')
 })
@@ -184,8 +184,8 @@ test.skip('getIcon - error - directory not in definitions', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.Directory,
       name: 'api',
+      type: DirentType.Directory,
     }),
   ).toBe('')
 })
@@ -199,8 +199,8 @@ test.skip('getIcon - error - directory expanded not in definitions', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.DirectoryExpanded,
       name: 'api',
+      type: DirentType.DirectoryExpanded,
     }),
   ).toBe('/remote/test/folder_open.svg')
 })
@@ -214,8 +214,8 @@ test.skip('getIcon - symlink', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.Symlink,
       name: 'a',
+      type: DirentType.Symlink,
     }),
   ).toBe('/remote/test/file.svg')
 })
@@ -229,8 +229,8 @@ test.skip('getIcon - socket', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.Socket,
       name: 'a',
+      type: DirentType.Socket,
     }),
   ).toBe('/remote/test/file.svg')
 })
@@ -242,24 +242,24 @@ test.skip('getIcon - file extension should have priority over language id', () =
   })
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      f_svg: '/test/file_svg.svg',
+    fileExtensions: {
+      svg: 'f_svg',
     },
+    fileNames: {},
     folderNames: {
       test: 'fd_test',
+    },
+    iconDefinitions: {
+      f_svg: '/test/file_svg.svg',
     },
     languageIds: {
       xml: 'f_xml',
     },
-    fileNames: {},
-    fileExtensions: {
-      svg: 'f_svg',
-    },
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: '/test/file.svg',
+      type: DirentType.File,
     }),
   ).toBe('/remote/test/file_svg.svg')
 })
@@ -271,20 +271,20 @@ test.skip('getIcon - symbolic link to file', () => {
   })
   // @ts-ignore
   IconThemeState.state.iconTheme = {
-    iconDefinitions: {
-      _f_nvmrc: '/test/file_nvmrc.svg',
-    },
-    folderNames: {},
-    languageIds: {},
+    fileExtensions: {},
     fileNames: {
       '.nvmrc': '_f_nvmrc',
     },
-    fileExtensions: {},
+    folderNames: {},
+    iconDefinitions: {
+      _f_nvmrc: '/test/file_nvmrc.svg',
+    },
+    languageIds: {},
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.SymLinkFile,
       name: '.nvmrc',
+      type: DirentType.SymLinkFile,
     }),
   ).toBe('/remote/test/file_nvmrc.svg')
 })
@@ -298,8 +298,8 @@ test.skip('getIcon - no fileNames property', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.File,
       name: 'test',
+      type: DirentType.File,
     }),
   ).toBe('/remote/test/file.svg')
 })
@@ -313,8 +313,8 @@ test.skip('getIcon - character device', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.CharacterDevice,
       name: 'null',
+      type: DirentType.CharacterDevice,
     }),
   ).toBe('/remote/test/file.svg')
 })
@@ -328,8 +328,8 @@ test.skip('getIcon - block device', () => {
   }
   expect(
     GetIcon.getIcon({
-      type: DirentType.BlockDevice,
       name: 'null',
+      type: DirentType.BlockDevice,
     }),
   ).toBe('/remote/test/file.svg')
 })
@@ -337,11 +337,11 @@ test.skip('getIcon - block device', () => {
 test.skip('getFileIcon - match by long extension', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
+    fileExtensions: { 'd.ts': '_f_dts', ts: '_f_ts' },
     iconDefinitions: {
       _f_dts: '/test/file_dts.svg',
       _f_ts: '/test/file_ts.svg',
     },
-    fileExtensions: { 'd.ts': '_f_dts', ts: '_f_ts' },
   }
   expect(GetIcon.getFileIcon({ name: 'test.d.ts' })).toBe('/remote/test/file_dts.svg')
 })
@@ -349,10 +349,10 @@ test.skip('getFileIcon - match by long extension', () => {
 test.skip('getFileIcon - fall back to shortest extension', () => {
   // @ts-ignore
   IconThemeState.state.iconTheme = {
+    fileExtensions: { png: '_f_png' },
     iconDefinitions: {
       _f_png: '/test/file_png.svg',
     },
-    fileExtensions: { png: '_f_png' },
   }
   expect(GetIcon.getFileIcon({ name: 'test.snap.png' })).toBe('/remote/test/file_png.svg')
 })

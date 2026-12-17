@@ -127,34 +127,36 @@ export const set = async (applicationId, uri, fingerprint, content) => {
   const version = (writeVersions.get(key) || 0) + 1
   writeVersions.set(key, version)
   const previousWrite = writeQueues.get(key) || Promise.resolve()
-  const write = previousWrite.catch(() => {}).then(async () => {
-    if (writeVersions.get(key) !== version) {
-      return
-    }
-    const currentStat = await getStat(applicationId, uri)
-    if (getFingerprint(currentStat) !== fingerprint) {
-      return
-    }
-    const createdAt = Date.now()
-    const createdAtHeader = new Date(createdAt).toUTCString()
-    const expires = new Date(createdAt + expiresIn).toUTCString()
-    const result = await CacheWorker.invoke('Cache.setCacheStorageItem', key, content, cacheName, {
-      'cache-control': 'public, max-age=7776000',
-      'content-length': String(contentLength),
-      'content-type': getContentType(uri),
-      expires,
-      'x-lvce-created-at': createdAtHeader,
-      'x-lvce-editor-file-stat': fingerprint,
-      'x-lvce-uri': toHeaderValue(uri),
+  const write = previousWrite
+    .catch(() => {})
+    .then(async () => {
+      if (writeVersions.get(key) !== version) {
+        return
+      }
+      const currentStat = await getStat(applicationId, uri)
+      if (getFingerprint(currentStat) !== fingerprint) {
+        return
+      }
+      const createdAt = Date.now()
+      const createdAtHeader = new Date(createdAt).toUTCString()
+      const expires = new Date(createdAt + expiresIn).toUTCString()
+      const result = await CacheWorker.invoke('Cache.setCacheStorageItem', key, content, cacheName, {
+        'cache-control': 'public, max-age=7776000',
+        'content-length': String(contentLength),
+        'content-type': getContentType(uri),
+        expires,
+        'x-lvce-created-at': createdAtHeader,
+        'x-lvce-editor-file-stat': fingerprint,
+        'x-lvce-uri': toHeaderValue(uri),
+      })
+      if (!result?.success) {
+        throw new Error(result?.errorMessage || 'Failed to cache editor file')
+      }
+      const verifiedStat = await getStat(applicationId, uri)
+      if (getFingerprint(verifiedStat) !== fingerprint) {
+        await CacheWorker.invoke('Cache.removeCacheStorageItem', key, cacheName)
+      }
     })
-    if (!result?.success) {
-      throw new Error(result?.errorMessage || 'Failed to cache editor file')
-    }
-    const verifiedStat = await getStat(applicationId, uri)
-    if (getFingerprint(verifiedStat) !== fingerprint) {
-      await CacheWorker.invoke('Cache.removeCacheStorageItem', key, cacheName)
-    }
-  })
   writeQueues.set(key, write)
   try {
     await write

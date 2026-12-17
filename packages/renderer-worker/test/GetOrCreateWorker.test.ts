@@ -26,7 +26,6 @@ test('reports whether the worker has been created', async () => {
   expect(worker.isCreated()).toBe(true)
 })
 
-
 test('terminates the sandbox before closing its transport and relaunches on demand', async () => {
   const ipc = {
     dispose: jest.fn(),

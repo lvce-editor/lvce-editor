@@ -347,7 +347,7 @@ test('hydrating a remote workspace restores connection metadata without promptin
   const uri = 'remote-server://remote.example/home/test/project'
   jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
   WorkspaceConnection.reset()
-  jest.mocked(SharedProcess.invoke).mockResolvedValue({ homeDir: '', path: uri, uri, pathSeparator: '/', source: 'shared-process-cli-arg' })
+  jest.mocked(SharedProcess.invoke).mockResolvedValue({ homeDir: '', path: uri, pathSeparator: '/', source: 'shared-process-cli-arg', uri })
   jest.mocked(ExtensionHostCommands.executeCommand).mockResolvedValue({
     command: 'remote-server.getWebSocketUrl',
     disposeCommand: 'remote-server.releaseWorkspace',
@@ -366,7 +366,7 @@ test('a late remote-session restore cannot replace a newer workspace', async () 
   const { promise: started, resolve: markStarted } = Promise.withResolvers<void>()
   WorkspaceConnection.reset()
   jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
-  jest.mocked(SharedProcess.invoke).mockResolvedValue({ homeDir: '', path: uri, uri, pathSeparator: '/', source: 'shared-process-cli-arg' })
+  jest.mocked(SharedProcess.invoke).mockResolvedValue({ homeDir: '', path: uri, pathSeparator: '/', source: 'shared-process-cli-arg', uri })
   jest.mocked(ExtensionHostCommands.executeCommand).mockImplementation(async () => {
     markStarted()
     return promise

@@ -16,11 +16,11 @@ jest.unstable_mockModule('../src/parts/SharedProcess/SharedProcess.js', () => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
-    getPlatform: jest.fn(() => {
-      return PlatformType.Remote
-    }),
     getMarketplaceUrl: jest.fn(() => {
       return 'test://example.com'
+    }),
+    getPlatform: jest.fn(() => {
+      return PlatformType.Remote
     }),
   }
 })
@@ -244,31 +244,31 @@ test.skip('getAllExtensions', async () => {
         return {
           builtinExtensions: [
             {
-              id: 'builtin.language-basics-html',
-              name: 'Language Basics HTML',
               description: 'Provides syntax highlighting and bracket matching in HTML files.',
+              id: 'builtin.language-basics-html',
               languages: [
                 {
-                  id: 'html',
-                  extensions: ['.html'],
-                  tokenize: 'src/tokenizeHtml.js',
                   configuration: './languageConfiguration.json',
+                  extensions: ['.html'],
+                  id: 'html',
+                  tokenize: 'src/tokenizeHtml.js',
                 },
               ],
-            },
-          ],
-          installedExtensions: [
-            {
-              id: 'test-author-2.test-extension',
-              publisher: 'test-author-2',
-              description: 'Test Extension',
-              name: 'test-extension',
-              version: '0.0.1',
-              main: 'main.js',
-              path: '/tmp/extensions/test-author-2.test-extension',
+              name: 'Language Basics HTML',
             },
           ],
           disabledExtensions: [],
+          installedExtensions: [
+            {
+              description: 'Test Extension',
+              id: 'test-author-2.test-extension',
+              main: 'main.js',
+              name: 'test-extension',
+              path: '/tmp/extensions/test-author-2.test-extension',
+              publisher: 'test-author-2',
+              version: '0.0.1',
+            },
+          ],
         }
       default:
         throw new Error('unexpected message')
@@ -277,31 +277,31 @@ test.skip('getAllExtensions', async () => {
   expect(await ExtensionManagement.getAllExtensions()).toEqual({
     builtinExtensions: [
       {
-        id: 'builtin.language-basics-html',
-        name: 'Language Basics HTML',
         description: 'Provides syntax highlighting and bracket matching in HTML files.',
+        id: 'builtin.language-basics-html',
         languages: [
           {
-            id: 'html',
-            extensions: ['.html'],
-            tokenize: 'src/tokenizeHtml.js',
             configuration: './languageConfiguration.json',
+            extensions: ['.html'],
+            id: 'html',
+            tokenize: 'src/tokenizeHtml.js',
           },
         ],
-      },
-    ],
-    installedExtensions: [
-      {
-        id: 'test-author-2.test-extension',
-        publisher: 'test-author-2',
-        description: 'Test Extension',
-        name: 'test-extension',
-        version: '0.0.1',
-        main: 'main.js',
-        path: '/tmp/extensions/test-author-2.test-extension',
+        name: 'Language Basics HTML',
       },
     ],
     disabledExtensions: [],
+    installedExtensions: [
+      {
+        description: 'Test Extension',
+        id: 'test-author-2.test-extension',
+        main: 'main.js',
+        name: 'test-extension',
+        path: '/tmp/extensions/test-author-2.test-extension',
+        publisher: 'test-author-2',
+        version: '0.0.1',
+      },
+    ],
   })
 })
 

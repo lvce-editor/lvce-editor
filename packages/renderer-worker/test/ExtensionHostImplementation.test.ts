@@ -25,13 +25,13 @@ test('executeImplementationProvider - no implementations found', async () => {
   expect(await ExtensionHostImplementation.executeImplementationProvider(editor, 0)).toEqual([])
   expect(ExtensionHostEditor.execute).toHaveBeenCalledTimes(1)
   expect(ExtensionHostEditor.execute).toHaveBeenCalledWith({
+    args: [0],
+    combineResults: expect.any(Function),
     editor,
     event: ExtensionHostActivationEvent.OnImplementation,
-    combineResults: expect.any(Function),
     method: 'ExtensionHostImplementation.executeImplementationProvider',
     noProviderFoundMessage: 'No implementation provider found',
     noProviderFoundResult: [],
-    args: [0],
   })
 })
 
@@ -40,19 +40,19 @@ test('executeImplementationProvider - single implementation found', async () => 
   ExtensionHostEditor.execute.mockImplementation(async () => {
     return [
       {
-        uri: '/test/index.js',
+        endOffset: 0,
         lineText: '',
         startOffset: 0,
-        endOffset: 0,
+        uri: '/test/index.js',
       },
     ]
   })
   expect(await ExtensionHostImplementation.executeImplementationProvider({ id: 1, uri: '' }, 0)).toEqual([
     {
-      uri: '/test/index.js',
+      endOffset: 0,
       lineText: '',
       startOffset: 0,
-      endOffset: 0,
+      uri: '/test/index.js',
     },
   ])
 })

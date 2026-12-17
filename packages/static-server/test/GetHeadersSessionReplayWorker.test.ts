@@ -5,8 +5,8 @@ test('session replay worker is isolated and can upload to the backend', () => {
   const headers = GetHeaders.getHeaders({
     absolutePath: '/packages/renderer-process/dist/sessionReplayWorkerMain.js',
     etag: 'test',
-    isImmutable: false,
     isForElectronProduction: false,
+    isImmutable: false,
   })
   expect(headers['Cross-Origin-Embedder-Policy']).toBe('require-corp')
   expect(headers['Content-Security-Policy']).toContain("connect-src 'self' https:")

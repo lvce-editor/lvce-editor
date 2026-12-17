@@ -1,16 +1,7 @@
 import { sign } from '@electron/osx-sign'
 import { closeSync, openSync, readSync } from 'node:fs'
 
-const MachOMagic = new Set([
-  'cafebabe',
-  'cafebabf',
-  'cefaedfe',
-  'cffaedfe',
-  'feedface',
-  'feedfacf',
-  'bebafeca',
-  'bfbafeca',
-])
+const MachOMagic = new Set(['cafebabe', 'cafebabf', 'cefaedfe', 'cffaedfe', 'feedface', 'feedfacf', 'bebafeca', 'bfbafeca'])
 
 export const isMachOHeader = (header: Uint8Array) => {
   if (header.length < 4) {

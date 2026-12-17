@@ -2,111 +2,111 @@ import * as LayoutKeys from '../LayoutKeys/LayoutKeys.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 
 export interface LayoutModule {
-  readonly moduleId: string
-  readonly kVisible: string
-  readonly kTop: string
-  readonly kLeft: string
-  readonly kWidth: string
   readonly kHeight: string
   readonly kId: string
+  readonly kLeft: string
   readonly kReady: string
+  readonly kTop: string
+  readonly kVisible: string
+  readonly kWidth: string
+  readonly moduleId: string
 }
 
 export const Main: LayoutModule = {
-  moduleId: ViewletModuleId.Main,
-  kVisible: LayoutKeys.MainVisible,
-  kTop: LayoutKeys.MainTop,
-  kLeft: LayoutKeys.MainLeft,
-  kWidth: LayoutKeys.MainWidth,
   kHeight: LayoutKeys.MainHeight,
   kId: 'mainId',
+  kLeft: LayoutKeys.MainLeft,
   kReady: 'mainVisible',
+  kTop: LayoutKeys.MainTop,
+  kVisible: LayoutKeys.MainVisible,
+  kWidth: LayoutKeys.MainWidth,
+  moduleId: ViewletModuleId.Main,
 }
 
 export const ActivityBar: LayoutModule = {
-  moduleId: ViewletModuleId.ActivityBar,
-  kVisible: LayoutKeys.ActivityBarVisible,
-  kTop: LayoutKeys.ActivityBarTop,
-  kLeft: LayoutKeys.ActivityBarLeft,
-  kWidth: LayoutKeys.ActivityBarWidth,
   kHeight: LayoutKeys.ActivityBarHeight,
   kId: 'activityBarId',
+  kLeft: LayoutKeys.ActivityBarLeft,
   kReady: 'activityBarVisible',
+  kTop: LayoutKeys.ActivityBarTop,
+  kVisible: LayoutKeys.ActivityBarVisible,
+  kWidth: LayoutKeys.ActivityBarWidth,
+  moduleId: ViewletModuleId.ActivityBar,
 }
 
 export const SideBar: LayoutModule = {
-  moduleId: ViewletModuleId.SideBar,
-  kVisible: LayoutKeys.SideBarVisible,
-  kTop: LayoutKeys.SideBarTop,
-  kLeft: LayoutKeys.SideBarLeft,
-  kWidth: LayoutKeys.SideBarWidth,
   kHeight: LayoutKeys.SideBarHeight,
   kId: 'sideBarId',
+  kLeft: LayoutKeys.SideBarLeft,
   kReady: 'sideBarVisible',
+  kTop: LayoutKeys.SideBarTop,
+  kVisible: LayoutKeys.SideBarVisible,
+  kWidth: LayoutKeys.SideBarWidth,
+  moduleId: ViewletModuleId.SideBar,
 }
 
 export const SecondarySideBar: LayoutModule = {
-  moduleId: ViewletModuleId.SecondarySideBar,
-  kVisible: LayoutKeys.SecondarySideBarVisible,
-  kTop: LayoutKeys.SecondarySideBarTop,
-  kLeft: LayoutKeys.SecondarySideBarLeft,
-  kWidth: LayoutKeys.SecondarySideBarWidth,
   kHeight: LayoutKeys.SecondarySideBarHeight,
   kId: 'secondarySideBarId',
+  kLeft: LayoutKeys.SecondarySideBarLeft,
   kReady: 'secondarySideBarVisible',
+  kTop: LayoutKeys.SecondarySideBarTop,
+  kVisible: LayoutKeys.SecondarySideBarVisible,
+  kWidth: LayoutKeys.SecondarySideBarWidth,
+  moduleId: ViewletModuleId.SecondarySideBar,
 }
 
 export const TitleBar: LayoutModule = {
-  moduleId: ViewletModuleId.TitleBar,
-  kVisible: LayoutKeys.TitleBarVisible,
-  kTop: LayoutKeys.TitleBarTop,
-  kLeft: LayoutKeys.TitleBarTop,
-  kWidth: LayoutKeys.TitleBarWidth,
   kHeight: LayoutKeys.TitleBarHeight,
   kId: 'titleBarId',
+  kLeft: LayoutKeys.TitleBarTop,
   kReady: 'titleBarVisible',
+  kTop: LayoutKeys.TitleBarTop,
+  kVisible: LayoutKeys.TitleBarVisible,
+  kWidth: LayoutKeys.TitleBarWidth,
+  moduleId: ViewletModuleId.TitleBar,
 }
 
 export const StatusBar: LayoutModule = {
-  moduleId: ViewletModuleId.StatusBar,
-  kVisible: LayoutKeys.StatusBarVisible,
-  kTop: LayoutKeys.StatusBarTop,
-  kLeft: LayoutKeys.StatusBarLeft,
-  kWidth: LayoutKeys.StatusBarWidth,
   kHeight: LayoutKeys.StatusBarHeight,
   kId: 'statusBarId',
+  kLeft: LayoutKeys.StatusBarLeft,
   kReady: 'statusbarVisible',
+  kTop: LayoutKeys.StatusBarTop,
+  kVisible: LayoutKeys.StatusBarVisible,
+  kWidth: LayoutKeys.StatusBarWidth,
+  moduleId: ViewletModuleId.StatusBar,
 }
 
 export const Panel: LayoutModule = {
-  moduleId: ViewletModuleId.Panel,
-  kVisible: LayoutKeys.PanelVisible,
-  kTop: LayoutKeys.panelTop,
-  kLeft: LayoutKeys.PanelLeft,
-  kWidth: LayoutKeys.PanelWidth,
   kHeight: LayoutKeys.PanelHeight,
   kId: 'panelId',
+  kLeft: LayoutKeys.PanelLeft,
   kReady: 'panelVisible',
+  kTop: LayoutKeys.panelTop,
+  kVisible: LayoutKeys.PanelVisible,
+  kWidth: LayoutKeys.PanelWidth,
+  moduleId: ViewletModuleId.Panel,
 }
 
 export const Preview: LayoutModule = {
-  moduleId: ViewletModuleId.Preview,
-  kVisible: LayoutKeys.PreviewVisible,
-  kTop: LayoutKeys.PreviewTop,
-  kLeft: LayoutKeys.PreviewLeft,
-  kWidth: LayoutKeys.PreviewWidth,
   kHeight: LayoutKeys.PreviewHeight,
   kId: 'previewId',
+  kLeft: LayoutKeys.PreviewLeft,
   kReady: 'previewVisible',
+  kTop: LayoutKeys.PreviewTop,
+  kVisible: LayoutKeys.PreviewVisible,
+  kWidth: LayoutKeys.PreviewWidth,
+  moduleId: ViewletModuleId.Preview,
 }
 
 export const SecondaryPreview: LayoutModule = {
-  moduleId: ViewletModuleId.SecondaryPreview,
-  kVisible: LayoutKeys.SecondaryPreviewVisible,
-  kTop: LayoutKeys.SecondaryPreviewTop,
-  kLeft: LayoutKeys.SecondaryPreviewLeft,
-  kWidth: LayoutKeys.SecondaryPreviewWidth,
   kHeight: LayoutKeys.SecondaryPreviewHeight,
   kId: 'secondaryPreviewId',
+  kLeft: LayoutKeys.SecondaryPreviewLeft,
   kReady: 'secondaryPreviewVisible',
+  kTop: LayoutKeys.SecondaryPreviewTop,
+  kVisible: LayoutKeys.SecondaryPreviewVisible,
+  kWidth: LayoutKeys.SecondaryPreviewWidth,
+  moduleId: ViewletModuleId.SecondaryPreview,
 }

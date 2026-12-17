@@ -1,6 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
-import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
 import * as SideBarLocationType from '../src/parts/SideBarLocationType/SideBarLocationType.js'
+import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
 
 const getPreference = jest.fn()
 const updatePreferences = jest.fn(async (_settings: Record<string, string>) => undefined)
@@ -12,25 +12,30 @@ jest.unstable_mockModule('../src/parts/Preferences/Preferences.js', () => ({
 
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
 
-const createState = (sideBarLocation: number, panelAlignment: 'center' | 'justify' | 'left' | 'right', sideBarsVisible = true, windowWidth = 1200) => {
+const createState = (
+  sideBarLocation: number,
+  panelAlignment: 'center' | 'justify' | 'left' | 'right',
+  sideBarsVisible = true,
+  windowWidth = 1200,
+) => {
   return LayoutPoints.getPoints({
     ...ViewletLayout.create(1),
     activityBarVisible: true,
     activityBarWidth: 48,
     panelAlignment,
     panelHeight: 200,
-    panelMinHeight: 150,
     panelMaxHeight: 600,
+    panelMinHeight: 150,
     panelVisible: true,
-    sideBarLocation,
-    sideBarMinWidth: 170,
-    sideBarMaxWidth: 9999999,
-    sideBarVisible: sideBarsVisible,
-    sideBarWidth: 240,
+    secondarySideBarMaxWidth: 9_999_999,
     secondarySideBarMinWidth: 220,
-    secondarySideBarMaxWidth: 9999999,
     secondarySideBarVisible: sideBarsVisible,
     secondarySideBarWidth: 260,
+    sideBarLocation,
+    sideBarMaxWidth: 9_999_999,
+    sideBarMinWidth: 170,
+    sideBarVisible: sideBarsVisible,
+    sideBarWidth: 240,
     statusBarHeight: 20,
     statusBarVisible: true,
     titleBarHeight: 35,
@@ -49,32 +54,35 @@ for (const [locationName, location] of [
   ['left', SideBarLocationType.Left],
   ['right', SideBarLocationType.Right],
 ] as const) {
-  test.each(['center', 'justify', 'left', 'right'] as const)(`panel alignment %s places bounds and sidebars correctly with primary sidebar on the ${locationName}`, (alignment) => {
-    const state = createState(location, alignment)
-    const full = createState(location, 'justify')
-    const mainRight = full.mainLeft + full.mainWidth
-    const contentBottom = full.panelTop + full.panelHeight
+  test.each(['center', 'justify', 'left', 'right'] as const)(
+    `panel alignment %s places bounds and sidebars correctly with primary sidebar on the ${locationName}`,
+    (alignment) => {
+      const state = createState(location, alignment)
+      const full = createState(location, 'justify')
+      const mainRight = full.mainLeft + full.mainWidth
+      const contentBottom = full.panelTop + full.panelHeight
 
-    switch (alignment) {
-      case 'center':
-        expect(state).toMatchObject({ panelLeft: full.mainLeft, panelWidth: full.mainWidth })
-        break
-      case 'justify':
-        expect(state).toMatchObject({ panelLeft: 0, panelWidth: full.panelWidth })
-        break
-      case 'left':
-        expect(state).toMatchObject({ panelLeft: 0, panelWidth: mainRight })
-        break
-      case 'right':
-        expect(state).toMatchObject({ panelLeft: full.mainLeft, panelWidth: full.panelWidth - full.mainLeft })
-        break
-    }
+      switch (alignment) {
+        case 'center':
+          expect(state).toMatchObject({ panelLeft: full.mainLeft, panelWidth: full.mainWidth })
+          break
+        case 'justify':
+          expect(state).toMatchObject({ panelLeft: 0, panelWidth: full.panelWidth })
+          break
+        case 'left':
+          expect(state).toMatchObject({ panelLeft: 0, panelWidth: mainRight })
+          break
+        case 'right':
+          expect(state).toMatchObject({ panelLeft: full.mainLeft, panelWidth: full.panelWidth - full.mainLeft })
+          break
+      }
 
-    const leftSideBarHeight = alignment === 'left' || alignment === 'justify' ? state.panelTop - state.sideBarTop : contentBottom - state.sideBarTop
-    const rightSideBarHeight = alignment === 'right' || alignment === 'justify' ? state.panelTop - state.secondarySideBarTop : contentBottom - state.secondarySideBarTop
-    expect(state.sideBarHeight).toBe(location === SideBarLocationType.Left ? leftSideBarHeight : rightSideBarHeight)
-    expect(state.secondarySideBarHeight).toBe(location === SideBarLocationType.Left ? rightSideBarHeight : leftSideBarHeight)
-  })
+      const leftSideBarHeight = (alignment === 'left' || alignment === 'justify' ? state.panelTop : contentBottom) - state.sideBarTop
+      const rightSideBarHeight = (alignment === 'right' || alignment === 'justify' ? state.panelTop : contentBottom) - state.secondarySideBarTop
+      expect(state.sideBarHeight).toBe(location === SideBarLocationType.Left ? leftSideBarHeight : rightSideBarHeight)
+      expect(state.secondarySideBarHeight).toBe(location === SideBarLocationType.Left ? rightSideBarHeight : leftSideBarHeight)
+    },
+  )
 }
 
 test('panel alignment keeps sensible bounds at narrow widths with hidden sidebars', () => {
@@ -111,7 +119,7 @@ test('panel alignment is saved and restored', () => {
   const saved = ViewletLayout.saveState(original)
   const restored = ViewletLayout.loadContent(original, {
     ...saved,
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
   })
 
   expect(saved.panelAlignment).toBe('left')
@@ -125,7 +133,7 @@ test.each(['center', 'justify', 'left', 'right'] as const)('panel alignment pref
   const saved = ViewletLayout.saveState(original)
   const restored = ViewletLayout.loadContent(original, {
     ...saved,
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
   })
 
   expect(restored.panelAlignment).toBe(alignment)
@@ -137,7 +145,7 @@ test('invalid panel alignment preference falls back to justify', () => {
   const saved = ViewletLayout.saveState(original)
   const restored = ViewletLayout.loadContent(original, {
     ...saved,
-    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
   })
 
   expect(restored.panelAlignment).toBe('justify')

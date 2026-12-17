@@ -7,6 +7,9 @@ export const hasFunctionalRootRender = true
 export const hasFunctionalEvents = true
 
 const renderIframe = {
+  apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
+    return ['setIframe', newState.iframeSrc, newState.iframeSandbox, '', newState.csp, newState.credentialless, newState.title]
+  },
   isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
     return (
       oldState.iframeSrc === newState.iframeSrc &&
@@ -16,55 +19,52 @@ const renderIframe = {
       oldState.credentialless === newState.credentialless
     )
   },
-  apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
-    return ['setIframe', newState.iframeSrc, newState.iframeSandbox, '', newState.csp, newState.credentialless, newState.title]
-  },
 }
 
 const renderDom = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return newState.kind !== 'virtualDom' || oldState.dom === newState.dom
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
     return ['Viewlet.setDom2', newState.dom]
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return newState.kind !== 'virtualDom' || oldState.dom === newState.dom
   },
 }
 
 const renderPatches = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return newState.kind !== 'virtualDom' || oldState.patches === newState.patches || newState.patches.length === 0
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
     return ['Viewlet.setPatches', newState.patches]
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return newState.kind !== 'virtualDom' || oldState.patches === newState.patches || newState.patches.length === 0
   },
 }
 
 const renderFocus = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return newState.kind !== 'virtualDom' || !newState.focusSelector || oldState.focusSelector === newState.focusSelector
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
     return [['Viewlet.focusSelectorAfterRender', newState.uid, newState.focusSelector]]
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return newState.kind !== 'virtualDom' || !newState.focusSelector || oldState.focusSelector === newState.focusSelector
   },
   multiple: true,
 }
 
 const renderCss = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return !newState.css || (oldState.css === newState.css && oldState.cssId === newState.cssId)
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
     return [['Viewlet.setCss', newState.cssId, newState.css]]
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return !newState.css || (oldState.css === newState.css && oldState.cssId === newState.cssId)
   },
   multiple: true,
 }
 
 const renderCommands = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return newState.commands.length === 0
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
     return newState.commands
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return newState.commands.length === 0
   },
   multiple: true,
 }
@@ -72,20 +72,20 @@ const renderCommands = {
 export const render = [renderIframe, renderDom, renderPatches, renderFocus, renderCss, renderCommands]
 
 export const renderActions = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return oldState.actionsDom === newState.actionsDom
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): readonly unknown[] {
     return newState.actionsDom
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return oldState.actionsDom === newState.actionsDom
   },
 }
 
 export const renderTitle = {
-  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
-    return oldState.title === newState.title
-  },
   apply(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): string {
     return newState.title
+  },
+  isEqual(oldState: ViewletExtensionViewState, newState: ViewletExtensionViewState): boolean {
+    return oldState.title === newState.title
   },
 }
 

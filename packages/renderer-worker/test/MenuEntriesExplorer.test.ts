@@ -63,7 +63,7 @@ test.each([
     context: { isDirectory, uri },
     entries: [{ command: 'Explorer.openInIntegratedTerminal', label: 'Open in integrated Terminal' }],
   })
-  expect(await getMenuEntries(42)).toEqual([{ command: 'Layout.openIntegratedTerminal', args: [cwd], label: 'Open in integrated Terminal' }])
+  expect(await getMenuEntries(42)).toEqual([{ args: [cwd], command: 'Layout.openIntegratedTerminal', label: 'Open in integrated Terminal' }])
 })
 
 test('terminal menu retains the owning application', async () => {
@@ -72,5 +72,5 @@ test('terminal menu retains the owning application', async () => {
     context: { isDirectory: true, uri: 'file:///folder' },
     entries: [{ command: 'Explorer.openInIntegratedTerminal' }],
   })
-  expect(await getMenuEntries(42)).toEqual([{ command: 'Application.execute', args: ['preview', 'Layout.openIntegratedTerminal', 'file:///folder'] }])
+  expect(await getMenuEntries(42)).toEqual([{ args: ['preview', 'Layout.openIntegratedTerminal', 'file:///folder'], command: 'Application.execute' }])
 })

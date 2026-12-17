@@ -1,15 +1,15 @@
+import type { MainState } from './ViewletMainTypes.ts'
 import * as Id from '../Id/Id.js'
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import * as ViewletManager from '../ViewletManager/ViewletManager.js'
 import * as ViewletMap from '../ViewletMap/ViewletMap.js'
 import * as ViewletModule from '../ViewletModule/ViewletModule.js'
-import type { MainState } from './ViewletMainTypes.ts'
 
 export const closeOthers = async (state: MainState) => {
   const commands: any[] = []
-  const { groups, activeGroupIndex } = state
+  const { activeGroupIndex, groups } = state
   const group = groups[activeGroupIndex]
-  const { editors, focusedIndex, activeIndex } = group
+  const { activeIndex, editors, focusedIndex } = group
   let newEditors = editors
   let newFocusedIndex = focusedIndex
   let newActiveIndex = activeIndex
@@ -31,11 +31,11 @@ export const closeOthers = async (state: MainState) => {
     const instanceUid = Id.create()
     const moduleId = await ViewletMap.getModuleId(activeEditor.uri)
     // @ts-ignore
-    const x = state.x
+    const { x } = state
     // @ts-ignore
     const y = state.y + state.tabHeight
     // @ts-ignore
-    const width = state.width
+    const { width } = state
     // @ts-ignore
     const contentHeight = state.height - state.tabHeight
     // @ts-ignore
@@ -53,16 +53,16 @@ export const closeOthers = async (state: MainState) => {
   }
   const newGroup = {
     ...group,
+    activeIndex: newActiveIndex,
     editors: newEditors,
     focusedIndex: newFocusedIndex,
-    activeIndex: newActiveIndex,
   }
   const newGroups = [...groups.slice(0, activeGroupIndex), newGroup, ...groups.slice(activeGroupIndex + 1)]
   return {
+    commands,
     newState: {
       ...state,
       groups: newGroups,
     },
-    commands,
   }
 }

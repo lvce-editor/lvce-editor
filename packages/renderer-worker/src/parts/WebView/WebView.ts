@@ -18,8 +18,8 @@ export const setPort = async (uid: number, port: MessagePort, origin: string, po
 }
 
 /**
- * @deprecated
- */
+@deprecated
+*/
 export const getWebViewInfo = (providerId: string) => {
   return getWebViewInfo2(providerId)
 }
@@ -34,13 +34,13 @@ export const getEditorProviders = (): Promise<readonly unknown[]> => {
 
 export const create3 = async (uri: string, id: number): Promise<void> => {
   await IframeWorker.invoke('WebView.create3', {
-    id,
-    uri,
-    platform: Platform.getPlatform(),
-    isGitpod: IsGitpod.isGitpod,
     assetDir: AssetDir.assetDir,
-    webViewScheme: Scheme.WebView,
+    id,
+    isGitpod: IsGitpod.isGitpod,
+    platform: Platform.getPlatform(),
+    uri,
     useNewWebViewHandler: true,
+    webViewScheme: Scheme.WebView,
   })
 }
 
@@ -75,11 +75,25 @@ const showMenu = (x, y, width, height, items, level, parentIndex, dom, ...option
 }
 
 export const compat = {
-  sharedProcessInvoke(...args) {
-    if (Platform.getPlatform() === PlatformType.Web) {
-      return Promise.resolve(undefined)
+  extensionHostWorkerInvoke(...args) {
+    const [method, ...params] = args
+    if (method === 'WebView.getRpcInfo') {
+      return getRpcInfo(params[0])
     }
-    return SharedProcess.invoke(...args)
+    throw new Error(`Unsupported legacy extension host command: ${method}`)
+  },
+  extensionHostWorkerInvokeAndTransfer(...args) {
+    const [method, ...params] = args
+    if (method === 'WebView.createWebViewWorkerRpc2') {
+      return createWebViewWorkerRpc2(params[0], params[1])
+    }
+    throw new Error(`Unsupported legacy extension host transfer command: ${method}`)
+  },
+  getSavedState() {
+    return ExtensionHostState.getSavedState()
+  },
+  getWebViews() {
+    return GetWebViews.getWebViews()
   },
   async rendererProcessInvoke(method, ...args) {
     if (method === 'Menu.showMenu') {
@@ -95,24 +109,10 @@ export const compat = {
   rendererProcessInvokeAndTransfer(...args) {
     return RendererProcess.invokeAndTransfer(...args)
   },
-  extensionHostWorkerInvokeAndTransfer(...args) {
-    const [method, ...params] = args
-    if (method === 'WebView.createWebViewWorkerRpc2') {
-      return createWebViewWorkerRpc2(params[0], params[1])
+  sharedProcessInvoke(...args) {
+    if (Platform.getPlatform() === PlatformType.Web) {
+      return Promise.resolve(undefined)
     }
-    throw new Error(`Unsupported legacy extension host transfer command: ${method}`)
-  },
-  extensionHostWorkerInvoke(...args) {
-    const [method, ...params] = args
-    if (method === 'WebView.getRpcInfo') {
-      return getRpcInfo(params[0])
-    }
-    throw new Error(`Unsupported legacy extension host command: ${method}`)
-  },
-  getWebViews() {
-    return GetWebViews.getWebViews()
-  },
-  getSavedState() {
-    return ExtensionHostState.getSavedState()
+    return SharedProcess.invoke(...args)
   },
 }

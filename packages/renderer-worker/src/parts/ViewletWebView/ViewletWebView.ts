@@ -1,30 +1,30 @@
-import * as IframeWorker from '../IframeWorker/IframeWorker.js'
 import type { ViewletWebViewState } from './ViewletWebViewState.ts'
-import * as GetRealUri from '../GetRealUri/GetRealUri.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
+import * as GetRealUri from '../GetRealUri/GetRealUri.js'
+import * as IframeWorker from '../IframeWorker/IframeWorker.js'
 import { getPlatform } from '../Platform/Platform.js'
 import * as Scheme from '../Scheme/Scheme.ts'
 
 export const create = (id: number, uri: string, x: number, y: number, width: number, height: number): ViewletWebViewState => {
   return {
-    id,
-    uri,
-    iframeSrc: '',
-    srcDoc: '',
-    sandbox: [],
-    portId: 0,
-    origin: '',
-    previewServerId: 1,
-    csp: '',
+    assetDir: assetDir,
+    commands: [],
     credentialless: true,
+    csp: '',
+    height,
+    id,
+    iframeSrc: '',
+    origin: '',
+    platform: getPlatform(),
+    portId: 0,
+    previewServerId: 1,
+    sandbox: [],
+    srcDoc: '',
+    uri,
+    webViewScheme: Scheme.WebView,
+    width,
     x: x - 1,
     y,
-    width,
-    height,
-    assetDir: assetDir,
-    platform: getPlatform(),
-    commands: [],
-    webViewScheme: Scheme.WebView,
   }
 }
 

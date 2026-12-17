@@ -3,9 +3,9 @@ import * as GetHeadersDocument from '../src/parts/GetHeadersDocument/GetHeadersD
 
 test('uses default application name when missing', () => {
   const headers = GetHeadersDocument.getHeadersDocument({
-    mime: 'text/html',
     etag: 'test-etag',
     isForElectronProduction: false,
+    mime: 'text/html',
   })
 
   expect(headers['Content-Security-Policy']).toContain(`frame-src 'self' lvce-oss-webview: http://localhost:3001 http://localhost:3002`)
@@ -18,10 +18,10 @@ test('uses default application name when missing', () => {
 
 test('preserves explicit application name', () => {
   const headers = GetHeadersDocument.getHeadersDocument({
-    mime: 'text/html',
+    applicationName: 'lvce',
     etag: 'test-etag',
     isForElectronProduction: false,
-    applicationName: 'lvce',
+    mime: 'text/html',
   })
 
   expect(headers['Content-Security-Policy']).toContain(`frame-src 'self' lvce-webview: http://localhost:3001 http://localhost:3002`)

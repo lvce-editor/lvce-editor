@@ -25,12 +25,12 @@ test('executeHoverProvider - no result', async () => {
   expect(await ExtensionHostHover.executeHoverProvider({ id: 1, languageId: 'test' }, 0)).toEqual({})
   expect(ExtensionHostEditor.execute).toHaveBeenCalledTimes(1)
   expect(ExtensionHostEditor.execute).toHaveBeenCalledWith({
-    editor,
+    args: [0],
     combineResults: expect.any(Function),
+    editor,
     event: ExtensionHostActivationEvent.OnHover,
     method: 'ExtensionHostHover.execute',
     noProviderFoundMessage: 'No hover provider found',
-    args: [0],
   })
 })
 

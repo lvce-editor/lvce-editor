@@ -17,12 +17,12 @@ test('watches remote disk paths, maps notifications back to workspace URIs, and 
   const socket: any = { close: jest.fn(), send: jest.fn() }
   jest.spyOn(globalThis, 'WebSocket').mockImplementation(() => socket)
   const onEvent = jest.fn()
-  const pending = watch({ roots: ['remote-server://remote.example/home/a%20b'], exclude: [] }, onEvent)
+  const pending = watch({ exclude: [], roots: ['remote-server://remote.example/home/a%20b'] }, onEvent)
   await Promise.resolve()
   socket.onopen()
   expect(JSON.parse(socket.send.mock.calls[0][0])).toMatchObject({
     method: 'FileWatcher.watch',
-    params: [1, { roots: ['file:///home/a%20b'], exclude: [] }],
+    params: [1, { exclude: [], roots: ['file:///home/a%20b'] }],
   })
   socket.onmessage({ data: JSON.stringify({ id: 1, result: { ok: true } }) })
   const dispose: any = await pending
@@ -50,12 +50,12 @@ test('maps SSH watcher paths and binds the connection to the active workspace', 
     }
   })
   const { promise: notification, resolve: recordNotification } = Promise.withResolvers()
-  const dispose = await watch({ roots: [workspaceUri + '/with%20space'], exclude: [] }, recordNotification)
+  const dispose = await watch({ exclude: [], roots: [workspaceUri + '/with%20space'] }, recordNotification)
   try {
     expect(invokeAndTransfer).toHaveBeenCalledWith('Extensions.connectWorkspaceFileWatcher', workspaceUri, expect.any(MessagePort))
     expect(await request).toMatchObject({
       method: 'FileWatcher.watch',
-      params: [1, { roots: ['file:///project/with%20space'], exclude: [] }],
+      params: [1, { exclude: [], roots: ['file:///project/with%20space'] }],
     })
     peer?.postMessage({
       method: 'FileWatcher.handleEvent',

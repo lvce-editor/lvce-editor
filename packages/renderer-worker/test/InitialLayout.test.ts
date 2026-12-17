@@ -32,8 +32,9 @@ test('embedded layout hides unused views before calculating the first render', (
 })
 
 test('normal startup retains visible activity and status bars', () => {
-  const state = Layout.loadContent(Layout.create(1), { Layout: { bounds: { windowHeight: 600, windowWidth: 800 } } })
-  const { activityBarVisible, statusBarVisible } = state
+  const { activityBarVisible, statusBarVisible } = Layout.loadContent(Layout.create(1), {
+    Layout: { bounds: { windowHeight: 600, windowWidth: 800 } },
+  })
   expect(activityBarVisible).toBe(true)
   expect(statusBarVisible).toBe(true)
 })

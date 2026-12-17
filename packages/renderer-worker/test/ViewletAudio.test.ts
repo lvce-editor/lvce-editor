@@ -6,10 +6,10 @@ beforeEach(() => {
 
 jest.unstable_mockModule('../src/parts/BlobSrc/BlobSrc.js', () => {
   return {
+    disposeSrc: jest.fn(),
     getSrc(uri) {
       return '/remote' + uri
     },
-    disposeSrc: jest.fn(),
   }
 })
 

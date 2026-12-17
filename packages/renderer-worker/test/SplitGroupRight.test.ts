@@ -3,10 +3,10 @@ import * as SplitGroupRight from '../src/parts/SplitGroupRight/SplitGroupRight.j
 
 test('splitGroupRight', () => {
   const group = {
+    height: 100,
+    width: 100,
     x: 0,
     y: 0,
-    width: 100,
-    height: 100,
   }
   expect(SplitGroupRight.splitGroupRight(group)).toEqual([
     {

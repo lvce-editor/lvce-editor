@@ -47,9 +47,9 @@ test('isInProcessPath', () => {
   expect(InProcessHelper.isInProcessPath('/app/extensions/builtin.git/node/gitProcess.js')).toBe(false)
   expect(InProcessHelper.isInProcessPath('/app/node_modules/@lvce-editor/pty-host/dist/index.js')).toBe(false)
   // A different environment or debugging flags need a separate worker or process.
-  expect(InProcessHelper.isInProcessPath('/app/node_modules/@lvce-editor/file-watcher-process/dist/index.js', { env: { ...process.env, X: '1' } })).toBe(
-    false,
-  )
+  expect(
+    InProcessHelper.isInProcessPath('/app/node_modules/@lvce-editor/file-watcher-process/dist/index.js', { env: { ...process.env, X: '1' } }),
+  ).toBe(false)
   expect(InProcessHelper.isInProcessPath('/app/node_modules/@lvce-editor/file-system-process/dist/index.js', { execArgv: ['--inspect'] })).toBe(false)
 })
 
@@ -90,7 +90,9 @@ ${scenario}
 process.stdout.write(JSON.stringify(result))
 `,
   )
-  const { stdout } = await execFileAsync(process.execPath, ['--disable-warning=ExperimentalWarning', scriptPath], { env: { ...process.env, NODE_OPTIONS: '' } })
+  const { stdout } = await execFileAsync(process.execPath, ['--disable-warning=ExperimentalWarning', scriptPath], {
+    env: { ...process.env, NODE_OPTIONS: '' },
+  })
   return JSON.parse(stdout)
 }
 

@@ -67,8 +67,8 @@ test('hydrate - watches development files', async () => {
   expect(SharedProcess.invoke).toHaveBeenCalledWith('Platform.getRootUri')
   expect(FileWatcher.watch).toHaveBeenCalledTimes(1)
   expect(FileWatcher.watch).toHaveBeenCalledWith({
-    roots: ['file:///test/root/static', 'file:///test/root/packages/renderer-worker/src'],
     exclude: ['node_modules', 'dist', '.tmp'],
+    roots: ['file:///test/root/static', 'file:///test/root/packages/renderer-worker/src'],
   })
   expect(addEventListener).toHaveBeenCalledTimes(1)
   expect(addEventListener).toHaveBeenCalledWith('watcher-event', expect.any(Function))

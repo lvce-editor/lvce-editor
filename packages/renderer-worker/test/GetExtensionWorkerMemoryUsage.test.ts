@@ -39,7 +39,7 @@ test('ignores invalid and unattributed breakdown entries', () => {
     breakdown: [
       { attribution: [], bytes: 100 },
       { attribution: [{ scope: 'DedicatedWorkerGlobalScope', url: '/extensions/sample/main.js' }], bytes: -1 },
-      { attribution: [{ scope: 'DedicatedWorkerGlobalScope', url: '/extensions/sample/main.js' }], bytes: Number.NaN },
+      { attribution: [{ scope: 'DedicatedWorkerGlobalScope', url: '/extensions/sample/main.js' }], bytes: NaN },
       { bytes: 200 },
     ],
   }

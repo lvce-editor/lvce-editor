@@ -34,19 +34,15 @@ const SaveFileAs = await import('../src/parts/SaveFileAs/SaveFileAs.js')
 const FileSystemFileHandle = await import('../src/parts/FileSystemFileHandle/FileSystemFileHandle.js')
 
 class FileHandle {
-  name: string
+  name: string = 'fileHandle'
 
-  constructor() {
-    this.name = 'fileHandle'
-  }
+  constructor() {}
 }
 
 class Response {
-  name: string
+  name: string = 'response'
 
-  constructor() {
-    this.name = 'response'
-  }
+  constructor() {}
 }
 
 test('saveFileAs', async () => {
@@ -61,8 +57,8 @@ test('saveFileAs', async () => {
   await SaveFileAs.saveFileAs('image.png', 'https://example.com/image.png')
   expect(FilePicker.showSaveFilePicker).toHaveBeenCalledTimes(1)
   expect(FilePicker.showSaveFilePicker).toHaveBeenCalledWith({
-    suggestedName: 'image.png',
     startIn: WellKnownDirectoryType.Downloads,
+    suggestedName: 'image.png',
     types: [
       {
         accept: {

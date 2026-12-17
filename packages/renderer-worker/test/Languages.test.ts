@@ -42,8 +42,8 @@ test('getLanguageConfiguration - error - languages must be loaded before request
   })
   expect(
     await Languages.getLanguageConfiguration({
-      uri: '',
       languageId: 'html',
+      uri: '',
     }),
   ).toEqual({
     comments: {
@@ -55,12 +55,12 @@ test('getLanguageConfiguration - error - languages must be loaded before request
 test('getLanguageConfiguration - uses file name language over extension language', async () => {
   await Languages.addLanguages([
     {
-      id: 'json',
       extensions: ['.json'],
+      id: 'json',
     },
     {
-      id: 'jsonc',
       fileNames: ['settings.json'],
+      id: 'jsonc',
     },
   ])
   LanguagesState.setLoaded(true)
@@ -76,8 +76,8 @@ test('getLanguageConfiguration - uses file name language over extension language
     throw new Error('unexpected message')
   })
   const editor = {
-    uri: 'app:///settings.json',
     languageId: 'json',
+    uri: 'app:///settings.json',
   }
   expect(await Languages.getLanguageConfiguration(editor)).toEqual({
     comments: {
@@ -90,13 +90,13 @@ test('getLanguageConfiguration - uses file name language over extension language
 test('getLanguageConfiguration - preserves a restored explicit language mode', async () => {
   await Languages.addLanguages([
     {
-      id: 'plaintext',
       extensions: ['.txt'],
+      id: 'plaintext',
       tokenize: '/tokenizePlaintext.js',
     },
     {
-      id: 'javascript',
       extensions: ['.js'],
+      id: 'javascript',
       tokenize: '/tokenizeJavaScript.js',
     },
   ])
@@ -114,8 +114,8 @@ test('getLanguageConfiguration - preserves a restored explicit language mode', a
     throw new Error('unexpected message')
   })
   const editor = {
-    uri: 'app:///script.txt',
     languageId: 'javascript',
+    uri: 'app:///script.txt',
   }
   expect(await Languages.getLanguageConfiguration(editor)).toEqual({
     comments: {
@@ -150,10 +150,10 @@ test.skip('hydrate', async () => {
     switch (method) {
       case 'ExtensionHost.getLanguages':
         return {
-          id: 'html',
-          extensions: ['.html'],
-          tokenize: '/tmp/src/tokenizeHtml.js',
           configuration: '/tmp/languageConfiguration.json',
+          extensions: ['.html'],
+          id: 'html',
+          tokenize: '/tmp/src/tokenizeHtml.js',
         }
       default:
         throw new Error('unexpected message')
@@ -167,8 +167,8 @@ test.skip('hydrate', async () => {
 test('getLanguageId - by extension', async () => {
   await Languages.addLanguages([
     {
-      id: 'plaintext',
       extensions: ['.txt'],
+      id: 'plaintext',
     },
   ])
   expect(Languages.getLanguageId('/test/index.txt')).toBe('plaintext')
@@ -177,8 +177,8 @@ test('getLanguageId - by extension', async () => {
 test('getLanguageId - by second file extension', async () => {
   await Languages.addLanguages([
     {
-      id: 'json',
       extensions: ['.js.map'],
+      id: 'json',
     },
   ])
   expect(Languages.getLanguageId('/test/index.js.map')).toBe('json')
@@ -187,8 +187,8 @@ test('getLanguageId - by second file extension', async () => {
 test('getLanguageId - by PascalCase file extension', async () => {
   await Languages.addLanguages([
     {
-      id: 'dockerfile',
       extensions: ['.dockerfile'],
+      id: 'dockerfile',
     },
   ])
   expect(Languages.getLanguageId('/test/test.Dockerfile')).toBe('dockerfile')
@@ -197,8 +197,8 @@ test('getLanguageId - by PascalCase file extension', async () => {
 test('getLanguageId - by file name', async () => {
   await Languages.addLanguages([
     {
-      id: 'dockerfile',
       fileNames: ['Dockerfile'],
+      id: 'dockerfile',
     },
   ])
   expect(Languages.getLanguageId('Dockerfile')).toBe('dockerfile')
@@ -207,12 +207,12 @@ test('getLanguageId - by file name', async () => {
 test('getLanguageId - file name has priority over extension', async () => {
   await Languages.addLanguages([
     {
-      id: 'json',
       extensions: ['.json'],
+      id: 'json',
     },
     {
-      id: 'jsonc',
       fileNames: ['settings.json'],
+      id: 'jsonc',
     },
   ])
   expect(Languages.getLanguageId('settings.json')).toBe('jsonc')
@@ -221,12 +221,12 @@ test('getLanguageId - file name has priority over extension', async () => {
 test('getLanguageId - by file name in uri', async () => {
   await Languages.addLanguages([
     {
-      id: 'json',
       extensions: ['.json'],
+      id: 'json',
     },
     {
-      id: 'jsonc',
       fileNames: ['settings.json'],
+      id: 'jsonc',
     },
   ])
   expect(Languages.getLanguageId('app:///settings.json')).toBe('jsonc')
@@ -250,8 +250,8 @@ test("addLanguage - don't override tokenize path", async () => {
 test('addLanguage - error - lower case filename property', () => {
   const spy = jest.spyOn(console, 'warn').mockImplementation(() => {})
   Languages.addLanguage({
-    id: 'test',
     filenames: ['Test'],
+    id: 'test',
   })
   expect(spy).toHaveBeenCalledTimes(1)
   expect(spy).toHaveBeenCalledWith(

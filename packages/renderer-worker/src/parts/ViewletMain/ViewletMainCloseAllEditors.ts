@@ -1,5 +1,5 @@
-import * as Viewlet from '../Viewlet/Viewlet.js'
 import type { MainState } from './ViewletMainTypes.ts'
+import * as Viewlet from '../Viewlet/Viewlet.js'
 
 const getUid = (editor) => {
   return editor.uid
@@ -16,11 +16,11 @@ export const closeAllEditors = (state: MainState) => {
   const ids = editors.map(getUid)
   const commands = [['Viewlet.send', uid, 'dispose'], ...ids.flatMap(Viewlet.disposeFunctional)]
   return {
+    commands,
     newState: {
       ...state,
-      groups: [],
       activeGroupIndex: -1,
+      groups: [],
     },
-    commands,
   }
 }

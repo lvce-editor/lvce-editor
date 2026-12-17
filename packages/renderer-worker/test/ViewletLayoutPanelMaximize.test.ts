@@ -14,13 +14,13 @@ jest.unstable_mockModule('../src/parts/PanelWorker/PanelWorker.js', () => {
     invoke: async (method, ...args) => {
       panelWorkerInvocations.push([method, ...args])
       switch (method) {
+        case 'Panel.diff2':
+          return panelWorkerDiffResult
         case 'Panel.getCurrentViewletId':
           return currentPanelView
         case 'Panel.handlePanelLayoutChanged':
         case 'Panel.toggleView':
           return undefined
-        case 'Panel.diff2':
-          return panelWorkerDiffResult
         case 'Panel.render2':
           return panelWorkerRenderCommands
         default:
@@ -50,11 +50,11 @@ const createPanelInstance = (uid = 77) => {
     factory: {
       resize: async (state, dimensions) => {
         return {
+          commands: [],
           newState: {
             ...state,
             ...dimensions,
           },
-          commands: [],
         }
       },
     },
@@ -75,11 +75,11 @@ const createActivityBarInstance = (uid = 88) => {
     factory: {
       resize: async (state, dimensions) => {
         return {
+          commands: [['Viewlet.setBounds', uid, dimensions.x, dimensions.y, dimensions.width, dimensions.height]],
           newState: {
             ...state,
             ...dimensions,
           },
-          commands: [['Viewlet.setBounds', uid, dimensions.x, dimensions.y, dimensions.width, dimensions.height]],
         }
       },
     },
@@ -117,7 +117,7 @@ test('setExplicitBounds enables explicit bounds and resizes layout', async () =>
     mainVisible: true,
     panelMaxHeight: 600,
     panelMinHeight: 150,
-    sideBarMaxWidth: 9999999,
+    sideBarMaxWidth: 9_999_999,
     sideBarMinWidth: 170,
     statusBarHeight: 20,
     statusBarVisible: true,
@@ -131,12 +131,12 @@ test('setExplicitBounds enables explicit bounds and resizes layout', async () =>
 
   expect(result.newState).toMatchObject({
     explicitBounds: true,
-    windowWidth: 480,
-    windowHeight: 320,
+    mainHeight: 265,
     mainLeft: 0,
     mainTop: 35,
     mainWidth: 432,
-    mainHeight: 265,
+    windowHeight: 320,
+    windowWidth: 480,
   })
   expect(result.commands).toEqual([['Viewlet.setBounds', 88, 432, 35, 48, 265]])
 })
@@ -179,11 +179,11 @@ test('resizing the panel updates the activity bar height', async () => {
 test('maximizePanel enlarges panel and sets panelMaximized to true', async () => {
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -203,8 +203,8 @@ test('showPanel selects requested panel view when panel is visible', async () =>
   panelWorkerRenderCommands = [['Viewlet.setPatches', 77, []]]
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelView: 'Problems',
+    panelVisible: true,
   }
 
   const result = await ViewletLayout.showPanel(state, 'Terminals', 'file:///workspace/folder')
@@ -222,8 +222,8 @@ test('showPanel selects requested panel view when panel is hidden', async () => 
   jest.mocked(ViewletManager.load).mockResolvedValue([['Viewlet.create', 'Panel', 77]])
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: false,
     panelView: 'Output',
+    panelVisible: false,
   }
 
   const result = await ViewletLayout.showPanel(state, 'Problems')
@@ -237,12 +237,12 @@ test('showPanel opens a hidden panel at the default height when no height is sto
   jest.mocked(ViewletManager.load).mockResolvedValue([['Viewlet.create', 'Panel', 77]])
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: false,
     panelHeight: 0,
-    panelMinHeight: 150,
     panelMaxHeight: 600,
-    statusBarVisible: true,
+    panelMinHeight: 150,
+    panelVisible: false,
     statusBarHeight: 20,
+    statusBarVisible: true,
     titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
@@ -258,8 +258,8 @@ test('showPanel keeps the panel visible when Problems is already selected', asyn
   createPanelInstance()
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelView: 'Problems',
+    panelVisible: true,
   }
 
   const result = await ViewletLayout.showPanel(state, 'Problems')
@@ -279,8 +279,8 @@ test('togglePanel selects the requested view when a different panel view is visi
   panelWorkerRenderCommands = [['Viewlet.setPatches', 77, []]]
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelView: 'Terminals',
+    panelVisible: true,
   }
 
   const result = await ViewletLayout.togglePanel(state, 'Terminals')
@@ -301,8 +301,8 @@ test('togglePanel hides the panel when the requested view is already visible', a
   currentPanelView = 'Terminals'
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelView: 'Terminals',
+    panelVisible: true,
   }
 
   const result = await ViewletLayout.togglePanel(state, 'Terminals')
@@ -317,11 +317,11 @@ test('maximizePanel notifies panel worker when panel instance exists', async () 
   panelWorkerRenderCommands = [['Viewlet.setPatches', 77, []]]
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -339,11 +339,11 @@ test('maximizePanel notifies panel worker when panel instance exists', async () 
 test('maximizePanel clamps height to panelMaxHeight', async () => {
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 200,
     panelMaxHeight: 400,
-    titleBarHeight: 0,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -359,13 +359,13 @@ test('maximizePanel is a no-op when already maximized', async () => {
   createPanelInstance()
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 500,
-    panelMaximized: true,
     panelHeightBeforeMaximize: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelMaximized: true,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -373,8 +373,8 @@ test('maximizePanel is a no-op when already maximized', async () => {
   const result = await ViewletLayout.maximizePanel(state)
 
   expect(result).toEqual({
-    newState: state,
     commands: [],
+    newState: state,
   })
   expect(panelWorkerInvocations).toEqual([])
 })
@@ -382,11 +382,11 @@ test('maximizePanel is a no-op when already maximized', async () => {
 test('maximizePanel auto-shows the panel if hidden', async () => {
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: false,
     panelHeight: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelVisible: false,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -400,13 +400,13 @@ test('maximizePanel auto-shows the panel if hidden', async () => {
 test('unmaximizePanel restores saved height and clears maximized flag', async () => {
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 680,
-    panelMaximized: true,
     panelHeightBeforeMaximize: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelMaximized: true,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -423,13 +423,13 @@ test('unmaximizePanel notifies panel worker when panel instance exists', async (
   panelWorkerRenderCommands = [['Viewlet.setPatches', 77, []]]
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 680,
-    panelMaximized: true,
     panelHeightBeforeMaximize: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelMaximized: true,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -448,12 +448,12 @@ test('unmaximizePanel is a no-op when not maximized', async () => {
   createPanelInstance()
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 200,
-    panelMaximized: false,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelMaximized: false,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -461,8 +461,8 @@ test('unmaximizePanel is a no-op when not maximized', async () => {
   const result = await ViewletLayout.unmaximizePanel(state)
 
   expect(result).toEqual({
-    newState: state,
     commands: [],
+    newState: state,
   })
   expect(panelWorkerInvocations).toEqual([])
 })
@@ -470,13 +470,13 @@ test('unmaximizePanel is a no-op when not maximized', async () => {
 test('unmaximizePanel is a no-op when panel is hidden', async () => {
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: false,
     panelHeight: 200,
-    panelMaximized: true,
     panelHeightBeforeMaximize: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelMaximized: true,
+    panelVisible: false,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }
@@ -484,19 +484,19 @@ test('unmaximizePanel is a no-op when panel is hidden', async () => {
   const result = await ViewletLayout.unmaximizePanel(state)
 
   expect(result).toEqual({
-    newState: state,
     commands: [],
+    newState: state,
   })
 })
 
 test('maximizePanel then unmaximizePanel round-trips to original height', async () => {
   const state = {
     ...ViewletLayout.create(1),
-    panelVisible: true,
     panelHeight: 200,
     panelMaxHeight: 600,
-    titleBarHeight: 0,
+    panelVisible: true,
     statusBarHeight: 20,
+    titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
   }

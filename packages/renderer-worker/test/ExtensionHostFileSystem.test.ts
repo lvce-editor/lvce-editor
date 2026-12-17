@@ -409,10 +409,10 @@ test('isolated provider dispatch unwraps extension host uris', async () => {
 })
 
 test.each([
-  { name: 'writeFile', mutate: () => ExtensionHostFileSystem.writeFile('save-test:///note.txt', 'saved') },
-  { name: 'createFile', mutate: () => ExtensionHostFileSystem.createFile('save-test:///note.txt') },
-  { name: 'remove', mutate: () => ExtensionHostFileSystem.remove('save-test:///note.txt') },
-  { name: 'rename', mutate: () => ExtensionHostFileSystem.rename('save-test:///note.txt', 'save-test:///renamed.txt') },
+  { mutate: () => ExtensionHostFileSystem.writeFile('save-test:///note.txt', 'saved'), name: 'writeFile' },
+  { mutate: () => ExtensionHostFileSystem.createFile('save-test:///note.txt'), name: 'createFile' },
+  { mutate: () => ExtensionHostFileSystem.remove('save-test:///note.txt'), name: 'remove' },
+  { mutate: () => ExtensionHostFileSystem.rename('save-test:///note.txt', 'save-test:///renamed.txt'), name: 'rename' },
 ])('$name completes while a workspace refresh is waiting for the caller', async ({ mutate }) => {
   const refresh = Promise.withResolvers<void>()
   invoke.mockResolvedValue({ found: true, result: 'mutation completed' })

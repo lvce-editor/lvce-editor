@@ -35,13 +35,13 @@ test('defaults to Problems when restoring state without a panel view', () => {
 })
 
 test('keeps a saved panel height when restoring state', () => {
-  const restoredState = restoreLayout({ panelVisible: true, panelHeight: 250 })
+  const restoredState = restoreLayout({ panelHeight: 250, panelVisible: true })
 
   expect(restoredState.panelHeight).toBe(250)
 })
 
 test('sash double-click resets the panel to the default height', async () => {
-  const state = restoreLayout({ panelVisible: true, panelHeight: 250 })
+  const state = restoreLayout({ panelHeight: 250, panelVisible: true })
 
   const result = await ViewletLayout.handleSashDoubleClick(state, 'Panel')
 

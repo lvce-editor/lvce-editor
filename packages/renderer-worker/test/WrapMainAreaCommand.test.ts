@@ -113,7 +113,7 @@ test('renders a pending loading state after 500ms and returns the final render',
     }
     if (method === 'MainArea.diff2') {
       diffCount++
-      return diffCount === 1 ? [1] : [2]
+      return [diffCount === 1 ? 1 : 2]
     }
     if (method === 'MainArea.render2') {
       return diffCount === 1 ? loadingCommands : finalCommands
@@ -266,7 +266,7 @@ test('renders pending state for tab selection commands', async () => {
 })
 
 test('resize includes refreshed main area rendering after child resize commands', async () => {
-  const dimensions = { x: 0, y: 25, width: 832, height: 900 }
+  const dimensions = { height: 900, width: 832, x: 0, y: 25 }
   const childCommands = [['Viewlet.setBounds', 8, 0, 60, 416, 865]]
   const renderCommands = [['Viewlet.setCss', 7, '.SashVertical { left: 50%; }']]
   // @ts-ignore

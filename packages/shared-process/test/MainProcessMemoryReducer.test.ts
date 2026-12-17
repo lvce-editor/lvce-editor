@@ -16,7 +16,10 @@ const createDependencies = (): any => {
       timer.cleared = true
     },
     getHeapStatistics: (): { total_heap_size: number } => ({ total_heap_size: heapSize }),
-    runInNewContext: (): unknown => (options: unknown): number => calls.push(options),
+    runInNewContext:
+      (): unknown =>
+      (options: unknown): number =>
+        calls.push(options),
     setFlagsFromString: (flags: string): number => calls.push(flags),
     setInterval: (callback: () => void, ms: number): { unref: () => void } => {
       const interval = { callback, ms, unref: false }

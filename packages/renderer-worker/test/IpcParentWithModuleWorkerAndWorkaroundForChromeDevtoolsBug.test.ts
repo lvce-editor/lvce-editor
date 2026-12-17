@@ -12,7 +12,7 @@ beforeAll(() => {
       this.port1 = new MessagePort()
       this.port2 = new MessagePort()
     }
-  } as any
+  }
 })
 
 beforeEach(() => {
@@ -41,22 +41,22 @@ test('create', async () => {
     return undefined
   })
   const ipc = await IpcParentWithModuleWorkerAndWorkaroundForChromeDevtoolsBug.create({
-    url: 'https://example.com/worker.js',
+    id: 0,
     name: 'test worker',
     parentName: 'Parent Worker',
     port: undefined,
-    id: 0,
+    url: 'https://example.com/worker.js',
   })
   expect(ipc).toBeInstanceOf(MessagePort)
   expect(RendererProcess.invokeAndTransfer).toHaveBeenCalledTimes(1)
   expect(RendererProcess.invokeAndTransfer).toHaveBeenCalledWith('IpcParent.create', {
+    id: 0,
     method: RendererProcessIpcParentType.ModuleWorkerWithMessagePort,
     name: 'test worker',
     parentName: 'Parent Worker',
+    port: new MessagePort(),
     raw: true,
     url: 'https://example.com/worker.js',
-    port: new MessagePort(),
-    id: 0,
   })
 })
 
@@ -66,21 +66,21 @@ test('create - forwards rpc id', async () => {
     return undefined
   })
   const ipc = await IpcParentWithModuleWorkerAndWorkaroundForChromeDevtoolsBug.create({
-    url: 'https://example.com/worker.js',
+    id: 0,
     name: 'test worker',
     port: undefined,
-    id: 0,
     rpcId: 'MainArea',
+    url: 'https://example.com/worker.js',
   })
   expect(ipc).toBeInstanceOf(MessagePort)
   expect(RendererProcess.invokeAndTransfer).toHaveBeenCalledTimes(1)
   expect(RendererProcess.invokeAndTransfer).toHaveBeenCalledWith('IpcParent.create', {
+    id: 0,
     method: RendererProcessIpcParentType.ModuleWorkerWithMessagePort,
     name: 'test worker',
-    raw: true,
-    url: 'https://example.com/worker.js',
     port: new MessagePort(),
-    id: 0,
+    raw: true,
     rpcId: 'MainArea',
+    url: 'https://example.com/worker.js',
   })
 })

@@ -36,7 +36,7 @@ test('focusActivityBar', async () => {
   RendererProcess.invoke.mockImplementation(() => {})
   await Navigation.focusActivityBar()
   expect(RendererProcess.invoke).toHaveBeenCalledTimes(1)
-  expect(RendererProcess.invoke).toHaveBeenCalledWith(717115)
+  expect(RendererProcess.invoke).toHaveBeenCalledWith(717_115)
 })
 
 test('focusStatusBar', async () => {
@@ -95,7 +95,7 @@ test('focusPart', async () => {
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(() => {})
   await Navigation.focusPart(/* PART_ACTIVITY_BAR */ 6)
-  expect(RendererProcess.invoke).toHaveBeenCalledWith(717115)
+  expect(RendererProcess.invoke).toHaveBeenCalledWith(717_115)
 })
 
 test('focusNextPart', async () => {

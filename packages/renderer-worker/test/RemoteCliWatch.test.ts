@@ -37,19 +37,12 @@ test('waits for remote requests on the provided authenticated socket', async () 
   const create = jest.fn(async (_url: string) => ipc)
   const handleOpenRequest = jest.fn(async (_request: unknown) => {})
 
-  await RemoteCli.start(
-    'connection',
-    'wss://workspace.example.com/shared-process?token=secret',
-    handleOpenRequest,
-    create,
-  )
+  await RemoteCli.start('connection', 'wss://workspace.example.com/shared-process?token=secret', handleOpenRequest, create)
   for (let index = 0; index < 4; index++) {
     await Promise.resolve()
   }
 
-  expect(create).toHaveBeenCalledWith(
-    'wss://workspace.example.com/shared-process?token=secret',
-  )
+  expect(create).toHaveBeenCalledWith('wss://workspace.example.com/shared-process?token=secret')
   expect(invoke).toHaveBeenCalledWith(ipc, 'RemoteCli.waitForOpenRequest')
   expect(handleOpenRequest).toHaveBeenCalledWith(request)
 

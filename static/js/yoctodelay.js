@@ -1,2 +1,2 @@
-var yoctodelay = (d) => new Promise((r) => setTimeout(r, d));
-export default yoctodelay;
+var yoctodelay = (d) => new Promise((r) => setTimeout(r, d))
+export default yoctodelay

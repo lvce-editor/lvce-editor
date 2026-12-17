@@ -5,10 +5,9 @@ const viewlet = createWorkerViewlet({ workerId: 'aboutWorker' })
 
 export const {
   Commands,
+  create,
   Css,
   Events,
-  Variables,
-  create,
   getCommands,
   getKeyBindings,
   hasDirectRender,
@@ -25,6 +24,7 @@ export const {
   renderEventListeners,
   resize,
   saveState,
+  Variables,
 } = viewlet
 
 export const dispose = async (...args: Parameters<typeof viewlet.dispose>) => {

@@ -1,3 +1,4 @@
+import workers from '../../../../renderer-worker/src/parts/Workers/Workers.json' with { type: 'json' }
 import * as CachingHeaders from '../CachingHeaders/CachingHeaders.ts'
 import * as CrossOriginEmbedderPolicy from '../CrossOriginEmbedderPolicy/CrossOriginEmbedderPolicy.ts'
 import * as GetContentSecurityPolicy from '../GetContentSecurityPolicy/GetContentSecurityPolicy.ts'
@@ -10,7 +11,6 @@ import * as GetMimeType from '../GetMimeType/GetMimeType.ts'
 import * as HttpHeader from '../HttpHeader/HttpHeader.ts'
 import * as MimeType from '../MimeType/MimeType.ts'
 import * as Path from '../Path/Path.ts'
-import workers from '../../../../renderer-worker/src/parts/Workers/Workers.json' with { type: 'json' }
 
 const workerHeaders = Object.create(null)
 
@@ -28,16 +28,16 @@ for (const worker of workers) {
 
 export const getHeaders = ({
   absolutePath,
-  etag,
-  isImmutable,
-  isForElectronProduction,
   applicationName,
+  etag,
+  isForElectronProduction,
+  isImmutable,
 }: GetHeadersOptions): Record<string, string> => {
   const extension = Path.extname(absolutePath)
   const mime = GetMimeType.getMimeType(extension)
   const defaultCachingHeader = isImmutable ? CachingHeaders.OneYear : CachingHeaders.NoCache
   if (absolutePath.endsWith('index.html')) {
-    return GetHeadersDocument.getHeadersDocument({ mime, etag, isForElectronProduction, applicationName })
+    return GetHeadersDocument.getHeadersDocument({ applicationName, etag, isForElectronProduction, mime })
   }
   if (mime === MimeType.FontTtf || mime === MimeType.FontWoff || mime === MimeType.FontWoff2) {
     // WebKit applies worker loading checks to FontFace requests from workers.

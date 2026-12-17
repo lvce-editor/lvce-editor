@@ -15,12 +15,12 @@ beforeEach(() => {
 
 test('create', () => {
   expect(ViewletSimpleBrowserHistory.create(12, 'simple-browser-history://')).toEqual({
+    entries: [],
+    loaded: false,
+    scrollTop: 0,
+    searchValue: '',
     uid: 12,
     uri: 'simple-browser-history://',
-    loaded: false,
-    entries: [],
-    searchValue: '',
-    scrollTop: 0,
     viewportHeight: 1600,
   })
 })

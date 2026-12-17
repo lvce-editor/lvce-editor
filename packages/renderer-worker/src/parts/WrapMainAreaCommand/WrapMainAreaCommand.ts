@@ -42,7 +42,7 @@ const invokeMainAreaCommand = async (key: string, uid: number, args: readonly an
 
   let timeoutId: ReturnType<typeof setTimeout> | undefined
   const timeoutPromise = new Promise<typeof loadingTimeout>((resolve) => {
-    timeoutId = setTimeout(() => resolve(loadingTimeout), loadingDelay)
+    timeoutId = setTimeout(resolve, loadingDelay, loadingTimeout)
   })
 
   try {

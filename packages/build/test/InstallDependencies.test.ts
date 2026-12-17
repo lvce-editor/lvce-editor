@@ -88,7 +88,12 @@ describe('installDependenciesWithRetry', () => {
 
     installDependenciesWithRetry(execSyncFn, () => {})
 
-    expect(commands).toEqual(['npm ci --ignore-scripts', 'npm rebuild --workspaces --foreground-scripts', 'npm run postinstall', 'npm run postinstall'])
+    expect(commands).toEqual([
+      'npm ci --ignore-scripts',
+      'npm rebuild --workspaces --foreground-scripts',
+      'npm run postinstall',
+      'npm run postinstall',
+    ])
   })
 
   test('stops after a persistent rebuild failure and preserves its error', () => {
@@ -102,6 +107,10 @@ describe('installDependenciesWithRetry', () => {
     }
 
     expect(() => installDependenciesWithRetry(execSyncFn, () => {}, 2)).toThrow(failure)
-    expect(commands).toEqual(['npm ci --ignore-scripts', 'npm rebuild --workspaces --foreground-scripts', 'npm rebuild --workspaces --foreground-scripts'])
+    expect(commands).toEqual([
+      'npm ci --ignore-scripts',
+      'npm rebuild --workspaces --foreground-scripts',
+      'npm rebuild --workspaces --foreground-scripts',
+    ])
   })
 })

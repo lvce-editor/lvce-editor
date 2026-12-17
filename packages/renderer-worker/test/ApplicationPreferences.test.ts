@@ -16,7 +16,7 @@ let browser = 'chromium'
 jest.unstable_mockModule('../src/parts/Browser/Browser.js', () => ({ getBrowser: () => browser }))
 const ApplicationPreferences = await import('../src/parts/ApplicationPreferences/ApplicationPreferences.ts')
 
-const create = (id: string, layoutUid: number) => ApplicationRegistry.create({ id, layoutUid, href: '', workspaceUri: '', workspacePath: '' })
+const create = (id: string, layoutUid: number) => ApplicationRegistry.create({ href: '', id, layoutUid, workspacePath: '', workspaceUri: '' })
 
 afterEach(async () => {
   browser = 'chromium'
@@ -33,8 +33,8 @@ test('isolates overrides, falls back to global defaults and refreshes only owned
   create('preview', 2)
   ApplicationRegistry.own('source', 3)
   ApplicationRegistry.own('preview', 4)
-  ViewletStates.set(3, { moduleId: ViewletModuleId.EditorText, factory: {}, renderedState: { uid: 3 }, state: { uid: 3 } })
-  ViewletStates.set(4, { moduleId: ViewletModuleId.EditorText, factory: {}, renderedState: { uid: 4 }, state: { uid: 4 } })
+  ViewletStates.set(3, { factory: {}, moduleId: ViewletModuleId.EditorText, renderedState: { uid: 3 }, state: { uid: 3 } })
+  ViewletStates.set(4, { factory: {}, moduleId: ViewletModuleId.EditorText, renderedState: { uid: 4 }, state: { uid: 4 } })
   expect(ApplicationPreferences.get('preview', 'editor.fontSize')).toBe(15)
   await ApplicationPreferences.update('preview', { 'editor.fontSize': 18 })
   expect(ApplicationPreferences.get('preview', 'editor.fontSize')).toBe(18)
@@ -100,7 +100,7 @@ test('refreshes wheel speed for existing views while isolating application overr
   create('preview', 2)
   ApplicationRegistry.own('source', 3)
   ApplicationRegistry.own('preview', 4)
-  ViewletStates.set(5, { moduleId: 'Search', factory: {}, renderedState: { uid: 5 }, state: { uid: 5 } })
+  ViewletStates.set(5, { factory: {}, moduleId: 'Search', renderedState: { uid: 5 }, state: { uid: 5 } })
   await ApplicationPreferences.update('preview', { 'application.scrollspeed': 10 })
   expect(rendererInvoke).toHaveBeenCalledWith('Viewlet.setScrollSpeed', 4, 10)
   rendererInvoke.mockClear()

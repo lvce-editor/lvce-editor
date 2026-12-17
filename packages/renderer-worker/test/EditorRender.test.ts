@@ -14,7 +14,6 @@ test('preserves canvas commands emitted by the editor worker', () => {
   expect(newState.commands).toEqual([])
 })
 
-
 test('preserves direct editor patch commit markers in command order', () => {
   const commands = [
     ['Viewlet.setCss', 42, 'css'],

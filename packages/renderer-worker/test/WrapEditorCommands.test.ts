@@ -11,13 +11,13 @@ const ViewletStates = await import('../src/parts/ViewletStates/ViewletStates.js'
 const Applications = await import('../src/parts/ApplicationRegistry/ApplicationRegistry.ts')
 
 test('pending rendering never consumes a sibling application diff for the same URI', async () => {
-  Applications.create({ id: 'sibling', layoutUid: 901, href: '', workspacePath: '', workspaceUri: '' })
+  Applications.create({ href: '', id: 'sibling', layoutUid: 901, workspacePath: '', workspaceUri: '' })
   try {
     ViewletStates.set(2, {
       factory: {},
       moduleId: 'Editor',
       renderedState: { uid: 2 },
-      state: { uid: 2, applicationId: 'sibling', uri: 'memfs:///same.ts' },
+      state: { applicationId: 'sibling', uid: 2, uri: 'memfs:///same.ts' },
     })
     EditorWorker.invoke.mockResolvedValue([])
     await WrapEditorCommands.renderPendingEditors({ uid: 1, uri: 'memfs:///same.ts' })
@@ -76,7 +76,7 @@ test('renders every text editor showing the same uri', async () => {
       return Promise.resolve(['1', '2'])
     }
     if (method === 'Editor.renderDirect2') {
-      return Promise.resolve(uid === 1 ? [['setText', 'left']] : [['setText', 'right']])
+      return Promise.resolve([['setText', uid === 1 ? 'left' : 'right']])
     }
     return Promise.resolve(undefined)
   })
@@ -107,7 +107,7 @@ test('renders pending state for every text editor showing the same uri', async (
       return Promise.resolve(['1', '2'])
     }
     if (method === 'Editor.renderDirect2') {
-      return Promise.resolve(uid === 1 ? [['setText', 'left']] : [['setText', 'right']])
+      return Promise.resolve([['setText', uid === 1 ? 'left' : 'right']])
     }
     throw new Error(`unexpected method ${method}`)
   })
@@ -293,7 +293,7 @@ test.each(['showHover', 'showHover2'])('does not let pending %s block editing or
 })
 
 test('ordinary key releases do not invoke the editor or render again', async () => {
-  const editor = { uid: 1, commands: [['previous']] }
+  const editor = { commands: [['previous']], uid: 1 }
   const keyUp = WrapEditorCommands.wrapEditorCommand('handleKeyUp')
   for (const key of ['a', 'Shift', 'Control', 'Enter', 'ArrowLeft']) {
     expect(await keyUp(editor, key)).toEqual({ ...editor, commands: [] })

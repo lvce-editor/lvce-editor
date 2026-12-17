@@ -56,8 +56,8 @@ test('serializes title bar commands through rendering', async () => {
 
   firstRender.resolve()
   await expect(Promise.all([click, focusOut])).resolves.toEqual([
-    { uid: 7, titleBarMenuOpen: false, commands: [['render-1']] },
-    { uid: 7, titleBarMenuOpen: false, commands: [['render-2']] },
+    { commands: [['render-1']], titleBarMenuOpen: false, uid: 7 },
+    { commands: [['render-2']], titleBarMenuOpen: false, uid: 7 },
   ])
   expect(invoke.mock.calls.map((call) => call[0])).toEqual([
     'TitleBar.handleClickAt',
@@ -87,9 +87,9 @@ test('shows the Simple Browser overlay when a title bar menu opens', async () =>
   const state = { uid: 7 }
 
   await expect(wrapTitleBarCommand('handleClickAt')(state)).resolves.toEqual({
-    uid: 7,
-    titleBarMenuOpen: true,
     commands: [['render']],
+    titleBarMenuOpen: true,
+    uid: 7,
   })
   expect(TitleBarMenuOverlay.show).toHaveBeenCalledWith()
 })
@@ -107,7 +107,7 @@ test('does not show the overlay again while switching title bar menus', async ()
     }
     return undefined
   })
-  const state = { uid: 7, titleBarMenuOpen: true }
+  const state = { titleBarMenuOpen: true, uid: 7 }
 
   await wrapTitleBarCommand('handleClickAt')(state)
 
@@ -120,21 +120,34 @@ test('workspace notification completes inside a queued menu action', async () =>
   const finishNotification = Promise.withResolvers<void>()
   const order: string[] = []
   invoke.mockImplementation(async (command: string) => {
-    if (command === 'TitleBar.handleMenuClick') {
-      order.push('menu-start')
-      await wrapTitleBarCommand('handleWorkspaceChange')(state, 'memfs:///next')
-      order.push('menu-end')
-    } else if (command === 'TitleBar.handleWorkspaceChange') {
-      order.push('workspace-start')
-      notificationStarted.resolve()
-      await finishNotification.promise
-      order.push('workspace-end')
-    } else if (command === 'TitleBar.handleFocusOut') {
-      order.push('focus')
-    } else if (command === 'TitleBar.getComponentState') {
-      return { isMenuOpen: false }
-    } else if (command === 'TitleBar.diff3') {
-      return []
+    switch (command) {
+      case 'TitleBar.diff3': {
+        return []
+      }
+      case 'TitleBar.getComponentState': {
+        return { isMenuOpen: false }
+      }
+      case 'TitleBar.handleFocusOut': {
+        order.push('focus')
+
+        break
+      }
+      case 'TitleBar.handleMenuClick': {
+        order.push('menu-start')
+        await wrapTitleBarCommand('handleWorkspaceChange')(state, 'memfs:///next')
+        order.push('menu-end')
+
+        break
+      }
+      case 'TitleBar.handleWorkspaceChange': {
+        order.push('workspace-start')
+        notificationStarted.resolve()
+        await finishNotification.promise
+        order.push('workspace-end')
+
+        break
+      }
+      // No default
     }
     return undefined
   })

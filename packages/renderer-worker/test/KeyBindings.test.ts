@@ -54,12 +54,12 @@ test('update does not send equal empty identifiers', () => {
 
 test('update refreshes matching keybindings without sending equal identifiers', () => {
   const previousKeyBinding = {
-    key: 1,
     command: 'test.previous',
+    key: 1,
   }
   const currentKeyBinding = {
-    key: 1,
     command: 'test.current',
+    key: 1,
   }
   KeyBindingsState.state.keyBindingIdentifiers = new Uint32Array([1])
   KeyBindingsState.state.matchingKeyBindings = [previousKeyBinding]
@@ -76,33 +76,33 @@ test('update refreshes matching keybindings without sending equal identifiers', 
 
 test.each([
   {
+    expected: [1],
+    keyBindings: [{ command: 'test.one', key: 1 }],
     name: 'added',
     previous: [],
-    keyBindings: [{ key: 1, command: 'test.one' }],
-    expected: [1],
   },
   {
+    expected: [],
+    keyBindings: [],
     name: 'removed',
     previous: [1],
-    keyBindings: [],
-    expected: [],
   },
   {
+    expected: [2],
+    keyBindings: [{ command: 'test.two', key: 2 }],
     name: 'changed',
     previous: [1],
-    keyBindings: [{ key: 2, command: 'test.two' }],
-    expected: [2],
   },
   {
+    expected: [2, 1],
+    keyBindings: [
+      { command: 'test.two', key: 2 },
+      { command: 'test.one', key: 1 },
+    ],
     name: 'reordered',
     previous: [1, 2],
-    keyBindings: [
-      { key: 2, command: 'test.two' },
-      { key: 1, command: 'test.one' },
-    ],
-    expected: [2, 1],
   },
-])('update sends $name identifiers', ({ previous, keyBindings, expected }) => {
+])('update sends $name identifiers', ({ expected, keyBindings, previous }) => {
   KeyBindingsState.state.keyBindingIdentifiers = new Uint32Array(previous)
   KeyBindingsState.state.keyBindingSets.Editor = keyBindings
 
@@ -116,8 +116,8 @@ test.each([
 test('addKeyBindings increments refcount when keybinding set is already registered', () => {
   const keyBindings = [
     {
-      key: 1,
       command: 'test.command',
+      key: 1,
     },
   ]
 
@@ -134,8 +134,8 @@ test('addKeyBindings increments refcount when keybinding set is already register
 test('removeKeyBindings unregisters keybinding set after last reference is removed', () => {
   const keyBindings = [
     {
-      key: 1,
       command: 'test.command',
+      key: 1,
     },
   ]
 
@@ -175,8 +175,8 @@ test('hydrate registers user keybindings', async () => {
     {
       command: 'Explorer.focusNext',
       key: 29,
-      when: 13,
       source: 'User',
+      when: 13,
     },
   ]
   jest.mocked(UserKeyBindings.getKeyBindings).mockResolvedValue(keyBindings)
@@ -187,7 +187,7 @@ test('hydrate registers user keybindings', async () => {
 })
 
 test('reloadUserKeyBindings replaces user keybindings', async () => {
-  const keyBindings = [{ command: 'Explorer.focusNext', key: 29, when: 13, source: 'User' }]
+  const keyBindings = [{ command: 'Explorer.focusNext', key: 29, source: 'User', when: 13 }]
   jest.mocked(UserKeyBindings.getKeyBindings).mockResolvedValue(keyBindings)
 
   await KeyBindings.reloadUserKeyBindings()
@@ -220,7 +220,7 @@ test('user keybindings take precedence when a component loads afterwards', () =>
 })
 
 test.each([true, false])('extension shortcuts take precedence when extensions are registered first: %s', (extensionsFirst) => {
-  const extensionKeyBinding = { command: 'ExtensionHost.executeCommand', args: ['chat2.newChat'], key: 2090, when: 'chat2.composerFocus' }
+  const extensionKeyBinding = { args: ['chat2.newChat'], command: 'ExtensionHost.executeCommand', key: 2090, when: 'chat2.composerFocus' }
   const layoutKeyBinding = { command: 'Explorer.newFile', key: 2090 }
   const registerExtension = () => KeyBindingsState.setKeyBindings('extensions', [extensionKeyBinding])
   const registerLayout = () => KeyBindingsState.setKeyBindings('Layout', [layoutKeyBinding])

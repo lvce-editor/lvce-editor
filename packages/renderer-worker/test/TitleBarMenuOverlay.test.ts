@@ -1,9 +1,9 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 
 jest.unstable_mockModule('../src/parts/SimpleBrowserOverlay/SimpleBrowserOverlay.js', () => ({
-  TitleBarMenu: 'title-bar-menu',
   hide: jest.fn(),
   show: jest.fn(),
+  TitleBarMenu: 'title-bar-menu',
 }))
 
 jest.unstable_mockModule('../src/parts/TitleBarWorker/TitleBarWorker.js', () => ({
@@ -38,7 +38,7 @@ test('keeps the title bar menu overlay while a menu remains open', async () => {
 
 test('reconciles direct menu events before rendering and releases the overlay after closing', async () => {
   jest.mocked(TitleBarWorker.invoke).mockResolvedValueOnce({ isMenuOpen: true }).mockResolvedValueOnce({ isMenuOpen: false })
-  const closed = { uid: 7, titleBarMenuOpen: false }
+  const closed = { titleBarMenuOpen: false, uid: 7 }
   const opened = await TitleBarMenuOverlay.reconcile(closed)
   expect(opened.titleBarMenuOpen).toBe(true)
   expect(SimpleBrowserOverlay.show).toHaveBeenCalledWith('title-bar-menu')
@@ -65,7 +65,7 @@ test('the direct title-bar render pipeline reconciles menu state and exports its
     worker: { invoke, restart: jest.fn() },
   })
   jest.mocked(TitleBarWorker.invoke).mockResolvedValueOnce({ isMenuOpen: true }).mockResolvedValueOnce({ isMenuOpen: false })
-  const closed = { uid: 7, titleBarMenuOpen: false }
+  const closed = { titleBarMenuOpen: false, uid: 7 }
   const opened = await viewlet.Commands.__renderPending(closed)
   expect(opened.titleBarMenuOpen).toBe(true)
   expect(SimpleBrowserOverlay.show).toHaveBeenCalledWith('title-bar-menu')

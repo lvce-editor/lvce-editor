@@ -14,8 +14,7 @@ test('resolves a remote folder request', () => {
   ).toEqual({
     fileUri: '',
     workspacePath: '/home/test/my folder/#project?',
-    workspaceUri:
-      'remote-ssh://test@example.com/home/test/my%20folder/%23project%3F',
+    workspaceUri: 'remote-ssh://test@example.com/home/test/my%20folder/%23project%3F',
   })
 })
 

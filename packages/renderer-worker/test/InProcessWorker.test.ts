@@ -8,8 +8,6 @@ afterEach(() => {
 // Mirrors the module worker handshake of @lvce-editor/rpc.
 const createWorkerEntry = (path: string, preloadId = '') => {
   return {
-    path,
-    preloadId,
     async create(scope: any, self: any) {
       if (self !== scope || scope.globalThis !== scope || scope.self !== scope) {
         throw new Error('worker globals are not isolated')
@@ -20,12 +18,14 @@ const createWorkerEntry = (path: string, preloadId = '') => {
       scope.postMessage('ready')
       const event = await promise
       const [type, port] = event.data.params
-      scope.postMessage({ jsonrpc: '2.0', id: event.data.id, result: null })
+      scope.postMessage({ id: event.data.id, jsonrpc: '2.0', result: null })
       port.onmessage = (event: any) => {
-        port.postMessage({ received: event.data, workerState: scope.workerState, hasTimeout: typeof scope.setTimeout(() => {}, 0) !== 'undefined' })
+        port.postMessage({ hasTimeout: scope.setTimeout(() => {}, 0) !== undefined, received: event.data, workerState: scope.workerState })
       }
       return type
     },
+    path,
+    preloadId,
   }
 }
 
@@ -64,8 +64,8 @@ test('launch connects the in-process worker to the message port and isolates glo
     })
     channel1.port1.postMessage('hello')
     channel2.port1.postMessage('world')
-    expect(await response1).toEqual({ received: 'hello', workerState: '/a.js', hasTimeout: true })
-    expect(await response2).toEqual({ received: 'world', workerState: '/b.js', hasTimeout: true })
+    expect(await response1).toEqual({ hasTimeout: true, received: 'hello', workerState: '/a.js' })
+    expect(await response2).toEqual({ hasTimeout: true, received: 'world', workerState: '/b.js' })
     expect(Reflect.get(globalThis, 'workerState')).toBeUndefined()
   } finally {
     channel1.port1.close()
@@ -75,17 +75,17 @@ test('launch connects the in-process worker to the message port and isolates glo
 
 test('launch supports workers which reply on the global via event.target', async () => {
   const entry = {
-    path: '/global.js',
     create(scope: any) {
       scope.addEventListener('message', (event: any) => {
         const [, port] = event.data.params
         port.onmessage = (portEvent: any) => {
           port.postMessage(portEvent.data + '!')
         }
-        event.target.postMessage({ jsonrpc: '2.0', id: event.data.id, result: null })
+        event.target.postMessage({ id: event.data.id, jsonrpc: '2.0', result: null })
       })
       scope.postMessage('ready')
     },
+    path: '/global.js',
   }
   const { port1, port2 } = new MessageChannel()
   try {
@@ -103,15 +103,15 @@ test('launch supports workers which reply on the global via event.target', async
 test('launch delivers messages asynchronously like a separate worker', async () => {
   // Like @lvce-editor/rpc: the message listener is attached one microtask after `ready`.
   const entry = {
-    path: '/late.js',
     async create(scope: any) {
       scope.postMessage('ready')
       await Promise.resolve()
       await Promise.resolve()
       scope.addEventListener('message', (event: any) => {
-        event.target.postMessage({ jsonrpc: '2.0', id: event.data.id, result: null })
+        event.target.postMessage({ id: event.data.id, jsonrpc: '2.0', result: null })
       })
     },
+    path: '/late.js',
   }
   const { port1, port2 } = new MessageChannel()
   try {
@@ -123,10 +123,10 @@ test('launch delivers messages asynchronously like a separate worker', async () 
 
 test('launch rejects when the worker fails before it is ready', async () => {
   const entry = {
-    path: '/broken.js',
     async create() {
       throw new Error('worker failed')
     },
+    path: '/broken.js',
   }
   const { port2 } = new MessageChannel()
   try {

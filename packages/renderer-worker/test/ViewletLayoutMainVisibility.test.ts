@@ -14,8 +14,8 @@ test('hideMain is a no-op', async () => {
   const result = await ViewletLayout.hideMain(state)
 
   expect(result).toEqual({
-    newState: state,
     commands: [],
+    newState: state,
   })
 })
 
@@ -25,7 +25,7 @@ test('toggleMain is a no-op', async () => {
   const result = await ViewletLayout.toggleMain(state)
 
   expect(result).toEqual({
-    newState: state,
     commands: [],
+    newState: state,
   })
 })

@@ -71,13 +71,10 @@ test('handleIncomingIpc - rejects other unexpected handles', async () => {
   const spy = jest.spyOn(console, 'log').mockImplementation(() => {})
   isSocket.mockReturnValueOnce(false)
 
-  await expect(HandleIncomingIpc.handleIncomingIpc(IpcId.SharedProcess, { unexpected: true }, {})).rejects.toThrow(
-    'Unexpected ipc handle: Object',
-  )
+  await expect(HandleIncomingIpc.handleIncomingIpc(IpcId.SharedProcess, { unexpected: true }, {})).rejects.toThrow('Unexpected ipc handle: Object')
 
   spy.mockRestore()
 })
-
 
 test('terminal transfer failure releases the connection and forwarding reservations', async () => {
   const spy = jest.spyOn(console, 'error').mockImplementation(() => {})

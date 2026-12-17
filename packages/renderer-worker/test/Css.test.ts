@@ -4,18 +4,18 @@ import * as CssState from '../src/parts/CssState/CssState.js'
 beforeAll(() => {
   // @ts-ignore
   globalThis.Response = class {
-    _text: any
+    #text: any
     ok: any
     statusText: any
 
     constructor(input) {
       this.ok = input.ok
-      this._text = input.text
+      this.#text = input.text
       this.statusText = input.statusText
     }
 
     text() {
-      return this._text
+      return this.#text
     }
   }
 })

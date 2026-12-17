@@ -11,13 +11,7 @@ jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
 
 jest.unstable_mockModule('../src/parts/AuthWorker/AuthWorker.js', () => {
   return {
-    initialize: jest.fn(() => {
-      throw new Error('not implemented')
-    }),
-    signIn: jest.fn(() => {
-      throw new Error('not implemented')
-    }),
-    signOut: jest.fn(() => {
+    disconnectConnectedAccount: jest.fn(() => {
       throw new Error('not implemented')
     }),
     getAccounts: jest.fn(() => {
@@ -26,13 +20,19 @@ jest.unstable_mockModule('../src/parts/AuthWorker/AuthWorker.js', () => {
     getConnectedAccounts: jest.fn(() => {
       throw new Error('not implemented')
     }),
-    disconnectConnectedAccount: jest.fn(() => {
-      throw new Error('not implemented')
-    }),
-    useAccount: jest.fn(() => {
+    initialize: jest.fn(() => {
       throw new Error('not implemented')
     }),
     removeAccount: jest.fn(() => {
+      throw new Error('not implemented')
+    }),
+    signIn: jest.fn(() => {
+      throw new Error('not implemented')
+    }),
+    signOut: jest.fn(() => {
+      throw new Error('not implemented')
+    }),
+    useAccount: jest.fn(() => {
       throw new Error('not implemented')
     }),
   }
@@ -335,8 +335,8 @@ test('signIn merges auth worker state into layout state', async () => {
   const state = {
     ...ViewletLayout.create(1),
     backendUrl: 'https://example.com/',
-    platform: 1,
     isStandalone: true,
+    platform: 1,
   }
 
   const result = await ViewletLayout.signIn(state)
@@ -437,8 +437,8 @@ test('signOut merges logged out auth state into layout state', async () => {
 
   const state = {
     ...ViewletLayout.create(1),
-    backendUrl: 'https://example.com/',
     authErrorMessage: '',
+    backendUrl: 'https://example.com/',
     userName: 'Test User',
     userState: 'loggedIn',
     userSubscriptionPlan: 'pro',
@@ -468,7 +468,7 @@ test('signOut merges logged out auth state into layout state', async () => {
 test('signIn dismisses its browser notification only after authentication completes', async () => {
   const authResult = Promise.withResolvers<any>()
   jest.mocked(AuthWorker.signIn).mockReturnValue(authResult.promise)
-  jest.mocked(Command.execute).mockResolvedValue('Notification-42' as never)
+  jest.mocked(Command.execute).mockResolvedValue('Notification-42')
   const state = { ...ViewletLayout.create(1), platform: PlatformType.Electron }
 
   const pending = ViewletLayout.signIn(state)
@@ -476,7 +476,7 @@ test('signIn dismisses its browser notification only after authentication comple
   await Promise.resolve()
   expect(Command.execute).not.toHaveBeenCalledWith('Notification.dispose', expect.anything())
 
-  authResult.resolve({ userState: 'loggedIn', userName: 'Test User', authErrorMessage: '' })
+  authResult.resolve({ authErrorMessage: '', userName: 'Test User', userState: 'loggedIn' })
   const result = await pending
 
   expect(result.newState.userState).toBe('loggedIn')
@@ -484,8 +484,8 @@ test('signIn dismisses its browser notification only after authentication comple
 })
 
 test('signIn removes the browser prompt before showing an authentication error', async () => {
-  jest.mocked(AuthWorker.signIn).mockResolvedValue({ authErrorMessage: 'Login failed', userState: 'loggedOut' } as never)
-  jest.mocked(Command.execute).mockResolvedValue('Notification-42' as never)
+  jest.mocked(AuthWorker.signIn).mockResolvedValue({ authErrorMessage: 'Login failed', userState: 'loggedOut' })
+  jest.mocked(Command.execute).mockResolvedValue('Notification-42')
 
   await ViewletLayout.signIn({ ...ViewletLayout.create(1), platform: PlatformType.Electron })
 
@@ -494,8 +494,8 @@ test('signIn removes the browser prompt before showing an authentication error',
 })
 
 test('signIn cleans up the browser prompt when the auth worker rejects', async () => {
-  jest.mocked(AuthWorker.signIn).mockRejectedValue(new Error('Worker closed') as never)
-  jest.mocked(Command.execute).mockResolvedValue('Notification-42' as never)
+  jest.mocked(AuthWorker.signIn).mockRejectedValue(new Error('Worker closed'))
+  jest.mocked(Command.execute).mockResolvedValue('Notification-42')
 
   await expect(ViewletLayout.signIn({ ...ViewletLayout.create(1), platform: PlatformType.Electron })).rejects.toThrow('Worker closed')
 
@@ -503,11 +503,8 @@ test('signIn cleans up the browser prompt when the auth worker rejects', async (
 })
 
 test('notification cleanup failure does not discard successful authentication', async () => {
-  jest.mocked(AuthWorker.signIn).mockResolvedValue({ userState: 'loggedIn', authErrorMessage: '' } as never)
-  jest
-    .mocked(Command.execute)
-    .mockResolvedValueOnce('Notification-42' as never)
-    .mockRejectedValueOnce(new Error('Renderer closed') as never)
+  jest.mocked(AuthWorker.signIn).mockResolvedValue({ authErrorMessage: '', userState: 'loggedIn' })
+  jest.mocked(Command.execute).mockResolvedValueOnce('Notification-42').mockRejectedValueOnce(new Error('Renderer closed'))
 
   const result = await ViewletLayout.signIn({ ...ViewletLayout.create(1), platform: PlatformType.Electron })
 
@@ -515,8 +512,8 @@ test('notification cleanup failure does not discard successful authentication', 
 })
 
 test('signIn continues when the browser notification cannot be created', async () => {
-  jest.mocked(AuthWorker.signIn).mockResolvedValue({ userState: 'loggedIn', authErrorMessage: '' } as never)
-  jest.mocked(Command.execute).mockRejectedValue(new Error('Notifications unavailable') as never)
+  jest.mocked(AuthWorker.signIn).mockResolvedValue({ authErrorMessage: '', userState: 'loggedIn' })
+  jest.mocked(Command.execute).mockRejectedValue(new Error('Notifications unavailable'))
 
   const result = await ViewletLayout.signIn({ ...ViewletLayout.create(1), platform: PlatformType.Electron })
 
@@ -525,15 +522,15 @@ test('signIn continues when the browser notification cannot be created', async (
 })
 
 test.each(['signOut', 'useAccount', 'removeAccount'] as const)('%s resumes connection authorization if the auth operation fails', async (method) => {
-  jest.mocked(AuthWorker[method]).mockRejectedValue(new Error('auth unavailable') as never)
+  jest.mocked(AuthWorker[method]).mockRejectedValue(new Error('auth unavailable'))
   const state = ViewletLayout.create(1)
   await expect(ViewletLayout[method](state, 'other')).rejects.toThrow('auth unavailable')
   expect(jest.mocked(Command.execute).mock.calls).toEqual([['Authentication.beginAccountChange'], ['Authentication.endAccountChange', undefined]])
 })
 
 test('signing into another account suspends and disconnects the existing account connection', async () => {
-  jest.mocked(AuthWorker.signIn).mockResolvedValue({ userState: 'loggedIn', userName: 'Other User' } as never)
-  const state = { ...ViewletLayout.create(1), userState: 'loggedIn', platform: PlatformType.Web }
+  jest.mocked(AuthWorker.signIn).mockResolvedValue({ userName: 'Other User', userState: 'loggedIn' })
+  const state = { ...ViewletLayout.create(1), platform: PlatformType.Web, userState: 'loggedIn' }
   await ViewletLayout.signIn(state)
   expect(jest.mocked(Command.execute).mock.calls).toEqual([['Authentication.beginAccountChange'], ['Authentication.endAccountChange', undefined]])
   expect(jest.mocked(Command.execute).mock.invocationCallOrder[0]).toBeLessThan(jest.mocked(AuthWorker.signIn).mock.invocationCallOrder[0])
@@ -542,7 +539,7 @@ test('signing into another account suspends and disconnects the existing account
 test('signOut waits for generic account cleanup and pairs its operation ID on failure', async () => {
   const cleanup = Promise.withResolvers<number>()
   jest.mocked(Command.execute).mockImplementation(async (command) => (command === 'Authentication.beginAccountChange' ? cleanup.promise : undefined))
-  jest.mocked(AuthWorker.signOut).mockRejectedValue(new Error('auth failed') as never)
+  jest.mocked(AuthWorker.signOut).mockRejectedValue(new Error('auth failed'))
   const pending = ViewletLayout.signOut(ViewletLayout.create(1))
   await Promise.resolve()
   expect(AuthWorker.signOut).not.toHaveBeenCalled()
