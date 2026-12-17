@@ -100,12 +100,13 @@ test('board layout loads independently and tracks navigation paths', { timeout: 
           new MutationObserver(record).observe(document, { characterData: true, childList: true, subtree: true })
         })
         await page.goto(new URL(route, url).href)
-        await expect(page.locator('.BoardView')).toBeVisible()
+        // Cold starts on Windows and macOS runners can take longer than the default 5 seconds.
+        await expect(page.locator('.BoardView')).toBeVisible({ timeout: 15_000 })
         // The workspace name must not replace the board title while the board starts.
         await expect(page).toHaveTitle('Boards')
         assert.ok(!(await page.evaluate(() => globalThis.__boardTitles)).includes('playground'), `${route} showed the workspace title`)
         await page.reload()
-        await expect(page.locator('.BoardView')).toBeVisible()
+        await expect(page.locator('.BoardView')).toBeVisible({ timeout: 15_000 })
       } finally {
         await context.close()
       }
@@ -213,7 +214,7 @@ test('activity bar Settings switches between IDE, Chat, and Board layouts', { ti
       await page.getByRole('menuitem', { name: label, exact: true }).click()
     }
 
-    await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible()
+    await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 15_000 })
     await selectLayout('Chat')
     await expectPath('/chat')
     await expect(chat).toBeVisible()
