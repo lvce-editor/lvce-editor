@@ -80,15 +80,19 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
     )
     await expect(page.locator('.MainTab[title$="greeter.ts"]')).toBeVisible({ timeout: 20_000 })
 
-    // Run the palette entry's command through the renderer. Driving the quick pick by keyboard and clicking its row
+    // Wait for the file to render before opening the outline. Driving the quick pick by keyboard and clicking its row
     // races the programmatic file open: the row can be missing, unstable or detached on Windows runners.
-    await page.evaluate(async (rendererEntry) => {
-      const renderer = await import(rendererEntry)
-      await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
-    }, rendererEntry)
-
+    await expect(page.locator('.Main .Editor')).toContainText('Greeter', { timeout: 20_000 })
     const outline = page.locator('.Outline')
-    await expect(outline).toBeVisible({ timeout: 20_000 })
+    // Opening the Outline sidebar view is idempotent, so re-issue it until the view is mounted. This covers a
+    // command that lands while the editor is still starting on slow runners.
+    await expect(async () => {
+      await page.evaluate(async (rendererEntry) => {
+        const renderer = await import(rendererEntry)
+        await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
+      }, rendererEntry)
+      await expect(outline).toBeVisible({ timeout: 3_000 })
+    }).toPass({ timeout: 40_000 })
     const items = outline.locator('.OutlineItem')
     await expect(items).toHaveCount(3, { timeout: 60_000 })
     await expect(items.locator('.OutlineLabel')).toHaveText(['Greeter', 'greet', 'answer'])
