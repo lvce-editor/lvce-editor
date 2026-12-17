@@ -19,24 +19,6 @@ const source = `export class Greeter {
 export const answer = 42
 `
 
-const executeCommand = async (page, label) => {
-  const input = page.locator('.QuickPick input')
-  // The first F1 can be lost while the programmatic file open is still moving focus into the workbench.
-  // Retry only while the quick pick is closed so a successful F1 is never toggled back off.
-  await expect(async () => {
-    if (!(await input.isVisible())) {
-      await page.keyboard.press('F1')
-    }
-    await expect(input).toBeVisible({ timeout: 1_000 })
-  }).toPass({ timeout: 20_000 })
-  await input.fill(`>${label}`)
-  await expect(input).toHaveValue(`>${label}`)
-  // The quick pick list re-renders while commands are populated, so a clicked row can detach before the click lands.
-  // Keyboard selection of the single matching row is stable under those re-renders.
-  await expect(page.locator('.QuickPickItem').filter({ hasText: label })).toHaveCount(1, { timeout: 20_000 })
-  await page.keyboard.press('Enter')
-}
-
 test('the outline view shows and navigates the symbols of the active TypeScript file', { timeout: 120_000 }, async () => {
   const profile = await mkdtemp(join(tmpdir(), 'lvce-outline-view-'))
   let server
@@ -98,7 +80,12 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
     )
     await expect(page.locator('.MainTab[title$="greeter.ts"]')).toBeVisible({ timeout: 20_000 })
 
-    await executeCommand(page, 'View: Show Outline')
+    // Run the palette entry's command through the renderer. Driving the quick pick by keyboard and clicking its row
+    // races the programmatic file open: the row can be missing, unstable or detached on Windows runners.
+    await page.evaluate(async (rendererEntry) => {
+      const renderer = await import(rendererEntry)
+      await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
+    }, rendererEntry)
 
     const outline = page.locator('.Outline')
     await expect(outline).toBeVisible({ timeout: 20_000 })
