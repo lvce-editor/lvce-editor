@@ -1,5 +1,5 @@
-import * as Command from '../Command/Command.js'
 import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.js'
+import * as Command from '../Command/Command.js'
 
 export const contentLoadedEffects = async (): Promise<void> => {
   await Command.execute('Layout.refreshProblemsSummary')
@@ -7,10 +7,11 @@ export const contentLoadedEffects = async (): Promise<void> => {
 
 export const {
   Commands,
-  create,
   Css,
-  dispose,
   Events,
+  Variables,
+  create,
+  dispose,
   getCommands,
   getComponentState,
   getKeyBindings,
@@ -29,6 +30,5 @@ export const {
   resize,
   saveState,
   setComponentState,
-  Variables,
   workspaceChangeEvent,
 } = createWorkerViewlet({ workerId: 'panel' })

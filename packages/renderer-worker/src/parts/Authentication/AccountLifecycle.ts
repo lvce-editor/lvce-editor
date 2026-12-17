@@ -1,15 +1,15 @@
 interface Participant {
-  readonly didChange: string
   readonly willChange: string
+  readonly didChange: string
 }
 interface Extension {
+  readonly disabled?: boolean
   readonly accountLifecycle?: Participant
   readonly commands?: readonly { readonly id: string }[]
-  readonly disabled?: boolean
 }
 interface Options {
-  readonly execute: (command: string) => Promise<unknown>
   readonly getExtensions: () => Promise<readonly Extension[]>
+  readonly execute: (command: string) => Promise<unknown>
 }
 
 // Keep the same participants until this operation ends, even if extension metadata changes.
@@ -34,14 +34,8 @@ export const createAccountLifecycle = (options: Options) => {
     }
     const participants = extensions.flatMap((extension) => {
       const participant = extension.accountLifecycle
-      if (
-        extension.disabled ||
-        !participant ||
-        typeof participant.willChange !== 'string' ||
-        typeof participant.didChange !== 'string' ||
-        !Array.isArray(extension.commands)
-      )
-        return []
+      if (extension.disabled || !participant || typeof participant.willChange !== 'string' || typeof participant.didChange !== 'string') return []
+      if (!Array.isArray(extension.commands)) return []
       const commands = new Set(extension.commands.map((command) => command?.id))
       if (!commands.has(participant.willChange) || !commands.has(participant.didChange)) return []
       return [participant]

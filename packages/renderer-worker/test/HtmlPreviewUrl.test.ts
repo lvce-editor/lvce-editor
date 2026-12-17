@@ -19,32 +19,33 @@ test('memfs URLs keep path separators readable', () => {
   expect(decode(url)).toBe(uri)
 })
 
-test.each(['memfs://inventing-on-principles/inventing-on-principle.html', 'memfs:////inventing-on-principles/inventing-on-principle.html'])(
-  'nested memfs URLs retain their source path: %s',
-  (uri) => {
-    const url = encode(uri)
-    expect(url).toContain('/memfs/')
-    expect(url).not.toContain('%2F')
-    expect(decode(url)).toBe(uri)
-  },
-)
+test.each([
+  'memfs://inventing-on-principles/inventing-on-principle.html',
+  'memfs:////inventing-on-principles/inventing-on-principle.html',
+])('nested memfs URLs retain their source path: %s', (uri) => {
+  const url = encode(uri)
+  expect(url).toContain('/memfs/')
+  expect(url).not.toContain('%2F')
+  expect(decode(url)).toBe(uri)
+})
 
-test.each(['memfs://folder/a b%#.html?x=one#heading', 'memfs://folder/%2520.html'])(
-  'memfs URLs escape reserved characters and round trip: %s',
-  (uri) => {
-    const url = encode(uri)
-    expect(decode(url)).toBe(uri)
-  },
-)
+test.each([
+  'memfs://folder/a b%#.html?x=one#heading',
+  'memfs://folder/%2520.html',
+])('memfs URLs escape reserved characters and round trip: %s', (uri) => {
+  const url = encode(uri)
+  expect(decode(url)).toBe(uri)
+})
 
-test.each(['file:///home/example/a b%#.html?x=one#heading', 'file:///C:/Users/example/index.html', 'file:///home/example/%2520.html'])(
-  'file URLs escape reserved path characters and round trip: %s',
-  (uri) => {
-    const url = encode(uri)
-    expect(url).toContain('/file/')
-    expect(decode(url)).toBe(uri)
-  },
-)
+test.each([
+  'file:///home/example/a b%#.html?x=one#heading',
+  'file:///C:/Users/example/index.html',
+  'file:///home/example/%2520.html',
+])('file URLs escape reserved path characters and round trip: %s', (uri) => {
+  const url = encode(uri)
+  expect(url).toContain('/file/')
+  expect(decode(url)).toBe(uri)
+})
 
 test('legacy fully encoded file URLs remain decodable', () => {
   const uri = 'file:///hello #%.html'

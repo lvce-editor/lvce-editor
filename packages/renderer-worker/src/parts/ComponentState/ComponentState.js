@@ -179,7 +179,7 @@ export const refreshOpenEditors = (componentUid) => {
 
 export const waitForRefreshes = async () => {
   while (refreshes.size > 0) {
-    await Promise.all(Array.from(refreshes.values(), (refresh) => refresh.promise))
+    await Promise.all([...refreshes.values()].map((refresh) => refresh.promise))
   }
 }
 

@@ -107,15 +107,15 @@ test.skip('readNativeFiles - not supported', async () => {
   // @ts-ignore
   SharedProcess.invoke.mockImplementation((method, ...parameters) => {
     return {
-      files: [],
       source: 'notSupported',
       type: 'none',
+      files: [],
     }
   })
   expect(await ClipBoard.readNativeFiles()).toEqual({
-    files: [],
     source: 'notSupported',
     type: 'none',
+    files: [],
   })
 })
 
@@ -123,15 +123,15 @@ test.skip('readNativeFiles - copied gnome files', async () => {
   // @ts-ignore
   SharedProcess.invoke.mockImplementation((method, ...parameters) => {
     return {
-      files: ['/test/some-file.txt'],
       source: 'gnomeCopiedFiles',
       type: 'copy',
+      files: ['/test/some-file.txt'],
     }
   })
   expect(await ClipBoard.readNativeFiles()).toEqual({
-    files: ['/test/some-file.txt'],
     source: 'gnomeCopiedFiles',
     type: 'copy',
+    files: ['/test/some-file.txt'],
   })
 })
 
@@ -139,15 +139,15 @@ test.skip('readNativeFiles - cut gnome files', async () => {
   // @ts-ignore
   SharedProcess.invoke.mockImplementation((method, ...parameters) => {
     return {
-      files: ['/test/some-file.txt'],
       source: 'gnomeCopiedFiles',
       type: 'cut',
+      files: ['/test/some-file.txt'],
     }
   })
   expect(await ClipBoard.readNativeFiles()).toEqual({
-    files: ['/test/some-file.txt'],
     source: 'gnomeCopiedFiles',
     type: 'cut',
+    files: ['/test/some-file.txt'],
   })
 })
 

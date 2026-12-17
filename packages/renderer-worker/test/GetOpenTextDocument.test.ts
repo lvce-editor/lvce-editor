@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
-import * as ApplicationRegistry from '../src/parts/ApplicationRegistry/ApplicationRegistry.ts'
-import { applyOpenTextDocumentEditWithInvoke, getOpenTextDocumentWithInvoke } from '../src/parts/GetActiveEditor/GetActiveEditor.js'
 import * as ViewletModuleId from '../src/parts/ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
+import * as ApplicationRegistry from '../src/parts/ApplicationRegistry/ApplicationRegistry.ts'
+import { applyOpenTextDocumentEditWithInvoke, getOpenTextDocumentWithInvoke } from '../src/parts/GetActiveEditor/GetActiveEditor.js'
 
 beforeEach(() => {
   ApplicationRegistry.create({ href: '/', id: 'chat-source', layoutUid: 501, workspacePath: '/project', workspaceUri: 'memfs:///project/' })

@@ -42,7 +42,7 @@ const getIconAbsolutePath = (pathName: string): string => {
 }
 
 export const getAbsolutePath = (pathName: string): string => {
-  const appRoute = appRoutePattern.exec(pathName)
+  const appRoute = pathName.match(appRoutePattern)
   if (appRoute) {
     return join(STATIC, appRoute[1], 'index.html')
   }

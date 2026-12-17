@@ -24,8 +24,8 @@ test.skip('openFolder', async () => {
   expect(SharedProcess.invoke).toHaveBeenCalledTimes(1)
   // @ts-ignore
   expect(SharedProcess.invoke).toHaveBeenCalledWith({
-    id: expect.any(Number),
     jsonrpc: JsonRpcVersion.Two,
+    id: expect.any(Number),
     method: 8307,
     params: [],
   })
@@ -35,11 +35,11 @@ test('openFolder - electron', async () => {
   const uri = 'file:///home/simon/Downloads/aegypten/2025%20%C3%84gypten'
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
-      assetDir: '',
+      platform: PlatformType.Electron,
       getPlatform: jest.fn(() => {
         return PlatformType.Electron
       }),
-      platform: PlatformType.Electron,
+      assetDir: '',
     }
   })
   jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => {
@@ -49,11 +49,11 @@ test('openFolder - electron', async () => {
   })
   jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => {
     return {
-      showMessageBox: jest.fn(() => {
-        throw new Error('not implemented')
-      }),
       showOpenDialog: jest.fn(() => {
         return uri
+      }),
+      showMessageBox: jest.fn(() => {
+        throw new Error('not implemented')
       }),
     }
   })
@@ -75,12 +75,12 @@ test('openFolder - electron', async () => {
 
 test('openFolder - electron does nothing when the dialog is canceled', async () => {
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({
-    assetDir: '',
     getPlatform: () => PlatformType.Electron,
+    assetDir: '',
   }))
   const showOpenDialog = jest.fn<(title: string, properties: string[]) => Promise<string | undefined>>().mockResolvedValue(undefined)
   const showMessageBox = jest.fn()
-  jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showMessageBox, showOpenDialog }))
+  jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showOpenDialog, showMessageBox }))
   const execute = jest.fn()
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute }))
   const OpenFolder = await import('../src/parts/OpenFolderElectron/OpenFolderElectron.js')
@@ -93,8 +93,8 @@ test.each(['picker', 'workspace'])('openFolder - electron reports a %s failure',
   const uri = 'file:///tmp/workspace'
   const error = new Error('Permission denied')
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({
-    assetDir: '',
     getPlatform: () => PlatformType.Electron,
+    assetDir: '',
   }))
   const showOpenDialog = jest.fn<() => Promise<string>>().mockResolvedValue(uri)
   const execute = jest.fn<() => Promise<boolean>>().mockResolvedValue(true)
@@ -105,7 +105,7 @@ test.each(['picker', 'workspace'])('openFolder - electron reports a %s failure',
   }
   const showMessageBox = jest.fn<(_options: unknown) => Promise<number>>().mockResolvedValue(0)
   const logError = jest.fn()
-  jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showMessageBox, showOpenDialog }))
+  jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showOpenDialog, showMessageBox }))
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute }))
   jest.unstable_mockModule('../src/parts/Logger/Logger.js', () => ({ error: logError }))
 

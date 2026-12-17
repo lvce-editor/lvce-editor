@@ -8,6 +8,11 @@ const ViewletMainResize = await import('../src/parts/ViewletMain/ViewletMainResi
 
 test('resize stores the updated editor group bounds', async () => {
   const state = {
+    x: 0,
+    y: 20,
+    width: 100,
+    height: 160,
+    tabHeight: 35,
     groups: [
       {
         activeIndex: -1,
@@ -28,18 +33,13 @@ test('resize stores the updated editor group bounds', async () => {
         y: 20,
       },
     ],
-    height: 160,
-    tabHeight: 35,
-    width: 100,
-    x: 0,
-    y: 20,
   }
 
   const { newState } = await ViewletMainResize.resize(state, {
-    height: 160,
-    width: 240,
     x: 10,
     y: 5,
+    width: 240,
+    height: 160,
   })
 
   expect(newState.groups).toEqual([

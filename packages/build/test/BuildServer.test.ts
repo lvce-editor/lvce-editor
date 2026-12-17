@@ -105,14 +105,17 @@ test.each([
   '--activity-bar-worker=relative activity bar.js',
   '--blob-worker=/tmp/blobWorkerMain.js',
   '--blob-worker=relative blobWorkerMain.js',
-])('generated server injects runtime configuration into index documents for %s', (flag) => {
-  const replacement = getServerIsStaticReplacement('abcdefg')
-  const isStatic = runInNewContext(`${replacement}; isStatic`, { argvSliced: [flag] }) as (url: string) => boolean
-  for (const url of ['/', '/?workspace=/test', '/index.html', '/index.html?workspace=/test']) {
-    expect(isStatic(url)).toBe(false)
-  }
-  expect(isStatic('/abcdefg/packages/renderer-worker.js')).toBe(true)
-})
+])(
+  'generated server injects runtime configuration into index documents for %s',
+  (flag) => {
+    const replacement = getServerIsStaticReplacement('abcdefg')
+    const isStatic = runInNewContext(`${replacement}; isStatic`, { argvSliced: [flag] }) as (url: string) => boolean
+    for (const url of ['/', '/?workspace=/test', '/index.html', '/index.html?workspace=/test']) {
+      expect(isStatic(url)).toBe(false)
+    }
+    expect(isStatic('/abcdefg/packages/renderer-worker.js')).toBe(true)
+  },
+)
 
 test('generated server retains static defaults when custom worker paths are disabled', () => {
   const replacement = getServerIsStaticReplacement('abcdefg')

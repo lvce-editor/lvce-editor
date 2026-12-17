@@ -2,9 +2,9 @@
 import { jest } from '@jest/globals'
 import { beforeAll, afterAll, test, expect, beforeEach, afterEach } from '@jest/globals'
 import * as ContextMenu from '../src/parts/ContextMenu/ContextMenu.js'
-import * as MenuItemFlags from '../src/parts/MenuItemFlags/MenuItemFlags.js'
 // import * as Layout from '../src/parts/Layout/Layout.js'
 import * as RendererProcess from '../src/parts/RendererProcess/RendererProcess.js'
+import * as MenuItemFlags from '../src/parts/MenuItemFlags/MenuItemFlags.js'
 
 beforeEach(() => {
   ContextMenu.state.menus = []
@@ -149,16 +149,16 @@ test.skip('focusFirst', () => {
       focusedIndex: -1,
       items: [
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 1',
           label: 'Item 1',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 2',
           label: 'Item 2',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
       ],
     },
@@ -180,16 +180,16 @@ test.skip('focusLast', () => {
       focusedIndex: -1,
       items: [
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 1',
           label: 'Item 1',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 2',
           label: 'Item 2',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
       ],
     },
@@ -210,22 +210,22 @@ test.skip('focusPrevious', () => {
       focusedIndex: 2,
       items: [
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 1',
           label: 'Item 1',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 2',
           label: 'Item 2',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 3',
           label: 'Item 3',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
       ],
     },
@@ -247,22 +247,22 @@ test.skip('focusPrevious - no focus', () => {
       focusedIndex: -1,
       items: [
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 1',
           label: 'Item 1',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 2',
           label: 'Item 2',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 3',
           label: 'Item 3',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
       ],
     },
@@ -284,22 +284,22 @@ test.skip('focusPrevious - at start', () => {
       focusedIndex: 0,
       items: [
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 1',
           label: 'Item 1',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 2',
           label: 'Item 2',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 3',
           label: 'Item 3',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
       ],
     },
@@ -321,28 +321,28 @@ test.skip('focusPrevious - with separator', () => {
       focusedIndex: 3,
       items: [
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 1',
           label: 'Item 1',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 2',
           label: 'Item 2',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.Separator,
           id: '',
           label: '',
+          flags: MenuItemFlags.Separator,
+          command: 0,
         },
         {
-          command: 0,
-          flags: MenuItemFlags.None,
           id: 'item 3',
           label: 'Item 3',
+          flags: MenuItemFlags.None,
+          command: 0,
         },
       ],
     },
@@ -362,20 +362,20 @@ test.skip('focusNext', () => {
   RendererProcess.state.send = jest.fn()
   ContextMenu.showItems(0, 0, [
     {
-      flags: 0,
       label: 'item 1',
+      flags: 0,
     },
     {
-      flags: 0,
       label: 'item 2',
-    },
-    {
-      flags: 1,
-      label: '__Separator',
-    },
-    {
       flags: 0,
+    },
+    {
+      label: '__Separator',
+      flags: 1,
+    },
+    {
       label: 'item 3',
+      flags: 0,
     },
   ])
   ContextMenu.focusNext()

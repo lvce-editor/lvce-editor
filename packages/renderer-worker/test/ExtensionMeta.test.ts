@@ -72,36 +72,36 @@ test('organizeExtensions', () => {
   expect(
     ExtensionMeta.organizeExtensions([
       {
-        description: 'Provides syntax highlighting and bracket matching in CSS files.',
         id: 'builtin.language-basics-css',
+        name: 'Language Basics CSS',
+        description: 'Provides syntax highlighting and bracket matching in CSS files.',
         languages: [
           {
-            extensions: ['.css'],
             id: 'css',
+            extensions: ['.css'],
             tokenize: 'src/tokenizeCss.js',
           },
         ],
-        name: 'Language Basics CSS',
         path: '/test/builtin.language-basics-css',
         status: ExtensionManifestStatus.Resolved,
       },
       {
         path: '/test/language-basics-markdown',
+        status: ExtensionManifestStatus.Rejected,
         reason: {
-          code: 'E_LOADING_EXTENSION_MANIFEST_FAilED',
+          jse_shortmsg: 'Failed to load extension "language-basics-markdown": Failed to load extension manifest',
           jse_cause: {
-            code: ErrorCodes.ENOTDIR,
             errno: -20,
-            path: '/test/language-basics-markdown/extension.json',
+            code: ErrorCodes.ENOTDIR,
             syscall: 'open',
+            path: '/test/language-basics-markdown/extension.json',
           },
           jse_info: {},
-          jse_shortmsg: 'Failed to load extension "language-basics-markdown": Failed to load extension manifest',
           message:
             'Failed to load extension "language-basics-markdown": Failed to load extension manifest: ENOTDIR: not a directory, open \'/test/language-basics-markdown/extension.json\'',
+          code: 'E_LOADING_EXTENSION_MANIFEST_FAilED',
           originalStack: "Error: ENOTDIR: not a directory, open '/test/language-basics-markdown/extension.json'",
         },
-        status: ExtensionManifestStatus.Rejected,
       },
     ]),
   ).toEqual({
@@ -150,21 +150,21 @@ test('handleRejectedExtension - ignore ENOTDIR error', async () => {
   await ExtensionMeta.handleRejectedExtensions([
     {
       path: '/test/language-basics-markdown',
+      status: ExtensionManifestStatus.Rejected,
       reason: {
-        code: ErrorCodes.ENOTDIR,
+        jse_shortmsg: 'Failed to load extension "language-basics-markdown": Failed to load extension manifest',
         jse_cause: {
-          code: ErrorCodes.ENOTDIR,
           errno: -20,
-          path: '/test/language-basics-markdown/extension.json',
+          code: ErrorCodes.ENOTDIR,
           syscall: 'open',
+          path: '/test/language-basics-markdown/extension.json',
         },
         jse_info: {},
-        jse_shortmsg: 'Failed to load extension "language-basics-markdown": Failed to load extension manifest',
         message:
           'Failed to load extension "language-basics-markdown": Failed to load extension manifest: ENOTDIR: not a directory, open \'/test/language-basics-markdown/extension.json\'',
+        code: ErrorCodes.ENOTDIR,
         originalStack: "Error: ENOTDIR: not a directory, open '/test/language-basics-markdown/extension.json'",
       },
-      status: ExtensionManifestStatus.Rejected,
     },
   ])
   expect(Command.execute).not.toHaveBeenCalled()
@@ -176,20 +176,20 @@ test('handleRejectedExtension - ignore E_MANIFEST_NOT_FOUND error', async () => 
   await ExtensionMeta.handleRejectedExtensions([
     {
       path: '/test/abc',
+      status: ExtensionManifestStatus.Rejected,
       reason: {
-        code: ErrorCodes.E_MANIFEST_NOT_FOUND,
+        jse_shortmsg: 'Failed to load extension "abc": Failed to load extension manifest',
         jse_cause: {
-          code: ErrorCodes.E_MANIFEST_NOT_FOUND,
           errno: -2,
-          path: '/test/abc/extension.json',
+          code: ErrorCodes.E_MANIFEST_NOT_FOUND,
           syscall: 'open',
+          path: '/test/abc/extension.json',
         },
         jse_info: {},
-        jse_shortmsg: 'Failed to load extension "abc": Failed to load extension manifest',
         message: 'Failed to load extension "abc": Failed to load extension manifest: File not found \'/test/abc/extension.json\'',
+        code: ErrorCodes.E_MANIFEST_NOT_FOUND,
         originalStack: "Error: File not found '/test/abc/extension.json'",
       },
-      status: ExtensionManifestStatus.Rejected,
     },
   ])
   expect(Command.execute).not.toHaveBeenCalled()
@@ -201,10 +201,10 @@ test('handleRejectedExtension - show error message for other error', async () =>
   await ExtensionMeta.handleRejectedExtensions([
     {
       path: '/test/abc',
+      status: ExtensionManifestStatus.Rejected,
       reason: {
         message: 'TypeError: x is not a function',
       },
-      status: ExtensionManifestStatus.Rejected,
     },
   ])
   expect(Logger.error).toHaveBeenCalledTimes(1)

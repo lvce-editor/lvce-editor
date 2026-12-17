@@ -30,20 +30,20 @@ test('executeReferenceProvider - single reference found', async () => {
   ExtensionHostEditor.execute.mockImplementation(() => {
     return [
       {
-        endOffset: 0,
+        uri: '/test/index.js',
         lineText: '',
         startOffset: 0,
-        uri: '/test/index.js',
+        endOffset: 0,
       },
     ]
   })
   const editor = { id: 1, uri: '' }
   expect(await ExtensionHostReference.executeReferenceProvider(editor, 0)).toEqual([
     {
-      endOffset: 0,
+      uri: '/test/index.js',
       lineText: '',
       startOffset: 0,
-      uri: '/test/index.js',
+      endOffset: 0,
     },
   ])
   expect(ExtensionHostEditor.execute).toHaveBeenCalledTimes(1)

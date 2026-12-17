@@ -39,7 +39,7 @@ test('transfers to an awake worker without a wake-up command', async () => {
 })
 
 test('sleeps and restores a worker before its next invocations', async () => {
-  const sleepState = { content: ['Item 1'], uid: 1 }
+  const sleepState = { uid: 1, content: ['Item 1'] }
   worker.invoke.mockImplementation(async (method) => {
     if (method === 'Worker.sleep') {
       return sleepState
@@ -60,7 +60,10 @@ test('sleeps and restores a worker before its next invocations', async () => {
 
 test('waits for active invocations before sleeping', async () => {
   let resolveInvocation
-  const { promise: invocationStarted, resolve: markInvocationStarted } = Promise.withResolvers<void>()
+  let markInvocationStarted
+  const invocationStarted = new Promise<void>((resolve) => {
+    markInvocationStarted = resolve
+  })
   const invocation = new Promise<void>((resolve) => {
     resolveInvocation = resolve
   })
@@ -89,7 +92,10 @@ test('waits for active invocations before sleeping', async () => {
 test('waits for cleanup before handling a new event', async () => {
   const sleepState = { uid: 1 }
   let resolveSleep
-  const { promise: sleepStarted, resolve: markSleepStarted } = Promise.withResolvers<void>()
+  let markSleepStarted
+  const sleepStarted = new Promise<void>((resolve) => {
+    markSleepStarted = resolve
+  })
   const sleepResult = new Promise((resolve) => {
     resolveSleep = resolve
   })

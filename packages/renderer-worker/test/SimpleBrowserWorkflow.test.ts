@@ -3,7 +3,7 @@ import { beforeEach, expect, jest, test } from '@jest/globals'
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute: jest.fn() }))
 jest.unstable_mockModule('../src/parts/EmbedsWorker/EmbedsWorker.js', () => ({ invoke: jest.fn() }))
 jest.unstable_mockModule('../src/parts/Preferences/Preferences.js', () => ({ get: jest.fn() }))
-jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => ({ getByUid: jest.fn(), getInstance: jest.fn() }))
+jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => ({ getInstance: jest.fn(), getByUid: jest.fn() }))
 
 const Command = await import('../src/parts/Command/Command.js')
 const EmbedsWorker = await import('../src/parts/EmbedsWorker/EmbedsWorker.js')
@@ -17,12 +17,12 @@ const workflows = [
     id: 'music',
     tasks: [
       { type: 'open-simple-browser-tab', url: 'example.com' },
-      { key: 'space', type: 'press-key' },
-      { key: 'shift+L', type: 'press-key' },
+      { type: 'press-key', key: 'space' },
+      { type: 'press-key', key: 'shift+L' },
     ],
   },
 ]
-const instance = { renderedState: { uid: 7 }, state: { hostState: { browserViewId: 42 }, uid: 7 } }
+const instance = { renderedState: { uid: 7 }, state: { uid: 7, hostState: { browserViewId: 42 } } }
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -34,8 +34,8 @@ beforeEach(() => {
 test('normalizes URLs and keys without changing settings', () => {
   expect(validateWorkflow(workflows, 'music')).toEqual([
     { type: 'open-simple-browser-tab', url: 'https://example.com/' },
-    { keyCode: 'Space', modifiers: [], type: 'press-key' },
-    { keyCode: 'L', modifiers: ['shift'], type: 'press-key' },
+    { type: 'press-key', keyCode: 'Space', modifiers: [] },
+    { type: 'press-key', keyCode: 'L', modifiers: ['shift'] },
   ])
   expect(workflows[0].tasks[0].url).toBe('example.com')
 })
@@ -45,10 +45,10 @@ test.each([
   [],
   [...workflows, ...workflows],
   [{ id: 'music', tasks: [] }],
-  [{ id: 'music', tasks: [{ key: 'space', type: 'press-key' }] }],
+  [{ id: 'music', tasks: [{ type: 'press-key', key: 'space' }] }],
   [{ id: 'music', tasks: [{ type: 'open-simple-browser-tab', url: 'file:///tmp/file' }] }],
-  [{ id: 'music', tasks: [...workflows[0].tasks, { key: 'invalid+L', type: 'press-key' }] }],
-  [{ id: 'music', tasks: [...workflows[0].tasks, { key: 'unknown', type: 'press-key' }] }],
+  [{ id: 'music', tasks: [...workflows[0].tasks, { type: 'press-key', key: 'invalid+L' }] }],
+  [{ id: 'music', tasks: [...workflows[0].tasks, { type: 'press-key', key: 'unknown' }] }],
   [{ id: 'music', tasks: [...workflows[0].tasks, { type: 'unknown' }] }],
 ])('rejects invalid workflows before opening a browser: %j', async (value) => {
   jest.mocked(Preferences.get).mockReturnValue(value)
@@ -101,12 +101,10 @@ test('does not send a key until rendering is ready, and rechecks the selected ta
   const frame = Promise.withResolvers<void>()
   const waiting = Promise.withResolvers<void>()
   jest.mocked(EmbedsWorker.invoke).mockImplementation(async (method) => {
-    if (method !== 'ElectronWebContentsView.insertJavaScript') {
-      return
+    if (method === 'ElectronWebContentsView.insertJavaScript') {
+      waiting.resolve()
+      await frame.promise
     }
-
-    waiting.resolve()
-    await frame.promise
   })
   const run = executeWorkflow('music')
   await waiting.promise

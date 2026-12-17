@@ -38,9 +38,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 4px;
   box-sizing: border-box;
-  font:
-    13px system-ui,
-    sans-serif;
+  font: 13px system-ui, sans-serif;
   height: 28px;
   max-width: 320px;
   min-width: 120px;
@@ -71,9 +69,7 @@
   border-radius: 4px;
   cursor: pointer;
   display: inline-flex;
-  font:
-    12px system-ui,
-    sans-serif;
+  font: 12px system-ui, sans-serif;
   height: 28px;
   padding: 0 10px;
 }

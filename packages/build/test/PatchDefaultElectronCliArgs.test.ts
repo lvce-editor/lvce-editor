@@ -37,7 +37,5 @@ test('preserves app path handling for the bundled development Electron executabl
 })
 
 test('fails if the generated main-process parser changes unexpectedly', () => {
-  expect(() => PatchDefaultElectronCliArgs.patchDefaultElectronCliArgs('const main = 1')).toThrow(
-    'Could not find Electron CLI argument parsing block',
-  )
+  expect(() => PatchDefaultElectronCliArgs.patchDefaultElectronCliArgs('const main = 1')).toThrow('Could not find Electron CLI argument parsing block')
 })

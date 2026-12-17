@@ -1,6 +1,10 @@
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
-const focusContextCommands = new Set(['Viewlet.setAdditionalFocus', 'Viewlet.setFocusContext', 'Viewlet.unsetAdditionalFocus'])
+const focusContextCommands = new Set([
+  'Viewlet.setAdditionalFocus',
+  'Viewlet.setFocusContext',
+  'Viewlet.unsetAdditionalFocus',
+])
 
 export const apply = (oldState, newState) => {
   const commands = newState.commands

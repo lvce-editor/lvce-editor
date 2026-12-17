@@ -1,7 +1,7 @@
 import { expect, jest, test } from '@jest/globals'
 import { createAccountLifecycle } from '../src/parts/Authentication/AccountLifecycle.ts'
 
-const participant = { didChange: 'example.resume', willChange: 'example.release' }
+const participant = { willChange: 'example.release', didChange: 'example.resume' }
 const extension = { accountLifecycle: participant, commands: [{ id: participant.willChange }, { id: participant.didChange }] }
 
 test('awaits pre-change cleanup and preserves the participants captured for each overlapping operation', async () => {

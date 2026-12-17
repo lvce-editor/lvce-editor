@@ -24,37 +24,37 @@ beforeEach(() => {
 })
 
 test('uses the remote shell without a local process connection', async () => {
-  WorkspaceConnection.set(workspaceState.workspaceUri, 'codespaces.getWebSocketUrl', '', '', { args: ['-i'], command: 'bash' })
-  await expect(getTerminalSpawnOptions()).resolves.toEqual({ args: ['-i'], command: 'bash' })
+  WorkspaceConnection.set(workspaceState.workspaceUri, 'codespaces.getWebSocketUrl', '', '', { command: 'bash', args: ['-i'] })
+  await expect(getTerminalSpawnOptions()).resolves.toEqual({ command: 'bash', args: ['-i'] })
   expect(invoke).not.toHaveBeenCalled()
 })
 
 test('uses local shell discovery after leaving the remote workspace', async () => {
-  WorkspaceConnection.set(workspaceState.workspaceUri, 'codespaces.getWebSocketUrl', '', '', { args: ['-i'], command: 'bash' })
+  WorkspaceConnection.set(workspaceState.workspaceUri, 'codespaces.getWebSocketUrl', '', '', { command: 'bash', args: ['-i'] })
   workspaceState.workspaceUri = 'file:///local'
-  invoke.mockResolvedValue({ args: [], command: 'powershell.exe' })
-  await expect(getTerminalSpawnOptions()).resolves.toEqual({ args: [], command: 'powershell.exe' })
+  invoke.mockResolvedValue({ command: 'powershell.exe', args: [] })
+  await expect(getTerminalSpawnOptions()).resolves.toEqual({ command: 'powershell.exe', args: [] })
   expect(invoke).toHaveBeenCalledWith('GetTerminalSpawnOptions.getTerminalSpawnOptions')
 })
 
 test('keeps local discovery for connections without explicit shell options', async () => {
   WorkspaceConnection.set(workspaceState.workspaceUri, 'remote.getWebSocketUrl')
-  invoke.mockResolvedValue({ args: ['-i'], command: 'zsh' })
-  await expect(getTerminalSpawnOptions()).resolves.toEqual({ args: ['-i'], command: 'zsh' })
+  invoke.mockResolvedValue({ command: 'zsh', args: ['-i'] })
+  await expect(getTerminalSpawnOptions()).resolves.toEqual({ command: 'zsh', args: ['-i'] })
 })
 
 test('does not retain or expose mutable shell arguments', async () => {
-  const options = { args: ['-i'], command: 'bash' }
+  const options = { command: 'bash', args: ['-i'] }
   WorkspaceConnection.set(workspaceState.workspaceUri, 'remote.getWebSocketUrl', '', '', options)
   options.args.push('caller mutation')
   const result = await getTerminalSpawnOptions()
   result.args.push('result mutation')
-  await expect(getTerminalSpawnOptions()).resolves.toEqual({ args: ['-i'], command: 'bash' })
+  await expect(getTerminalSpawnOptions()).resolves.toEqual({ command: 'bash', args: ['-i'] })
   WorkspaceConnection.reset()
   expect(WorkspaceConnection.getTerminalSpawnOptions()).toBeUndefined()
 })
 
-test.each([{ args: [], command: '' }, { args: [42], command: 'bash' }, { command: 'bash' }, null])(
+test.each([{ command: '', args: [] }, { command: 'bash', args: [42] }, { command: 'bash' }, null])(
   'rejects invalid remote shell options: %p',
   (options) => {
     // @ts-expect-error exercise invalid extension input
@@ -66,7 +66,7 @@ test.each([{ args: [], command: '' }, { args: [42], command: 'bash' }, { command
 
 test('opens devcontainer terminals through the extension instead of discovering a host shell', async () => {
   workspaceState.workspaceUri = 'devcontainers:///abc123'
-  const options = { args: ['devcontainer.js', 'exec', 'sh'], command: '/usr/bin/node', cwd: '/host/project' }
+  const options = { command: '/usr/bin/node', args: ['devcontainer.js', 'exec', 'sh'], cwd: '/host/project' }
   executeCommand.mockResolvedValue(options)
   await expect(getTerminalSpawnOptions()).resolves.toEqual(options)
   expect(executeCommand).toHaveBeenCalledWith('devcontainer.getTerminalSpawnOptions', workspaceState.workspaceUri, '')
@@ -88,8 +88,8 @@ test('passes an Explorer directory to the container terminal resolver', async ()
 })
 
 test('discovers the remote shell through its transport extension', async () => {
-  extensionInvoke.mockResolvedValueOnce('remote-ssh://host/work').mockResolvedValueOnce({ args: ['-l'], command: 'bash' })
-  await expect(getTerminalSpawnOptions()).resolves.toEqual({ args: ['-l'], command: 'bash' })
+  extensionInvoke.mockResolvedValueOnce('remote-ssh://host/work').mockResolvedValueOnce({ command: 'bash', args: ['-l'] })
+  await expect(getTerminalSpawnOptions()).resolves.toEqual({ command: 'bash', args: ['-l'] })
   expect(extensionInvoke).toHaveBeenLastCalledWith('Extensions.executeWorkspaceRequest', 'remote-ssh://host/work', 'terminal-options')
   expect(invoke).not.toHaveBeenCalled()
 })
@@ -107,7 +107,7 @@ test('static web workspaces do not discover a shell through an absent shared pro
 
 test('web workspaces retain terminal options supplied by a remote connection', async () => {
   platform = 1
-  WorkspaceConnection.set(workspaceState.workspaceUri, 'codespaces.getWebSocketUrl', '', '', { args: ['-i'], command: 'bash' })
-  await expect(getTerminalSpawnOptions()).resolves.toEqual({ args: ['-i'], command: 'bash' })
+  WorkspaceConnection.set(workspaceState.workspaceUri, 'codespaces.getWebSocketUrl', '', '', { command: 'bash', args: ['-i'] })
+  await expect(getTerminalSpawnOptions()).resolves.toEqual({ command: 'bash', args: ['-i'] })
   expect(invoke).not.toHaveBeenCalled()
 })

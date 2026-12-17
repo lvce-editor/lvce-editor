@@ -3,7 +3,7 @@
     "rootDir": ".",
     "lib": ["esnext", "webworker"],
     "checkJs": true,
-    "module": "nodenext",
+    "module": "NodeNext",
     "target": "esnext",
     "types": ["node"],
     "moduleResolution": "nodenext",

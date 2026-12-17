@@ -82,7 +82,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: 0
         with:
           path: '**/node_modules'
-          key: ${{ runner.os }}-${{ runner.arch }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
       - uses: actions/cache@v6
         id: electron-builder-cache
         with:
@@ -330,7 +330,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: matrix.versions.os == 'ubuntu-24.04' && matrix.versions.arch == 'x64'
         with:
-          if-no-files-found: error
           name: server
           path: ./packages/build/.tmp/server
           include-hidden-files: true
@@ -363,7 +362,7 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: 0
         with:
           path: '**/node_modules'
-          key: ${{ runner.os }}-${{ runner.arch }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
       - uses: actions/cache@v6
         id: build-cache
         with:

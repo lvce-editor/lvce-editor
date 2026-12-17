@@ -3,7 +3,10 @@ import * as IpcState from '../IpcState/IpcState.js'
 import * as RuntimeConfig from '../RuntimeConfig/RuntimeConfig.ts'
 
 export const shouldUsePreloadedWorker = (workerId: string): boolean => {
-  if (!IpcState.getConfig() || InProcessWorker.isPreloadDisabled(workerId)) {
+  if (!IpcState.getConfig()) {
+    return false
+  }
+  if (InProcessWorker.isPreloadDisabled(workerId)) {
     return false
   }
   const { preloadWorkers } = RuntimeConfig.runtimeConfig

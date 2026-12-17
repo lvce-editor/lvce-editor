@@ -9,7 +9,7 @@ export const saveState = async (state) => {
   const { selections, focused, deltaY, id } = state
   const editorState = await EditorWorker.invoke('Editor.saveState', id)
   return {
-    selections: [...selections],
+    selections: Array.from(selections),
     focused,
     deltaY,
     editorState,

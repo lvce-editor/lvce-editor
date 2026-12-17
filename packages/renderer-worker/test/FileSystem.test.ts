@@ -15,13 +15,13 @@ const getFileSize = jest.fn()
 FileSystemState.registerAll({
   test() {
     return {
+      readFile,
+      writeFile,
       createFile,
+      remove,
+      isReadonly,
       getBlobUrl,
       getFileSize,
-      isReadonly,
-      readFile,
-      remove,
-      writeFile,
     }
   },
   unsupported() {

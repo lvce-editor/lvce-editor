@@ -22,45 +22,43 @@ export const openUri = async (state, uri, focus = true, options: Record<string, 
   if (uri.startsWith('simple-browser-history://')) {
     await Command.execute('SimpleBrowser.openHistory')
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const resolvedUri = await resolveInternalSourceUri(uri)
-  const { activeGroupIndex, groups, tabFontFamily, tabFontSize, tabFontWeight, tabHeight, tabLetterSpacing } = state
-  const { x } = state
+  const { tabFontWeight, tabFontSize, tabFontFamily, tabLetterSpacing, groups, activeGroupIndex, tabHeight } = state
+  const x = state.x
   const y = state.y + tabHeight
-  const { width } = state
+  const width = state.width
   const contentHeight = state.height - tabHeight
   // @ts-ignore
   const moduleId = await ViewletMap.getModuleId(resolvedUri, context.opener)
   let activeGroup = groups[activeGroupIndex]
   activeGroup ||= {
-    activeIndex: -1,
-    editors: [],
-    focusedIndex: -1,
-    height: state.height,
-    tabsUid: Id.create(),
     uid: Id.create(),
-    width,
+    editors: [],
+    activeIndex: -1,
+    focusedIndex: -1,
+    tabsUid: Id.create(),
     x,
     y: 0,
+    width,
+    height: state.height,
   }
-  const { activeIndex, editors } = activeGroup
+  const { editors, activeIndex } = activeGroup
   const applySelection = async (editor) => {
-    if (!(
+    if (
       moduleId === ViewletModuleId.EditorText &&
       typeof context.startRowIndex === 'number' &&
       typeof context.startColumnIndex === 'number' &&
       typeof context.endRowIndex === 'number' &&
       typeof context.endColumnIndex === 'number'
-    )) {
-      return
+    ) {
+      const selections = new Uint32Array([context.startRowIndex, context.startColumnIndex, context.endRowIndex, context.endColumnIndex])
+      await EditorWorker.invoke('Editor.setSelections2', editor.uid, selections, true)
+      await Viewlet.requestRender(editor.uid, false)
     }
-
-    const selections = new Uint32Array([context.startRowIndex, context.startColumnIndex, context.endRowIndex, context.endColumnIndex])
-    await EditorWorker.invoke('Editor.setSelections2', editor.uid, selections, true)
-    await Viewlet.requestRender(editor.uid, false)
   }
 
   const previousEditor = editors[activeIndex]
@@ -69,17 +67,19 @@ export const openUri = async (state, uri, focus = true, options: Record<string, 
   if (previousEditor && previousEditor.uri === resolvedUri && previousEditor.opener === context.opener) {
     await applySelection(previousEditor)
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   for (let i = 0; i < editors.length; i++) {
     const editor = editors[i]
-    // @ts-ignore
-    if (editor.uri === resolvedUri && editor.opener === context.opener) {
-      const result = await ViewletMainFocusIndex.focusIndex(state, i)
-      await applySelection(editor)
-      return result
+    if (editor.uri === resolvedUri) {
+      // @ts-ignore
+      if (editor.opener === context.opener) {
+        const result = await ViewletMainFocusIndex.focusIndex(state, i)
+        await applySelection(editor)
+        return result
+      }
     }
   }
   // TODO editor needs to be disposed when closing
@@ -97,18 +97,18 @@ export const openUri = async (state, uri, focus = true, options: Record<string, 
   const tabTitle = PathDisplay.getTitle(resolvedUri)
   const icon = await PathDisplay.getFileIcon(resolvedUri)
   const newEditor = {
-    flags: TabFlags.Preview,
-    icon,
-    label: tabLabel,
-    moduleId,
-    tabWidth,
-    title: tabTitle,
-    uid: instanceUid,
     uri: resolvedUri,
+    uid: instanceUid,
+    label: tabLabel,
+    title: tabTitle,
+    icon,
+    tabWidth,
+    flags: TabFlags.Preview,
+    moduleId,
   }
   const newEditors = [...activeGroup.editors, newEditor]
   const newActiveIndex = newEditors.length - 1
-  const newGroup = { ...activeGroup, activeIndex: newActiveIndex, editors: newEditors }
+  const newGroup = { ...activeGroup, editors: newEditors, activeIndex: newActiveIndex }
   const newGroups = [...groups.slice(0, activeGroupIndex), newGroup, ...groups.slice(activeGroupIndex + 1)]
   // @ts-ignore
   instance.show = false
@@ -125,7 +125,7 @@ export const openUri = async (state, uri, focus = true, options: Record<string, 
   // @ts-ignore
   const commands = await ViewletManager.load(instance, focus, moduleId === ViewletModuleId.EditorText)
   commands.push(['Viewlet.setBounds', instanceUid, activeGroup.x, tabHeight, activeGroup.width, contentHeight])
-  let { tabsUid } = state
+  let tabsUid = state.tabsUid
   if (tabsUid === -1) {
     tabsUid = Id.create()
   }
@@ -140,22 +140,22 @@ export const openUri = async (state, uri, focus = true, options: Record<string, 
   const latestPendingUid = latestState.pendingUid
   if (latestPendingUid !== instanceUid) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   if (!ViewletStates.hasInstance(instanceUid)) {
     return {
-      commands,
       newState: state,
+      commands,
     }
   }
   return {
-    commands,
     newState: {
       ...state,
-      groups: newGroups,
       tabsUid,
+      groups: newGroups,
     },
+    commands,
   }
 }

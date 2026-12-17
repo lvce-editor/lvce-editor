@@ -5,15 +5,7 @@ import { join, resolve } from 'node:path'
 
 const applicationName = 'lvce-oss'
 const keyPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/
-const optionsWithSeparateValues = new Set([
-  '--auth-worker-path',
-  '--connection-token',
-  '--idle-timeout',
-  '--link',
-  '--only-extension',
-  '--port',
-  '--test-path',
-])
+const optionsWithSeparateValues = new Set(['--auth-worker-path', '--connection-token', '--idle-timeout', '--link', '--only-extension', '--port', '--test-path'])
 const reclaimerFeatureName = 'PartitionAllocMemoryReclaimer'
 const reclaimerFeature = `${reclaimerFeatureName}:interval/1800s`
 

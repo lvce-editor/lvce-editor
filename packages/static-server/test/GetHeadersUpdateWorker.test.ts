@@ -6,8 +6,8 @@ test.each([false, true])('update worker headers permit release metadata and down
     absolutePath: '/packages/update-worker/dist/updateWorkerMain.js',
     applicationName: 'lvce',
     etag: 'test',
-    isForElectronProduction,
     isImmutable: true,
+    isForElectronProduction,
   })
   const connect = headers['Content-Security-Policy']
     .split(';')

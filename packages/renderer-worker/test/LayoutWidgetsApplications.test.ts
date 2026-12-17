@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, test } from '@jest/globals'
 import * as ApplicationRegistry from '../src/parts/ApplicationRegistry/ApplicationRegistry.ts'
-import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 import * as LayoutWidgets from '../src/parts/LayoutWidgets/LayoutWidgets.ts'
 import * as ViewletLayout from '../src/parts/ViewletLayout/ViewletLayout.ts'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
+import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 
 const createLayout = (applicationId: string, uid: number): void => {
-  ApplicationRegistry.create({ href: '', id: applicationId, layoutUid: uid, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: applicationId, layoutUid: uid, workspacePath: '', workspaceUri: '', href: '' })
   const state = { ...ViewletLayout.create(uid), applicationId }
-  ViewletStates.set(uid, { factory: {}, moduleId: 'Layout', renderedState: state, state })
+  ViewletStates.set(uid, { state, renderedState: state, moduleId: 'Layout', factory: {} })
 }
 
 beforeEach(() => {

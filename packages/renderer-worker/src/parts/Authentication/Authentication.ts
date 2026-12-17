@@ -5,7 +5,7 @@ import * as ExtensionMeta from '../ExtensionMeta/ExtensionMeta.js'
 import * as Platform from '../Platform/Platform.js'
 import { createAccountLifecycle } from './AccountLifecycle.ts'
 
-export const { getAccounts } = AuthWorker
+export const getAccounts = AuthWorker.getAccounts
 export const getAccessToken = (refresh = false): Promise<string> => AuthWorker.invoke('Auth.getAccessToken', refresh ? { refresh: 'if-needed' } : {})
 export const getBackendUrl = (): Promise<string> => AuthWorker.invoke('Auth.getBackendUrl')
 

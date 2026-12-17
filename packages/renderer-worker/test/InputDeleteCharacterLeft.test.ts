@@ -3,14 +3,14 @@ import * as InputDeleteCharacterLeft from '../src/parts/InputDeleteCharacterLeft
 
 test('deleteCharacterLeft - empty string', () => {
   expect(InputDeleteCharacterLeft.deleteCharacterLeft('', 0)).toEqual({
-    newCursorOffset: 0,
     newValue: '',
+    newCursorOffset: 0,
   })
 })
 
 test('deleteCharacterLeft', () => {
   expect(InputDeleteCharacterLeft.deleteCharacterLeft('abc', 3)).toEqual({
-    newCursorOffset: 2,
     newValue: 'ab',
+    newCursorOffset: 2,
   })
 })

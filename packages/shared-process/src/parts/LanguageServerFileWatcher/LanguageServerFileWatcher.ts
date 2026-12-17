@@ -140,14 +140,10 @@ export class LanguageServerFileWatcher {
       const close = (): void => {
         void watcher.close().catch((error) => console.warn(`[language-server] File watcher shutdown failed: ${String(error)}`))
       }
-      signal.addEventListener(
-        'abort',
-        () => {
-          close()
-          reject(signal.reason)
-        },
-        { once: true },
-      )
+      signal.addEventListener('abort', () => {
+        close()
+        reject(signal.reason)
+      }, { once: true })
       watcher.once('ready', () => {
         ready = true
         resolve()

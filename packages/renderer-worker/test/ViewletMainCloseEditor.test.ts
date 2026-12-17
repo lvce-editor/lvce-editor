@@ -33,9 +33,9 @@ jest.unstable_mockModule('../src/parts/SharedProcess/SharedProcess.js', () => {
 
 jest.unstable_mockModule('../src/parts/Css/Css.js', () => {
   return {
-    addDynamicCss: jest.fn(() => {}),
     loadCssStyleSheet: jest.fn(() => {}),
     loadCssStyleSheets: jest.fn(() => {}),
+    addDynamicCss: jest.fn(() => {}),
   }
 })
 
@@ -44,10 +44,10 @@ jest.unstable_mockModule('../src/parts/ViewletEditorText/ViewletEditorText.js', 
     create() {
       return {}
     },
-    hasFunctionalRender: true,
     loadContent(state) {
       return state
     },
+    hasFunctionalRender: true,
     render: [],
   }
 })
@@ -87,7 +87,6 @@ test.skip('closeEditor - 0 0 - first tab is focused and first tab is selected', 
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 0,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -99,6 +98,7 @@ test.skip('closeEditor - 0 0 - first tab is focused and first tab is selected', 
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 0,
         focusedIndex: 0,
       },
     ],
@@ -129,7 +129,6 @@ test('closeEditor - 0 1 - first is focused and second tab is selected', async ()
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -141,6 +140,7 @@ test('closeEditor - 0 1 - first is focused and second tab is selected', async ()
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 0,
       },
     ],
@@ -152,8 +152,8 @@ test('closeEditor - 0 1 - first is focused and second tab is selected', async ()
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseEditor.closeEditor(state, 0)
   const newGroup = newState.groups[0]
@@ -173,7 +173,6 @@ test.skip('closeEditor - 0 2 - first tab is focused and last tab is selected', a
     activeIndex: 0,
     groups: [
       {
-        activeIndex: 2,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -185,6 +184,7 @@ test.skip('closeEditor - 0 2 - first tab is focused and last tab is selected', a
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 2,
         focusedIndex: 0,
       },
     ],
@@ -216,7 +216,6 @@ test('closeEditor - 1 0 - middle tab is focused and first tab is selected', asyn
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 0,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -228,6 +227,7 @@ test('closeEditor - 1 0 - middle tab is focused and first tab is selected', asyn
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 0,
         focusedIndex: 1,
       },
     ],
@@ -252,7 +252,6 @@ test.skip('closeEditor - 1 1 - middle tab is focused and middle tab is selected'
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -264,6 +263,7 @@ test.skip('closeEditor - 1 1 - middle tab is focused and middle tab is selected'
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 1,
       },
     ],
@@ -288,7 +288,6 @@ test('closeEditor - 1 2 - middle tab is focused and last tab is selected', async
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 2,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -300,6 +299,7 @@ test('closeEditor - 1 2 - middle tab is focused and last tab is selected', async
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 2,
         focusedIndex: 1,
       },
     ],
@@ -324,7 +324,6 @@ test('closeEditor - 2 0 - last tab is focused and first tab is selected', async 
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 0,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -336,6 +335,7 @@ test('closeEditor - 2 0 - last tab is focused and first tab is selected', async 
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 0,
         focusedIndex: 2,
       },
     ],
@@ -360,7 +360,6 @@ test('closeEditor - 2 1 - last tab is focused and middle tab is selected', async
     activeGroupIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uri: '/test/file-1.txt',
@@ -372,6 +371,7 @@ test('closeEditor - 2 1 - last tab is focused and middle tab is selected', async
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 2,
       },
     ],
@@ -393,7 +393,6 @@ test('closeEditor - 2 1 - last tab is focused and middle tab is selected', async
 test.skip('closeEditor - 2 2 - last tab is focused and last tab is selected', async () => {
   const state = {
     ...ViewletMain.create(1),
-    activeIndex: 2,
     editors: [
       {
         uri: '/test/file-1.txt',
@@ -405,6 +404,7 @@ test.skip('closeEditor - 2 2 - last tab is focused and last tab is selected', as
         uri: '/test/file-3.txt',
       },
     ],
+    activeIndex: 2,
     focusedIndex: 2,
   }
   await ViewletMainCloseEditor.closeEditor(state, 2)

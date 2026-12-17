@@ -312,14 +312,14 @@ test('setUri uses the workspace connection path', async () => {
   await Workspace.setUri('workspace-provider://host/work', {
     command: 'workspace-provider.getWebSocketUrl',
     remoteCliUrl: 'wss://workspace.example.com/websocket/shared-process',
-    terminalSpawnOptions: { args: ['-i'], command: 'bash' },
     workspacePath: '/work',
+    terminalSpawnOptions: { command: 'bash', args: ['-i'] },
   })
 
   expect(Workspace.getWorkspacePath()).toBe('/work')
   expect(Workspace.getWorkspaceUri()).toBe('workspace-provider://host/work')
   expect(Workspace.state.pathSeparator).toBe('/')
-  expect(WorkspaceConnection.getTerminalSpawnOptions()).toEqual({ args: ['-i'], command: 'bash' })
+  expect(WorkspaceConnection.getTerminalSpawnOptions()).toEqual({ command: 'bash', args: ['-i'] })
   expect(startRemoteCli).toHaveBeenCalledWith(
     'wss://workspace.example.com/websocket/shared-process',
     'wss://workspace.example.com/websocket/shared-process',

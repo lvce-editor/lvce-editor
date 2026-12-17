@@ -5,214 +5,214 @@ import * as VirtualDomElements from '../src/parts/VirtualDomElements/VirtualDomE
 test('empty', () => {
   const dom = []
   expect(GetDomTree.getDomTree(dom)).toEqual({
-    children: [],
     type: 'root',
+    children: [],
   })
 })
 
 test('single element', () => {
   const dom = [
     {
-      childCount: 0,
       type: VirtualDomElements.Div,
+      childCount: 0,
     },
   ]
   expect(GetDomTree.getDomTree(dom)).toEqual({
+    type: 'root',
     children: [
       {
+        type: VirtualDomElements.Div,
         childCount: 0,
         children: [],
-        type: VirtualDomElements.Div,
       },
     ],
-    type: 'root',
   })
 })
 
 test.skip('two elements', () => {
   const dom = [
     {
-      childCount: 0,
       type: VirtualDomElements.Div,
+      childCount: 0,
     },
     {
-      childCount: 0,
       type: VirtualDomElements.Div,
+      childCount: 0,
     },
   ]
   expect(GetDomTree.getDomTree(dom)).toEqual({
+    type: 'root',
     children: [
       {
-        childCount: 0,
         type: VirtualDomElements.Div,
+        childCount: 0,
       },
       {
-        childCount: 0,
         type: VirtualDomElements.Div,
+        childCount: 0,
       },
     ],
-    type: 'root',
   })
 })
 
 test('one child element', () => {
   const dom = [
     {
-      childCount: 1,
       type: VirtualDomElements.Div,
+      childCount: 1,
     },
     {
-      childCount: 0,
       type: VirtualDomElements.Div,
+      childCount: 0,
     },
   ]
   expect(GetDomTree.getDomTree(dom)).toEqual({
+    type: 'root',
     children: [
       {
+        type: VirtualDomElements.Div,
         childCount: 1,
         children: [
           {
+            type: VirtualDomElements.Div,
             childCount: 0,
             children: [],
-            type: VirtualDomElements.Div,
           },
         ],
-        type: VirtualDomElements.Div,
       },
     ],
-    type: 'root',
   })
 })
 
 test('one child elements', () => {
   const dom = [
     {
+      type: VirtualDomElements.Div,
       childCount: 2,
-      type: VirtualDomElements.Div,
     },
     {
-      childCount: 0,
       type: VirtualDomElements.Div,
+      childCount: 0,
     },
     {
-      childCount: 0,
       type: VirtualDomElements.Div,
+      childCount: 0,
     },
   ]
   expect(GetDomTree.getDomTree(dom)).toEqual({
+    type: 'root',
     children: [
       {
+        type: VirtualDomElements.Div,
         childCount: 2,
         children: [
           {
+            type: VirtualDomElements.Div,
             childCount: 0,
             children: [],
-            type: VirtualDomElements.Div,
           },
           {
+            type: VirtualDomElements.Div,
             childCount: 0,
             children: [],
-            type: VirtualDomElements.Div,
           },
         ],
-        type: VirtualDomElements.Div,
       },
     ],
-    type: 'root',
   })
 })
 
 test('one grandchild element', () => {
   const dom = [
     {
-      childCount: 1,
       type: VirtualDomElements.Div,
+      childCount: 1,
     },
     {
-      childCount: 1,
       type: VirtualDomElements.Div,
+      childCount: 1,
     },
     {
+      type: VirtualDomElements.Div,
       childCount: 0,
-      type: VirtualDomElements.Div,
     },
   ]
   expect(GetDomTree.getDomTree(dom)).toEqual({
+    type: 'root',
     children: [
       {
+        type: VirtualDomElements.Div,
         childCount: 1,
         children: [
           {
+            type: VirtualDomElements.Div,
             childCount: 1,
             children: [
               {
+                type: VirtualDomElements.Div,
                 childCount: 0,
                 children: [],
-                type: VirtualDomElements.Div,
               },
             ],
-            type: VirtualDomElements.Div,
           },
         ],
-        type: VirtualDomElements.Div,
       },
     ],
-    type: 'root',
   })
 })
 
 test('scrollable list', () => {
   const dom = [
     {
-      childCount: 2,
+      type: VirtualDomElements.Div,
       className: 'List',
-      type: VirtualDomElements.Div,
+      childCount: 2,
     },
     {
-      childCount: 0,
+      type: VirtualDomElements.Div,
       className: 'ListItems',
-      type: VirtualDomElements.Div,
-    },
-    {
-      childCount: 1,
-      className: 'ScrollBar',
-      type: VirtualDomElements.Div,
-    },
-    {
       childCount: 0,
-      className: 'ScrollBarThumb',
+    },
+    {
       type: VirtualDomElements.Div,
+      className: 'ScrollBar',
+      childCount: 1,
+    },
+    {
+      type: VirtualDomElements.Div,
+      className: 'ScrollBarThumb',
+      childCount: 0,
     },
   ]
   expect(GetDomTree.getDomTree(dom)).toEqual({
+    type: 'root',
     children: [
       {
+        type: VirtualDomElements.Div,
+        className: 'List',
         childCount: 2,
         children: [
           {
+            type: VirtualDomElements.Div,
+            className: 'ListItems',
             childCount: 0,
             children: [],
-            className: 'ListItems',
-            type: VirtualDomElements.Div,
           },
           {
+            type: VirtualDomElements.Div,
+            className: 'ScrollBar',
             childCount: 1,
             children: [
               {
+                type: VirtualDomElements.Div,
+                className: 'ScrollBarThumb',
                 childCount: 0,
                 children: [],
-                className: 'ScrollBarThumb',
-                type: VirtualDomElements.Div,
               },
             ],
-            className: 'ScrollBar',
-            type: VirtualDomElements.Div,
           },
         ],
-        className: 'List',
-        type: VirtualDomElements.Div,
       },
     ],
-    type: 'root',
   })
 })

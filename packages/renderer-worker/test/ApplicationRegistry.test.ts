@@ -1,19 +1,17 @@
 import { afterEach, expect, test } from '@jest/globals'
 const stored = new Map<string, Response>()
-Object.defineProperties(globalThis, {
-  caches: {
-    configurable: true,
-    value: {
-      open: async (): Promise<unknown> => ({
-        delete: async (url: string): Promise<boolean> => stored.delete(url),
-        match: async (url: string): Promise<Response | undefined> => stored.get(url)?.clone(),
-        put: async (url: string, response: Response): Promise<void> => {
-          stored.set(url, response.clone())
-        },
-      }),
-    },
+Object.defineProperty(globalThis, 'location', { configurable: true, value: { href: 'https://example.test/app/' } })
+Object.defineProperty(globalThis, 'caches', {
+  configurable: true,
+  value: {
+    open: async (): Promise<unknown> => ({
+      delete: async (url: string): Promise<boolean> => stored.delete(url),
+      match: async (url: string): Promise<Response | undefined> => stored.get(url)?.clone(),
+      put: async (url: string, response: Response): Promise<void> => {
+        stored.set(url, response.clone())
+      },
+    }),
   },
-  location: { configurable: true, value: { href: 'https://example.test/app/' } },
 })
 const ApplicationRegistry = await import('../src/parts/ApplicationRegistry/ApplicationRegistry.ts')
 

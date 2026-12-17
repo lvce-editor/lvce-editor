@@ -10,28 +10,28 @@ const render = (oldState, newState) => {
 test.skip('render - same state', () => {
   const oldState = {
     ...ViewletExtensions.create(),
-    deltaY: 62,
-    height: 124,
     items: [
       {
-        authorId: 'test publisher 1',
-        id: 'test-publisher.test-extension-1',
         name: 'test extension 1',
+        authorId: 'test publisher 1',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-1',
       },
       {
-        authorId: 'test publisher 2',
-        id: 'test-publisher.test-extension-2',
         name: 'test extension 2',
+        authorId: 'test publisher 2',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-2',
       },
       {
-        authorId: 'test publisher 3',
-        id: 'test-publisher.test-extension-3',
         name: 'test extension 3',
+        authorId: 'test publisher 3',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-3',
       },
     ],
+    height: 124,
+    deltaY: 62,
   }
   const newState = oldState
   expect(render(oldState, newState)).toEqual([])
@@ -40,26 +40,26 @@ test.skip('render - same state', () => {
 test.skip('render - filtered extensions are different', () => {
   const oldState = {
     ...ViewletExtensions.create(),
-    deltaY: 62,
-    height: 124,
     items: [
       {
-        authorId: 'test publisher 1',
-        id: 'test-publisher.test-extension-1',
         name: 'test extension 1',
+        authorId: 'test publisher 1',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-1',
       },
     ],
+    height: 124,
+    deltaY: 62,
     maxLineY: 1,
   }
   const newState = {
     ...oldState,
     items: [
       {
-        authorId: 'test publisher 2',
-        id: 'test-publisher.test-extension-2',
         name: 'test extension 2',
+        authorId: 'test publisher 2',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-2',
       },
     ],
   }
@@ -69,17 +69,17 @@ test.skip('render - filtered extensions are different', () => {
 test.skip('render - negative margin is different', () => {
   const oldState = {
     ...ViewletExtensions.create(),
-    deltaY: 62,
-    finalDeltaY: 0,
-    height: 124,
     items: [
       {
-        authorId: 'test publisher 1',
-        id: 'test-publisher.test-extension-1',
         name: 'test extension 1',
+        authorId: 'test publisher 1',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-1',
       },
     ],
+    height: 124,
+    deltaY: 62,
+    finalDeltaY: 0,
   }
   const newState = {
     ...oldState,
@@ -91,29 +91,29 @@ test.skip('render - negative margin is different', () => {
 test.skip('render - focused index is different', () => {
   const oldState = {
     ...ViewletExtensions.create(),
-    deltaY: 62,
-    focusedIndex: 0,
-    height: 124,
     items: [
       {
-        authorId: 'test publisher 1',
-        id: 'test-publisher.test-extension-1',
         name: 'test extension 1',
+        authorId: 'test publisher 1',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-1',
       },
       {
-        authorId: 'test publisher 2',
-        id: 'test-publisher.test-extension-2',
         name: 'test extension 2',
+        authorId: 'test publisher 2',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-2',
       },
       {
-        authorId: 'test publisher 3',
-        id: 'test-publisher.test-extension-3',
         name: 'test extension 3',
+        authorId: 'test publisher 3',
         version: '0.0.1',
+        id: 'test-publisher.test-extension-3',
       },
     ],
+    height: 124,
+    deltaY: 62,
+    focusedIndex: 0,
   }
   const newState = {
     ...oldState,

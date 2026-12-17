@@ -3,9 +3,9 @@ import * as VirtualListFocusFirst from '../src/parts/VirtualList/VirtualListFocu
 
 test('focusFirst', () => {
   const state = {
+    items: [1, 2, 3],
     focusedIndex: 2,
     itemHeight: 62,
-    items: [1, 2, 3],
   }
   expect(VirtualListFocusFirst.focusFirst(state)).toMatchObject({
     focusedIndex: 0,
@@ -13,9 +13,9 @@ test('focusFirst', () => {
 })
 test.skip('focusFirst - no items', () => {
   const state = {
+    items: [],
     focusedIndex: -1,
     itemHeight: 62,
-    items: [],
   }
   expect(VirtualListFocusFirst.focusFirst(state)).toBe(state)
 })

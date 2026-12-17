@@ -50,9 +50,7 @@ test('getEditorFileCache uses readable file and memfs cache paths', async () => 
   await EditorFileCache.get('', 'file:///home/user/project/package.json', '[7,14,123]')
   await EditorFileCache.get('', 'memfs:///workspace/src/index.ts', '[7,14,123]')
 
-  expect(cacheWorkerInvoke.mock.calls[0][1]).toBe(
-    'https://lvce-editor.invalid/editor-file-cache/file/home/user/project/package.json?leadingSlashes=3',
-  )
+  expect(cacheWorkerInvoke.mock.calls[0][1]).toBe('https://lvce-editor.invalid/editor-file-cache/file/home/user/project/package.json?leadingSlashes=3')
   expect(cacheWorkerInvoke.mock.calls[1][1]).toBe('https://lvce-editor.invalid/editor-file-cache/memfs/workspace/src/index.ts?leadingSlashes=3')
 })
 
@@ -126,7 +124,7 @@ test('setEditorFileCache stores a creation date and expiry from the same write t
   await EditorFileCache.set('application', 'remote-ssh:///project/file.txt', '[7,4,123]', 'text')
 
   expect(applicationFileSystemExecute).toHaveBeenCalledWith('application', 'statWithMetadata', 'remote-ssh:///project/file.txt')
-  const headers = cacheWorkerInvoke.mock.calls[0][4]
+  const [, , , , headers] = cacheWorkerInvoke.mock.calls[0]
   expect(headers['content-type']).toBe('text/plain; charset=utf-8')
   expect(headers['content-length']).toBe('4')
   expect(headers['x-lvce-editor-file-stat']).toBe('[7,4,123]')
@@ -150,7 +148,7 @@ test('setEditorFileCache writes a header-safe x-lvce-uri for paths with spaces a
 
   await expect(EditorFileCache.set('', uri, '[7,4,123]', 'text')).resolves.toBeUndefined()
 
-  const headers = cacheWorkerInvoke.mock.calls[0][4]
+  const [, , , , headers] = cacheWorkerInvoke.mock.calls[0]
   expect(headers['x-lvce-uri']).toBe('file:///project/my file %C3%A9.txt')
 
   cacheWorkerInvoke.mockResolvedValueOnce({
@@ -171,7 +169,7 @@ test('setEditorFileCache keeps a plain ASCII x-lvce-uri unchanged', async () => 
 
   await EditorFileCache.set('', 'file:///home/user/project/package.json', '[7,4,123]', 'text')
 
-  const headers = cacheWorkerInvoke.mock.calls[0][4]
+  const [, , , , headers] = cacheWorkerInvoke.mock.calls[0]
   expect(headers['x-lvce-uri']).toBe('file:///home/user/project/package.json')
 })
 

@@ -23,7 +23,7 @@ const getFileHashes = async (id: string, uris: readonly string[]): Promise<reado
       throw new TypeError('Application filesystem requires a URI')
     }
   }
-  const hashes: Array<string | null> = Array.from({ length: uris.length }).fill(null)
+  const hashes: Array<string | null> = Array.from({ length: uris.length }, () => null)
   let nextIndex = 0
   const hashNext = async (): Promise<void> => {
     while (nextIndex < uris.length) {

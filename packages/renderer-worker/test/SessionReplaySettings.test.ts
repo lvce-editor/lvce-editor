@@ -95,11 +95,11 @@ test.each([undefined, false, 'true', 1, true])('anonymous upload permission requ
   const SessionReplay = await import('../src/parts/SessionReplay/SessionReplay.js')
   await SessionReplay.initialize({ token: 'test-token' })
   expect(configureSessionReplay).toHaveBeenCalledWith({
-    endpoint: `https://backend.example/session-replay${value === true ? '?allowAnonymous=true' : ''}`,
     local: false,
+    upload: true,
+    endpoint: `https://backend.example/session-replay${value === true ? '?allowAnonymous=true' : ''}`,
     recordPointerMovement: true,
     token: 'test-token',
-    upload: true,
   })
 })
 
@@ -117,11 +117,11 @@ test('changing anonymous upload permission stops capture and requests a reload',
     allowAnonymousUploads = enabled
     await GlobalEventBus.emitEvent('preferences.changed')
     expect(invoke).toHaveBeenLastCalledWith('SessionReplay.configure', {
-      endpoint: `https://lvce-editor.dev/session-replay${enabled ? '?allowAnonymous=true' : ''}`,
       local: false,
+      upload: false,
+      endpoint: `https://lvce-editor.dev/session-replay${enabled ? '?allowAnonymous=true' : ''}`,
       recordPointerMovement: true,
       token: '',
-      upload: false,
     })
   }
   expect(configureSessionReplay).toHaveBeenCalledTimes(1)
@@ -137,11 +137,11 @@ test.each(['true', 'false', '1'])('the anonymous upload URL opt-in remains suppo
   const SessionReplay = await import('../src/parts/SessionReplay/SessionReplay.js')
   await SessionReplay.initialize(undefined)
   expect(configureSessionReplay).toHaveBeenCalledWith({
-    endpoint: `https://lvce-editor.dev/session-replay${value === 'true' ? '?allowAnonymous=true' : ''}`,
     local: false,
+    upload: true,
+    endpoint: `https://lvce-editor.dev/session-replay${value === 'true' ? '?allowAnonymous=true' : ''}`,
     recordPointerMovement: true,
     token: '',
-    upload: true,
   })
 })
 

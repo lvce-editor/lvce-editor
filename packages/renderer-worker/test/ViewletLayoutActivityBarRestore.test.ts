@@ -26,7 +26,6 @@ const createState = (aiNativeLayout: boolean) => {
     ...ViewletLayout.create(1),
     activityBarSashVisible: true,
     activityBarVisible: true,
-    aiNativeLayout,
     mainVisible: true,
     panelVisible: true,
     sideBarVisible: true,
@@ -34,6 +33,7 @@ const createState = (aiNativeLayout: boolean) => {
     titleBarVisible: !aiNativeLayout,
     windowHeight: 800,
     windowWidth: 1200,
+    aiNativeLayout,
   })
 }
 
@@ -42,7 +42,7 @@ test('restored AI-native layout filters the activity bar after loading it', asyn
   const focused = await ViewletLayout.enterSideBarFocusMode(original, 'primary', true)
   const restoredState = ViewletLayout.loadContent(ViewletLayout.create(2), {
     ...ViewletLayout.saveState(focused.newState),
-    Layout: { bounds: { windowHeight: original.windowHeight, windowWidth: original.windowWidth } },
+    Layout: { bounds: { windowWidth: original.windowWidth, windowHeight: original.windowHeight } },
   })
   await ViewletLayout.contentLoaded(restoredState)
   expect(setAiNativeLayout).toHaveBeenCalledWith(true, false)

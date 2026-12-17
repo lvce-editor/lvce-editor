@@ -50,4 +50,5 @@ export const bundleElectronAppDependencies = async ({
     bundleMainProcess,
   })
   console.timeEnd('copyMainProcessFiles')
+
 }

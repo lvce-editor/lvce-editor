@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals'
-import { getFileSystemPlatform } from '../src/parts/LaunchFileSystemWorker/LaunchFileSystemWorker.js'
 import * as PlatformType from '../src/parts/PlatformType/PlatformType.js'
+import { getFileSystemPlatform } from '../src/parts/LaunchFileSystemWorker/LaunchFileSystemWorker.js'
 import * as WorkspaceConnection from '../src/parts/WorkspaceConnection/WorkspaceConnection.js'
 import * as WorkspaceState from '../src/parts/WorkspaceState/WorkspaceState.js'
 

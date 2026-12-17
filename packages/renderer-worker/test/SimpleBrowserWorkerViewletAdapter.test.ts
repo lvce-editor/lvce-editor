@@ -49,11 +49,7 @@ test('passes the menu id when requesting menu entries', async () => {
 })
 
 test('returns no menus when the worker fails', async () => {
-  const worker = {
-    invoke: jest.fn(async () => {
-      throw new Error('failed')
-    }),
-  }
+  const worker = { invoke: jest.fn(async () => Promise.reject(new Error('failed'))) }
   const module = Adapter.extendModule({}, { worker, wrapCommand: () => async () => {} })
   await expect(module.getMenus()).resolves.toEqual([])
 })
@@ -62,7 +58,7 @@ test('forwards a child title once although the state and rendered state are both
   const module = createModule(createWorker())
   const state = { uid: 6 }
   expect(module.setChildTitle(state, 9, 'Preview')).toBe(state)
-  expect(module.setChildTitle({ rendered: true, uid: 6 }, 9, 'Preview')).toEqual({ rendered: true, uid: 6 })
+  expect(module.setChildTitle({ uid: 6, rendered: true }, 9, 'Preview')).toEqual({ uid: 6, rendered: true })
   await Promise.resolve()
   expect(executeViewletCommand).toHaveBeenCalledTimes(1)
   expect(executeViewletCommand).toHaveBeenCalledWith(6, 'setChildTitle', 9, 'Preview')

@@ -7,7 +7,7 @@ jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({ getPlatfo
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
 const { getExtensionViews } = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
 const invoke = jest.mocked(ExtensionManagementWorker.invoke)
-const view = { css: '/sample.css', extensionId: 'sample.extension', icon: '', id: 'sample.view', title: 'Sample' }
+const view = { extensionId: 'sample.extension', icon: '', id: 'sample.view', title: 'Sample', css: '/sample.css' }
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -28,10 +28,10 @@ test('an empty view list does not fetch the extension inventory', async () => {
 })
 
 test('missing CSS still resolves from the contributing manifest and preserves existing CSS', async () => {
-  const missing = { ...view, css: '', id: 'sample.missing' }
-  invoke
-    .mockResolvedValueOnce([view, missing])
-    .mockResolvedValueOnce([{ id: 'sample.extension', path: 'https://example.com/sample', views: [{ css: 'media/view.css', id: 'sample.missing' }] }])
+  const missing = { ...view, id: 'sample.missing', css: '' }
+  invoke.mockResolvedValueOnce([view, missing]).mockResolvedValueOnce([
+    { id: 'sample.extension', path: 'https://example.com/sample', views: [{ id: 'sample.missing', css: 'media/view.css' }] },
+  ])
 
   await expect(getExtensionViews()).resolves.toEqual([view, { ...missing, css: 'https://example.com/sample/media/view.css' }])
   expect(invoke.mock.calls).toEqual([

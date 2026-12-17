@@ -50,7 +50,7 @@ export const dispose = async (applicationId: string): Promise<void> => {
 GlobalEventBus.addListener('preferences.changed', async () => {
   const scrollSpeed = GetScrollSpeed.getScrollSpeed(Preferences.getAll())
   for (const instance of new Set(ViewletStates.getValues())) {
-    const { uid } = instance.state
+    const uid = instance.state.uid
     if (ApplicationRegistry.getOwner(uid) === undefined) {
       await RendererProcess.invoke('Viewlet.setScrollSpeed', uid, scrollSpeed)
     }

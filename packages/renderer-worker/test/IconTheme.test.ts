@@ -120,7 +120,10 @@ test('updates the icon theme when the workbench icon theme setting changes', asy
 })
 
 test('setIconTheme serializes rapid icon theme changes', async () => {
-  const { promise: firstLoad, resolve: resolveFirst } = Promise.withResolvers()
+  let resolveFirst
+  const firstLoad = new Promise((resolve) => {
+    resolveFirst = resolve
+  })
   const loadedThemes = []
   IconThemeWorker.invoke.mockImplementation((command, ...args) => {
     if (command === 'IconTheme.getIconThemeJson') {

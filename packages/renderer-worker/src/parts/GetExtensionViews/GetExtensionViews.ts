@@ -4,8 +4,8 @@ import { getExtensionAbsolutePath } from '../GetExtensionAbsolutePath/GetExtensi
 import { getPlatform } from '../Platform/Platform.js'
 
 export interface ExtensionViewIframe {
-  readonly credentialless: boolean
   readonly csp: string
+  readonly credentialless: boolean
   readonly sandbox: readonly string[]
   readonly src: string
 }
@@ -20,8 +20,8 @@ export interface DomEventListener {
 }
 
 export interface ExtensionView {
-  readonly css?: string
   readonly displayName?: string
+  readonly css?: string
   readonly eventListeners?: readonly DomEventListener[]
   readonly extensionId: string
   readonly icon: string

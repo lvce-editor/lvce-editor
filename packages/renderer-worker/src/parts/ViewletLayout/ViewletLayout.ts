@@ -1,16 +1,16 @@
-import type { WorkspaceRefresh } from '../WorkspaceChanges/WorkspaceChanges.ts'
-import type { LayoutState, LayoutStateResult, SideBarFocusModeLayoutStateSnapshot } from './LayoutState.ts'
-import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
-import * as AiNativeLayout from '../AiNativeLayout/AiNativeLayout.ts'
-import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as AreEventListenersEqual from '../AreEventListenersEqual/AreEventListenersEqual.ts'
+import * as AiNativeLayout from '../AiNativeLayout/AiNativeLayout.ts'
+import * as RuntimeConfig from '../RuntimeConfig/RuntimeConfig.ts'
+import * as HtmlPreviewUrl from '../HtmlPreviewUrl/HtmlPreviewUrl.js'
+import * as BrowserFullWidth from '../BrowserFullWidth/BrowserFullWidth.js'
+import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
+import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
+import { boardViewId, getIdePath, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
 import * as AutoUpdateType from '../AutoUpdateType/AutoUpdateType.js'
-import { boardViewId, getIdePath, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
-import * as BrowserFullWidth from '../BrowserFullWidth/BrowserFullWidth.js'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
@@ -18,48 +18,48 @@ import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
 import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
-import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
+import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
 import * as GetAutoUpdateType from '../GetAutoUpdateType/GetAutoUpdateType.js'
 import * as GetDefaultTitleBarHeight from '../GetDefaultTitleBarHeight/GetDefaultTitleBarHeight.js'
 import * as GetExtensionViews from '../GetExtensionViews/GetExtensionViews.ts'
-import * as HtmlPreviewUrl from '../HtmlPreviewUrl/HtmlPreviewUrl.js'
 import * as Id from '../Id/Id.js'
 import * as LayoutKeys from '../LayoutKeys/LayoutKeys.js'
 import * as LayoutModules from '../LayoutModules/LayoutModules.ts'
+import * as MenuEntriesState from '../MenuEntriesState/MenuEntriesState.js'
 import * as Location from '../Location/Location.js'
 import { state as locationState } from '../LocationState/LocationState.js'
-import * as MenuEntriesState from '../MenuEntriesState/MenuEntriesState.js'
-import * as OpenTextSearch from '../OpenTextSearch/OpenTextSearch.ts'
 import * as PanelWorker from '../PanelWorker/PanelWorker.js'
+import * as OpenTextSearch from '../OpenTextSearch/OpenTextSearch.ts'
 import * as Platform from '../Platform/Platform.js'
 import * as PlatformType from '../PlatformType/PlatformType.js'
 import * as Preferences from '../Preferences/Preferences.js'
 import * as PreviewOrientation from '../PreviewOrientation/PreviewOrientation.js'
 import * as ProblemsWorker from '../ProblemsWorker/ProblemsWorker.ts'
 import * as Product from '../Product/Product.js'
-import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 import * as RenderMainAreaPending from '../RenderMainAreaPending/RenderMainAreaPending.ts'
 import { reorderCommands } from '../ReorderCommands/ReorderCommands.js'
-import * as RuntimeConfig from '../RuntimeConfig/RuntimeConfig.ts'
 import * as SashType from '../SashType/SashType.js'
 import * as SaveState from '../SaveState/SaveState.js'
+import * as Workspace from '../Workspace/Workspace.js'
 import * as SideBarLocationType from '../SideBarLocationType/SideBarLocationType.js'
 import * as SourceControlWorker from '../SourceControlWorker/SourceControlWorker.js'
 import * as StatusBarWorker from '../StatusBarWorker/StatusBarWorker.js'
 import * as TitleBarWorker from '../TitleBarWorker/TitleBarWorker.js'
-import * as UpdateDynamicFocusContext from '../UpdateDynamicFocusContext/UpdateDynamicFocusContext.js'
 import { VError } from '../VError/VError.js'
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import * as ViewletManager from '../ViewletManager/ViewletManager.js'
-import * as ViewletManagerVisitor from '../ViewletManagerVisitor/ViewletManagerVisitor.js'
 import * as ViewletMap from '../ViewletMap/ViewletMap.js'
+import * as ViewletManagerVisitor from '../ViewletManagerVisitor/ViewletManagerVisitor.js'
+import * as RendererProcess from '../RendererProcess/RendererProcess.js'
+import * as UpdateDynamicFocusContext from '../UpdateDynamicFocusContext/UpdateDynamicFocusContext.js'
 import * as ViewletModule from '../ViewletModule/ViewletModule.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletModuleMap from '../ViewletModuleMap/ViewletModuleMap.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
-import * as Workspace from '../Workspace/Workspace.js'
+import type { WorkspaceRefresh } from '../WorkspaceChanges/WorkspaceChanges.ts'
 import { getPoints } from './LayoutPoints.ts'
+import type { LayoutState, LayoutStateResult, SideBarFocusModeLayoutStateSnapshot } from './LayoutState.ts'
 
 const mainMinWidth = 100
 const defaultPanelHeight = 400
@@ -75,7 +75,7 @@ const isChatRoute = (uid: number): boolean => {
 }
 
 const getTwoPreviewAreasWidth = (state: LayoutState): number => {
-  return state.windowWidth / (state.previewOrientation === PreviewOrientation.Vertical ? 2 : 3)
+  return state.previewOrientation === PreviewOrientation.Vertical ? state.windowWidth / 2 : state.windowWidth / 3
 }
 
 const getTwoPreviewAreasHeight = (state: LayoutState): number => {
@@ -144,132 +144,132 @@ export const create = (id: number): LayoutState => {
   Assert.number(id)
   AuthAccessToken.clear(id)
   return {
-    activityBarHeight: 0,
+    sideBarLocation: SideBarLocationType.Right,
+    panelAlignment: 'justify',
+    uid: id,
     activityBarId: -1,
-    activityBarLeft: 0,
     activityBarSashId: -1,
-    activityBarSashVisible: false,
-    activityBarTop: 0,
-    activityBarVisible: false,
-    activityBarWidth: 0,
+    sideBarSashId: -1,
+    sideBarId: -1,
+    secondarySideBarId: -1,
+    panelSashId: -1,
+    panelId: -1,
+    mainId: -1,
     contentAreaId: -1,
-    contentAreaVisible: true,
     explicitBounds: false,
     fullScreen: false,
-    mainId: -1,
-    mainVisible: true,
-    panelAlignment: 'justify',
-    panelId: -1,
-    panelSashId: -1,
-    panelSashVisible: false,
-    panelVisible: false,
+    statusBarId: -1,
+    titleBarId: -1,
+    workbenchId: -1,
     previewActionsEventListeners: [],
     previewActionsUid: -1,
     previewId: -1,
     previewSashId: -1,
-    previewSashVisible: false,
-    previewVisible: false,
     secondaryPreviewActionsEventListeners: [],
     secondaryPreviewActionsUid: -1,
     secondaryPreviewId: -1,
     secondaryPreviewSashId: -1,
+    activityBarVisible: false,
+    activityBarSashVisible: false,
+    contentAreaVisible: true,
+    mainVisible: true,
+    panelSashVisible: false,
+    panelVisible: false,
+    previewSashVisible: false,
+    previewVisible: false,
     secondaryPreviewSashVisible: false,
     secondaryPreviewVisible: false,
-    secondarySideBarId: -1,
-    secondarySideBarVisible: false,
+    sideBarSashVisible: false,
     sideBarFocusMode: false,
     sideBarFocusModeLayout: undefined,
     sideBarFocusModeTarget: 'primary',
-    sideBarId: -1,
-    sideBarLocation: SideBarLocationType.Right,
-    sideBarSashId: -1,
-    sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    secondarySideBarVisible: false,
     statusBarVisible: false,
-    titleBarId: -1,
     titleBarVisible: false,
-    uid: id,
-    workbenchId: -1,
     workbenchVisible: false,
+    activityBarHeight: 0,
+    activityBarLeft: 0,
+    activityBarTop: 0,
+    activityBarWidth: 0,
     ...getDefaultAuthState(),
-    assetDir,
-    backendUrl: getInitialBackendUrl(),
-    badgeCounts: Object.create(null),
-    commands: [],
-    commit: Commit.commit,
-    initial: true,
     mainHeight: 0,
     mainLeft: 0,
     mainTop: 0,
     mainWidth: 0,
     mountedViewletsBySource: Object.create(null),
     panelHeight: 0,
-    panelHeightBeforeMaximize: 0,
     panelLeft: 0,
-    panelMaxHeight: 0,
-    panelMaximized: false,
-    panelMinHeight: 0,
     panelTop: 0,
-    panelView: ViewletModuleId.Problems,
     panelWidth: 0,
-    platform: Platform.getPlatform(),
     previewHeight: 0,
     previewLeft: 0,
+    previewTop: 0,
+    previewWidth: 0,
+    previewWidthBeforeClose: 0,
+    secondaryPreviewHeight: 0,
+    secondaryPreviewLeft: 0,
+    secondaryPreviewTop: 0,
+    secondaryPreviewWidth: 0,
+    sideBarHeight: 0,
+    sideBarLeft: 0,
+    sideBarTop: 0,
+    sideBarWidth: 0,
+    secondarySideBarHeight: 0,
+    secondarySideBarLeft: 0,
+    secondarySideBarTop: 0,
+    secondarySideBarWidth: 0,
+    statusBarHeight: 0,
+    statusBarLeft: 0,
+    statusBarTop: 0,
+    windowWidth: 0,
+    windowHeight: 0,
+    statusBarWidth: 0,
+    titleBarHeight: 0,
+    titleBarless: false,
+    titleBarLeft: 0,
+    titleBarTop: 0,
+    titleBarVisibleBeforeFullScreen: false,
+    titleBarWidth: 0,
+    panelMaxHeight: 0,
+    panelMaximized: false,
+    panelHeightBeforeMaximize: 0,
+    panelMinHeight: 0,
     previewMaxHeight: 0,
     previewMaxWidth: 0,
     previewMinHeight: 0,
     previewMinWidth: 0,
     previewOrientation: PreviewOrientation.Horizontal,
-    previewTop: 0,
-    previewUri: '',
-    previewViewletId: ViewletModuleId.Preview,
-    previewWidth: 0,
-    previewWidthBeforeClose: 0,
-    restore: true,
-    sashId: SashType.None,
-    secondaryPreviewHeight: 0,
-    secondaryPreviewLeft: 0,
     secondaryPreviewMaxHeight: 0,
     secondaryPreviewMaxWidth: 0,
     secondaryPreviewMinHeight: 0,
     secondaryPreviewMinWidth: 0,
-    secondaryPreviewTop: 0,
-    secondaryPreviewUri: '',
-    secondaryPreviewViewletId: ViewletModuleId.Noop,
-    secondaryPreviewWidth: 0,
-    secondarySideBarHeight: 0,
-    secondarySideBarLeft: 0,
-    secondarySideBarMaxWidth: 0,
-    secondarySideBarMinWidth: 0,
-    secondarySideBarTop: 0,
-    secondarySideBarView: '',
-    secondarySideBarViewlets: [],
-    secondarySideBarWidth: 0,
-    sideBarHeight: 0,
-    sideBarLeft: 0,
+    restore: true,
     sideBarMaxWidth: 0,
     sideBarMinWidth: 0,
-    sideBarTop: 0,
-    sideBarView: '',
-    sideBarWidth: 0,
-    statusBarHeight: 0,
-    statusBarLeft: 0,
-    statusBarTop: 0,
-    statusBarWidth: 0,
-    titleBarHeight: 0,
-    titleBarLeft: 0,
-    titleBarless: false,
+    secondarySideBarMaxWidth: 0,
+    secondarySideBarMinWidth: 0,
     titleBarNative: false,
-    titleBarTop: 0,
-    titleBarVisibleBeforeFullScreen: false,
-    titleBarWidth: 0,
-    updateProgress: 0,
+    sideBarView: '',
+    secondarySideBarView: '',
+    secondarySideBarViewlets: [],
     updateState: 'none',
+    updateProgress: 0,
+    commit: Commit.commit,
+    platform: Platform.getPlatform(),
+    assetDir,
+    backendUrl: getInitialBackendUrl(),
+    badgeCounts: Object.create(null),
+    commands: [],
+    sashId: SashType.None,
+    previewUri: '',
+    previewViewletId: ViewletModuleId.Preview,
+    secondaryPreviewUri: '',
+    secondaryPreviewViewletId: ViewletModuleId.Noop,
+    panelView: ViewletModuleId.Problems,
+    initial: true,
     widgetReferences: [],
     widgetRevisions: Object.create(null),
-    windowHeight: 0,
-    windowWidth: 0,
   }
 }
 
@@ -281,6 +281,7 @@ export const handleWorkspaceProgress = (state: LayoutState, progress: { readonly
   return {
     ...state,
     workspaceProgressId: progress.message ? progress.id : undefined,
+    workspaceProgressMessage: progress.message,
     workspaceProgressKind: progress.message
       ? isNewProgress
         ? progress.message.startsWith('Starting Dev Containers for ')
@@ -288,7 +289,6 @@ export const handleWorkspaceProgress = (state: LayoutState, progress: { readonly
           : undefined
         : state.workspaceProgressKind
       : undefined,
-    workspaceProgressMessage: progress.message,
   }
 }
 
@@ -303,7 +303,6 @@ export const setMountedViewlets = (state: LayoutState, sourceUid: number, viewle
   Assert.number(sourceUid)
   Assert.array(viewletUids)
   return {
-    commands: [],
     newState: {
       ...state,
       mountedViewletsBySource: {
@@ -311,6 +310,7 @@ export const setMountedViewlets = (state: LayoutState, sourceUid: number, viewle
         [sourceUid]: [...viewletUids],
       },
     },
+    commands: [],
   }
 }
 
@@ -319,57 +319,57 @@ export const saveState = (state: LayoutState) => {
   const stateToSave = underlying.sideBarFocusModeLayout ? { ...underlying, ...underlying.sideBarFocusModeLayout } : underlying
   const {
     activityBarVisible,
-    panelAlignment,
     panelHeight,
-    panelView,
     panelVisible,
-    previewHeight,
-    previewOrientation,
+    panelView,
     previewUri,
     previewViewletId,
     previewVisible,
     previewWidth,
+    previewHeight,
+    previewOrientation,
     secondaryPreviewPlacement,
     secondaryPreviewUri,
     secondaryPreviewViewletId,
     secondaryPreviewVisible,
     secondaryPreviewWidth,
+    sideBarLocation,
+    sideBarView,
+    sideBarVisible,
+    sideBarWidth,
     secondarySideBarView,
     secondarySideBarViewlets = [],
     secondarySideBarVisible,
     secondarySideBarWidth,
-    sideBarLocation,
-    sideBarView,
-    sideBarVisible,
-    sideBarWidth,
+    panelAlignment,
   } = stateToSave
   return {
-    activityBarVisible,
-    aiNativeActivityBarVisible: state.aiNativeActivityBarVisible ?? true,
     aiNativeLayout: state.aiNativeLayout === true,
-    panelAlignment,
+    aiNativeActivityBarVisible: state.aiNativeActivityBarVisible ?? true,
+    activityBarVisible,
     panelHeight,
-    panelView,
     panelVisible,
-    previewHeight,
-    previewOrientation,
+    panelView,
+    panelAlignment,
     previewUri,
     previewViewletId,
     previewVisible,
     previewWidth,
+    previewHeight,
+    previewOrientation,
     secondaryPreviewPlacement,
     secondaryPreviewUri,
     secondaryPreviewViewletId,
     secondaryPreviewVisible,
     secondaryPreviewWidth,
-    secondarySideBarView,
-    secondarySideBarViewlets,
-    secondarySideBarVisible,
-    secondarySideBarWidth,
     sideBarLocation,
     sideBarView,
     sideBarVisible,
     sideBarWidth,
+    secondarySideBarView,
+    secondarySideBarViewlets,
+    secondarySideBarVisible,
+    secondarySideBarWidth,
   }
 }
 
@@ -398,51 +398,51 @@ const getConfiguredPanelAlignment = (savedPanelAlignment: LayoutState['panelAlig
 const getSavedPoints = (savedState) => {
   if (!savedState) {
     return {
-      panelAlignment: getConfiguredPanelAlignment('justify'),
-      panelHeight: defaultPanelHeight,
-      panelVisible: false,
+      sideBarVisible: true,
+      sideBarWidth: 240,
+      secondarySideBarVisible: false,
+      secondarySideBarWidth: 300,
+      previewWidth: 0,
       previewHeight: 0,
       previewOrientation: 'horizontal' as const,
       previewVisible: false,
-      previewWidth: 0,
-      secondaryPreviewVisible: false,
       secondaryPreviewWidth: 0,
-      secondarySideBarVisible: false,
-      secondarySideBarWidth: 300,
-      sideBarVisible: true,
-      sideBarWidth: 240,
+      secondaryPreviewVisible: false,
+      panelVisible: false,
+      panelHeight: defaultPanelHeight,
+      panelAlignment: getConfiguredPanelAlignment('justify'),
     }
   }
   const {
-    panelAlignment: savedPanelAlignment,
-    panelHeight,
-    panelVisible,
+    sideBarVisible,
+    sideBarWidth,
+    secondarySideBarVisible,
+    secondarySideBarWidth,
+    previewWidth,
     previewHeight,
     previewOrientation,
     previewVisible,
-    previewWidth,
-    secondaryPreviewVisible,
     secondaryPreviewWidth,
-    secondarySideBarVisible,
-    secondarySideBarWidth,
-    sideBarVisible,
-    sideBarWidth,
+    secondaryPreviewVisible,
+    panelVisible,
+    panelHeight,
+    panelAlignment: savedPanelAlignment,
   } = savedState
 
   return {
-    panelAlignment: getConfiguredPanelAlignment(isPanelAlignment(savedPanelAlignment) ? savedPanelAlignment : 'justify'),
-    panelHeight: panelHeight ?? defaultPanelHeight,
-    panelVisible: panelVisible ?? false,
+    sideBarVisible: sideBarVisible ?? true,
+    sideBarWidth: sideBarWidth ?? 240,
+    secondarySideBarVisible: secondarySideBarVisible ?? false,
+    secondarySideBarWidth: secondarySideBarWidth ?? 300,
+    previewWidth: previewWidth ?? 0,
     previewHeight: previewHeight ?? 0,
     previewOrientation: previewOrientation === PreviewOrientation.Vertical ? ('vertical' as const) : ('horizontal' as const),
     previewVisible: previewVisible ?? false,
-    previewWidth: previewWidth ?? 0,
-    secondaryPreviewVisible: secondaryPreviewVisible ?? false,
     secondaryPreviewWidth: secondaryPreviewWidth ?? 0,
-    secondarySideBarVisible: secondarySideBarVisible ?? false,
-    secondarySideBarWidth: secondarySideBarWidth ?? 300,
-    sideBarVisible: sideBarVisible ?? true,
-    sideBarWidth: sideBarWidth ?? 240,
+    secondaryPreviewVisible: secondaryPreviewVisible ?? false,
+    panelVisible: panelVisible ?? false,
+    panelHeight: panelHeight ?? defaultPanelHeight,
+    panelAlignment: getConfiguredPanelAlignment(isPanelAlignment(savedPanelAlignment) ? savedPanelAlignment : 'justify'),
   }
 }
 
@@ -525,7 +525,7 @@ const getPreviewUri = (state: LayoutState, module: LayoutModules.LayoutModule): 
 }
 
 const getPreviewBoundsCommand = (uid: number, state: LayoutState, module: LayoutModules.LayoutModule): any[] => {
-  const { kHeight, kWidth } = module
+  const { kWidth, kHeight } = module
   return ['Viewlet.setBounds', uid, 0, 0, state[kWidth], state[kHeight]]
 }
 
@@ -539,7 +539,7 @@ const addPreviewBoundsCommand = (commands: any[], uid: number, state: LayoutStat
 export const loadContent = (state: LayoutState, savedState: any): LayoutState => {
   const { Layout } = savedState
   const { bounds } = Layout
-  const { windowHeight, windowWidth } = bounds
+  const { windowWidth, windowHeight } = bounds
   const sideBarLocation = getSideBarLocationType()
   const restore = savedState?.restore !== false
   const isStandalone = bounds.isStandalone === true
@@ -553,19 +553,19 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
       (initialLayoutMode !== 'ide' && (savedState.aiNativeLayout === true || standaloneMobile || chatRoute)))
   const stateToRestore = restore ? savedState : undefined
   const {
-    panelAlignment,
     panelHeight,
+    panelAlignment,
     panelVisible,
-    previewHeight,
-    previewOrientation,
-    previewVisible,
-    previewWidth,
-    secondaryPreviewVisible,
-    secondaryPreviewWidth,
-    secondarySideBarVisible,
-    secondarySideBarWidth,
     sideBarVisible,
     sideBarWidth,
+    secondarySideBarVisible,
+    secondarySideBarWidth,
+    previewVisible,
+    previewWidth,
+    previewHeight,
+    previewOrientation,
+    secondaryPreviewVisible,
+    secondaryPreviewWidth,
   } = getSavedPoints(stateToRestore)
   const savedSecondaryView = getSavedSecondarySideBarView(stateToRestore)
   const savedPrimaryView = getSavedSideBarView(stateToRestore)
@@ -590,71 +590,71 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const titleBarless = state.platform === PlatformType.Electron && Preferences.get('window.titleBarless.enabled') === true
   const intermediateState: LayoutState = {
     ...state,
-    activityBarSashVisible: true,
+    isStandalone,
     activityBarVisible: true,
     activityBarWidth: 48,
-    initial: false,
-    isStandalone,
     mainVisible: true,
-    panelAlignment,
     panelHeight,
+    panelAlignment,
     panelMaxHeight: 600,
     panelMinHeight: 150,
-    panelSashVisible: true,
+    sideBarMaxWidth: 9999999,
+    secondarySideBarMaxWidth: 9999999,
+    panelVisible,
     panelView: getSavedPanelView(stateToRestore),
 
-    panelVisible,
-    previewHeight: previewHeight || 350,
-    previewMaxHeight: 1200,
-    previewMaxWidth: Math.max(1800, windowWidth / 2),
-    previewMinHeight: 200,
-    previewMinWidth: 100,
-    previewOrientation,
-    previewSashVisible: previewVisible,
-    previewUri,
-    previewViewletId,
-    previewVisible,
-
-    previewWidth,
-    restore,
-    secondaryPreviewHeight: 350,
-    secondaryPreviewMaxHeight: 1200,
-    secondaryPreviewMaxWidth: Math.max(1800, windowWidth / 2),
-    secondaryPreviewMinHeight: 200,
-    secondaryPreviewMinWidth: 100,
-    secondaryPreviewPlacement: stateToRestore?.secondaryPreviewPlacement === 'bottomLeft' ? 'bottomLeft' : undefined,
-    secondaryPreviewSashVisible: secondaryPreviewVisible,
-    secondaryPreviewUri,
-    secondaryPreviewViewletId,
-    secondaryPreviewVisible,
-    secondaryPreviewWidth,
-    secondarySideBarMaxWidth: 9_999_999,
-    secondarySideBarMinWidth: 220,
-    secondarySideBarView: savedSecondaryView,
-    secondarySideBarViewlets: savedSecondaryViewlets,
-    secondarySideBarVisible,
-    secondarySideBarWidth,
-    sideBarFocusMode: false,
-    sideBarFocusModeLayout: undefined,
-    sideBarFocusModeTarget: 'primary',
-    sideBarLocation,
-    sideBarMaxWidth: 9_999_999,
     sideBarMinWidth: 170,
-    sideBarSashVisible: sideBarVisible,
-    sideBarView: savedView,
+    secondarySideBarMinWidth: 220,
     sideBarVisible: standaloneMobile || sideBarVisible,
     sideBarWidth,
+    secondarySideBarVisible,
+    secondarySideBarWidth,
     // Must match the .StatusBar height in static/css/parts/ViewletStatusBar.css,
     // otherwise views next to the status bar are sized taller than their DOM box.
     statusBarHeight: 23,
     statusBarVisible: true,
+    previewVisible,
+    previewHeight: previewHeight || 350,
+    previewOrientation,
+
+    previewMinHeight: 200,
+    previewMaxHeight: 1200,
+    previewWidth,
+    previewMinWidth: 100,
+    previewMaxWidth: Math.max(1800, windowWidth / 2),
+    secondaryPreviewVisible,
+    secondaryPreviewPlacement: stateToRestore?.secondaryPreviewPlacement === 'bottomLeft' ? 'bottomLeft' : undefined,
+    secondaryPreviewHeight: 350,
+    secondaryPreviewMinHeight: 200,
+    secondaryPreviewMaxHeight: 1200,
+    secondaryPreviewWidth,
+    secondaryPreviewMinWidth: 100,
+    secondaryPreviewMaxWidth: Math.max(1800, windowWidth / 2),
     titleBarHeight: titleBarless || !isNativeTitleBarStyle(state.platform) ? GetDefaultTitleBarHeight.getDefaultTitleBarHeight() : 0,
     titleBarless,
-    titleBarNative: !titleBarless && isNativeTitleBarStyle(state.platform),
     titleBarVisible: true,
+    titleBarNative: !titleBarless && isNativeTitleBarStyle(state.platform),
     windowHeight,
     windowWidth,
+    activityBarSashVisible: true,
+    panelSashVisible: true,
+    previewSashVisible: previewVisible,
+    secondaryPreviewSashVisible: secondaryPreviewVisible,
+    previewUri,
+    previewViewletId,
+    secondaryPreviewUri,
+    secondaryPreviewViewletId,
+    restore,
+    sideBarLocation,
+    sideBarSashVisible: sideBarVisible,
+    sideBarFocusMode: false,
+    sideBarFocusModeLayout: undefined,
+    sideBarFocusModeTarget: 'primary',
+    sideBarView: savedView,
+    secondarySideBarView: savedSecondaryView,
+    secondarySideBarViewlets: savedSecondaryViewlets,
     workbenchVisible: true,
+    initial: false,
     ...RuntimeConfig.runtimeConfig.initialLayout,
   }
   // TODO get side bar min width from preferences
@@ -662,19 +662,19 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     return getPoints(
       {
         ...intermediateState,
-        activityBarSashVisible: false,
         activityBarVisible: false,
-        panelSashVisible: false,
-        panelVisible: false,
-        previewSashVisible: false,
-        previewVisible: false,
-        restore: false,
-        secondaryPreviewSashVisible: false,
-        secondaryPreviewVisible: false,
-        secondarySideBarVisible: false,
-        sideBarSashVisible: false,
+        activityBarSashVisible: false,
         sideBarVisible: false,
+        sideBarSashVisible: false,
+        secondarySideBarVisible: false,
+        panelVisible: false,
+        panelSashVisible: false,
+        previewVisible: false,
+        previewSashVisible: false,
+        secondaryPreviewVisible: false,
+        secondaryPreviewSashVisible: false,
         statusBarVisible: false,
+        restore: false,
       },
       sideBarLocation,
     )
@@ -686,17 +686,17 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const aiNativeState = getPoints(
     {
       ...newState,
-      activityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
       aiNativeActivityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
       aiNativeLayout: true,
       aiNativeLayoutExited: false,
+      sideBarView:
+        initialLayoutMode === 'board' ? boardViewId : initialLayoutMode === 'chat' ? defaultSecondarySideBarViewletId : newState.sideBarView,
+      activityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
+      titleBarVisible: false,
+      statusBarVisible: false,
       sideBarFocusMode: true,
       sideBarFocusModeLayout: getSideBarFocusModeLayoutSnapshot(newState),
       sideBarFocusModeTarget: 'primary',
-      sideBarView:
-        initialLayoutMode === 'board' ? boardViewId : initialLayoutMode === 'chat' ? defaultSecondarySideBarViewletId : newState.sideBarView,
-      statusBarVisible: false,
-      titleBarVisible: false,
     },
     sideBarLocation,
   )
@@ -714,7 +714,7 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   if (state.browserFullWidth) {
     const restored = await BrowserFullWidth.leave(state)
     const result = await show(restored.newState, module, currentViewletId, restore, fileReferenceUri)
-    return { commands: [...restored.commands, ...result.commands], newState: result.newState }
+    return { newState: result.newState, commands: [...restored.commands, ...result.commands] }
   }
   if (
     state.sideBarFocusMode &&
@@ -724,15 +724,15 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
     !(state.aiNativeLayout && module === LayoutModules.ActivityBar)
   ) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
-  const { kHeight, kId, kLeft, kTop, kVisible, kWidth, moduleId } = module
+  const { kVisible, kTop, kLeft, kWidth, kHeight, moduleId, kId } = module
   if (state[kVisible]) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const { restore: defaultRestore } = state
@@ -741,34 +741,34 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
     ...state,
     [kVisible]: true,
     // A hidden panel's computed height is 0, so reopening it needs the default height.
-    ...(module === LayoutModules.Panel && !state.panelHeight && { panelHeight: defaultPanelHeight }),
-    ...(state.aiNativeLayout && module === LayoutModules.ActivityBar && { aiNativeActivityBarVisible: true }),
-    ...(module === LayoutModules.Preview && { previewSashVisible: true }),
-    ...(module === LayoutModules.SecondaryPreview && { secondaryPreviewSashVisible: true }),
-    ...(module === LayoutModules.SideBar && { sideBarSashVisible: true }),
+    ...(module === LayoutModules.Panel && !state.panelHeight ? { panelHeight: defaultPanelHeight } : {}),
+    ...(state.aiNativeLayout && module === LayoutModules.ActivityBar ? { aiNativeActivityBarVisible: true } : {}),
+    ...(module === LayoutModules.Preview ? { previewSashVisible: true } : {}),
+    ...(module === LayoutModules.SecondaryPreview ? { secondaryPreviewSashVisible: true } : {}),
+    ...(module === LayoutModules.SideBar ? { sideBarSashVisible: true } : {}),
   })
   const x = intermediateState[kLeft]
   const y = intermediateState[kTop]
   const width = intermediateState[kWidth]
   const height = intermediateState[kHeight]
-  const { uid } = state
+  const uid = state.uid
   const childUid = Id.create()
   // Keep preview visibility unrendered until its root creation commands are ready.
   if (module === LayoutModules.Preview) {
     ViewletStates.setState(uid, {
       ...intermediateState,
+      previewVisible: state.previewVisible,
       previewActionsEventListeners: [],
       previewActionsUid: -1,
       previewId: childUid,
-      previewVisible: state.previewVisible,
     })
   } else if (module === LayoutModules.SecondaryPreview) {
     ViewletStates.setState(uid, {
       ...intermediateState,
+      secondaryPreviewVisible: state.secondaryPreviewVisible,
       secondaryPreviewActionsEventListeners: [],
       secondaryPreviewActionsUid: -1,
       secondaryPreviewId: childUid,
-      secondaryPreviewVisible: state.secondaryPreviewVisible,
     })
   }
   const viewletModuleId = isPreviewModule(module) ? getPreviewStorageId(state, module) : moduleId
@@ -777,22 +777,22 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
     uri = getPreviewUri(state, module)
   }
   const viewlet = {
+    disposed: false,
+    getModule: ViewletModule.load,
     args:
       module === LayoutModules.SideBar && currentViewletId ? [currentViewletId, ...(fileReferenceUri === undefined ? [] : [fileReferenceUri])] : [],
-    disposed: false,
-    focus: false,
-    getModule: ViewletModule.load,
-    height,
     id: viewletModuleId,
-    parentUid: uid,
-    show: false,
     type: 0,
-    uid: childUid,
     // @ts-ignore
     uri,
-    width,
+    show: false,
+    focus: false,
     x,
     y,
+    width,
+    height,
+    parentUid: uid,
+    uid: childUid,
   }
   const restoreState: any = shouldRestore ? undefined : { restore: false }
   const commands = await ViewletManager.load(viewlet, false, shouldRestore, restoreState)
@@ -809,13 +809,13 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   commands.push(...resizeCommands)
   const latestState = isPreviewModule(module) ? ViewletStates.getState(uid) : intermediateState
   return {
-    commands,
     newState: {
       ...intermediateState,
       ...latestState,
-      [kId]: childUid,
       [kVisible]: intermediateState[kVisible],
+      [kId]: childUid,
     },
+    commands,
   }
 }
 
@@ -903,6 +903,9 @@ const toggle = (state: LayoutState, module: LayoutModules.LayoutModule, moduleId
 
 const getSideBarFocusModeLayoutSnapshot = (state: LayoutState): SideBarFocusModeLayoutStateSnapshot => {
   return {
+    sideBarLocation: state.sideBarLocation,
+    titleBarVisible: state.titleBarVisible,
+    statusBarVisible: state.statusBarVisible,
     activityBarSashVisible: state.activityBarSashVisible,
     activityBarVisible: state.activityBarVisible,
     mainVisible: state.mainVisible,
@@ -914,12 +917,9 @@ const getSideBarFocusModeLayoutSnapshot = (state: LayoutState): SideBarFocusMode
     secondaryPreviewVisible: state.secondaryPreviewVisible,
     secondarySideBarVisible: state.secondarySideBarVisible,
     secondarySideBarWidth: state.secondarySideBarWidth,
-    sideBarLocation: state.sideBarLocation,
     sideBarSashVisible: state.sideBarSashVisible,
     sideBarVisible: state.sideBarVisible,
     sideBarWidth: state.sideBarWidth,
-    statusBarVisible: state.statusBarVisible,
-    titleBarVisible: state.titleBarVisible,
   }
 }
 
@@ -935,25 +935,27 @@ export const enterSideBarFocusMode = async (
   if (state.browserFullWidth) {
     const restored = await BrowserFullWidth.leave(state)
     const result = await enterSideBarFocusMode(restored.newState, target, aiNativeLayout)
-    return { commands: [...restored.commands, ...result.commands], newState: result.newState }
+    return { newState: result.newState, commands: [...restored.commands, ...result.commands] }
   }
   const targetVisible = target === 'secondary' ? state.secondarySideBarVisible : state.sideBarVisible
   if (state.sideBarFocusMode || !targetVisible) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const newState = getPoints({
     ...state,
     aiNativeLayout,
-    ...(aiNativeLayout && {
-      activityBarVisible: state.aiNativeActivityBarVisible ?? true,
-      aiNativeActivityBarVisible: state.aiNativeActivityBarVisible ?? true,
-    }),
+    ...(aiNativeLayout
+      ? {
+          aiNativeActivityBarVisible: state.aiNativeActivityBarVisible ?? true,
+          activityBarVisible: state.aiNativeActivityBarVisible ?? true,
+        }
+      : {}),
     aiNativeLayoutExited: false,
     aiNativeLayoutExitedViewUid: undefined,
-    ...(aiNativeLayout && { statusBarVisible: false, titleBarVisible: false }),
+    ...(aiNativeLayout ? { titleBarVisible: false, statusBarVisible: false } : {}),
     sideBarFocusMode: true,
     sideBarFocusModeLayout: getSideBarFocusModeLayoutSnapshot(state),
     sideBarFocusModeTarget: target,
@@ -963,16 +965,16 @@ export const enterSideBarFocusMode = async (
     await ColorTheme.setAiNativeLayout(true)
   }
   return {
-    commands: [...activityBarCommands, ...(await getResizeCommands(state, newState))],
     newState,
+    commands: [...activityBarCommands, ...(await getResizeCommands(state, newState))],
   }
 }
 
 export const leaveSideBarFocusMode = async (state: LayoutState): Promise<LayoutStateResult> => {
   if (!state.sideBarFocusMode || !state.sideBarFocusModeLayout) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const settingsResult = await AiNativeLayout.closeSettings(state)
@@ -1018,7 +1020,7 @@ export const leaveSideBarFocusMode = async (state: LayoutState): Promise<LayoutS
     newState = badgeResult.newState
     commands.push(...badgeResult.commands)
   }
-  return { commands, newState }
+  return { newState, commands }
 }
 
 export const showSideBar = async (
@@ -1036,7 +1038,7 @@ export const showSideBar = async (
   if (state.sideBarVisible) {
     const switchResult =
       state.sideBarView === sideBarView && fileReferenceUri === undefined
-        ? { commands: [], newState: state }
+        ? { newState: state, commands: [] }
         : await callGlobalEvent(
             state,
             'handleSideBarViewletChange',
@@ -1051,26 +1053,26 @@ export const showSideBar = async (
     }
     const activityBarCommands = await renderSideBarActivityBarCommands(newState.activityBarId, sideBarView, true)
     return {
-      commands: [...switchResult.commands, ...activityBarCommands],
       newState,
+      commands: [...switchResult.commands, ...activityBarCommands],
     }
   }
   const sideBarState = sideBarView === state.sideBarView ? state : { ...state, sideBarView }
-  const { commands, newState } = await show(sideBarState, LayoutModules.SideBar, sideBarView, shouldRestore, fileReferenceUri)
+  const { newState, commands } = await show(sideBarState, LayoutModules.SideBar, sideBarView, shouldRestore, fileReferenceUri)
   const activityBarCommands = await renderSideBarActivityBarCommands(newState.activityBarId, sideBarView, true)
   return {
-    commands: [...commands, ...activityBarCommands],
     newState: {
       ...newState,
       sideBarView,
       sideBarVisible: true,
     },
+    commands: [...commands, ...activityBarCommands],
   }
 }
 
 export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
   if (!state.aiNativeLayout || state.sideBarView !== boardViewId) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
   const explorer = await showSideBar(state, ViewletModuleId.Explorer, true)
   const ide = await leaveSideBarFocusMode(explorer.newState)
@@ -1081,7 +1083,7 @@ export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateR
     }
     await Location.setPathName(getIdePath(url.pathname) + url.search)
   }
-  return { commands: [...explorer.commands, ...ide.commands], newState: ide.newState }
+  return { newState: ide.newState, commands: [...explorer.commands, ...ide.commands] }
 }
 
 const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState; commands: any }> => {
@@ -1093,8 +1095,8 @@ const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState
     !(state.aiNativeLayout && module === LayoutModules.ActivityBar)
   ) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const { kVisible, moduleId } = module
@@ -1104,20 +1106,24 @@ const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState
   const newState = getPoints({
     ...state,
     [kVisible]: false,
-    ...(state.aiNativeLayout && module === LayoutModules.ActivityBar && { aiNativeActivityBarVisible: false }),
-    ...(module === LayoutModules.Preview && {
-      previewActionsEventListeners: [],
-      previewActionsUid: -1,
-      previewId: -1,
-      previewSashVisible: false,
-    }),
-    ...(module === LayoutModules.SecondaryPreview && {
-      secondaryPreviewActionsEventListeners: [],
-      secondaryPreviewActionsUid: -1,
-      secondaryPreviewId: -1,
-      secondaryPreviewSashVisible: false,
-    }),
-    ...(module === LayoutModules.SideBar && { sideBarSashVisible: false }),
+    ...(state.aiNativeLayout && module === LayoutModules.ActivityBar ? { aiNativeActivityBarVisible: false } : {}),
+    ...(module === LayoutModules.Preview
+      ? {
+          previewActionsEventListeners: [],
+          previewActionsUid: -1,
+          previewId: -1,
+          previewSashVisible: false,
+        }
+      : {}),
+    ...(module === LayoutModules.SecondaryPreview
+      ? {
+          secondaryPreviewActionsEventListeners: [],
+          secondaryPreviewActionsUid: -1,
+          secondaryPreviewId: -1,
+          secondaryPreviewSashVisible: false,
+        }
+      : {}),
+    ...(module === LayoutModules.SideBar ? { sideBarSashVisible: false } : {}),
   })
   // TODO save state to local storage after rending (in background)
   if (isPreview) {
@@ -1139,30 +1145,30 @@ const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState
   // one rendering event
 
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
 export const hideSideBar = async (state: LayoutState) => {
   const focusResult = await leaveSideBarFocusMode(state)
-  const { commands, newState } = await hide(focusResult.newState, LayoutModules.SideBar)
+  const { newState, commands } = await hide(focusResult.newState, LayoutModules.SideBar)
   const { activityBarId } = newState
   const activityBarCommands = await renderSideBarActivityBarCommands(activityBarId, newState.sideBarView, false)
   return {
-    commands: [...focusResult.commands, ...commands, ...activityBarCommands],
     newState: {
       ...newState,
       sideBarVisible: false,
     },
+    commands: [...focusResult.commands, ...commands, ...activityBarCommands],
   }
 }
 
 export const toggleSideBar = (state: LayoutState) => {
   if (state.aiNativeLayout) {
     return Command.execute('ExtensionHost.executeCommand', 'chat2.toggleSessionsList').then(() => ({
-      commands: [],
       newState: state,
+      commands: [],
     }))
   }
   if (state.sideBarFocusMode) {
@@ -1174,7 +1180,7 @@ export const toggleSideBar = (state: LayoutState) => {
 
 const moveChat2OutOfPrimarySideBar = async (state: LayoutState): Promise<LayoutStateResult> => {
   if (!state.sideBarVisible || state.sideBarView !== defaultSecondarySideBarViewletId) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
   return showSideBar(state, ViewletModuleId.Explorer)
 }
@@ -1189,16 +1195,16 @@ export const toggleSideBarView = async (state: LayoutState, moduleId): Promise<L
     const primaryResult = await moveChat2OutOfPrimarySideBar(stateWithSecondaryPlacement)
     if (primaryResult.newState.secondarySideBarVisible && primaryResult.newState.secondarySideBarView === sideBarView) {
       const hidden = await hideSecondarySideBar(primaryResult.newState)
-      return { commands: [...primaryResult.commands, ...hidden.commands], newState: hidden.newState }
+      return { newState: hidden.newState, commands: [...primaryResult.commands, ...hidden.commands] }
     }
     const shown = primaryResult.newState.secondarySideBarVisible
-      ? { commands: [], newState: primaryResult.newState }
+      ? { newState: primaryResult.newState, commands: [] }
       : await showSecondarySideBar(primaryResult.newState)
     const opened = await openSecondarySideBarView(shown.newState, sideBarView, false, undefined)
     const focusCommands = await Viewlet.getFocusCommands(sideBarView)
     return {
-      commands: [...primaryResult.commands, ...(shown.commands || []), ...opened.commands, ...focusCommands],
       newState: opened.newState,
+      commands: [...primaryResult.commands, ...(shown.commands || []), ...opened.commands, ...focusCommands],
     }
   }
   const preferredLocation = await getPreferredViewLocation(sideBarView)
@@ -1216,8 +1222,8 @@ export const toggleSideBarView = async (state: LayoutState, moduleId): Promise<L
     const result = await showSecondaryPreview(secondaryPreviewState, sideBarView)
     const focusCommands = await Viewlet.getFocusCommands(sideBarView)
     return {
-      commands: [...result.commands, ...focusCommands],
       newState: result.newState,
+      commands: [...result.commands, ...focusCommands],
     }
   }
   if (preferredLocation === 'preview') {
@@ -1235,8 +1241,8 @@ export const toggleSideBarView = async (state: LayoutState, moduleId): Promise<L
     const previewResult = await showPreview(previewState, sideBarView, ViewletModuleId.ExtensionView)
     const focusCommands = await Viewlet.getFocusCommands(sideBarView)
     return {
-      commands: [...previewResult.commands, ...focusCommands],
       newState: previewResult.newState,
+      commands: [...previewResult.commands, ...focusCommands],
     }
   }
   if (state.sideBarVisible && state.sideBarView === sideBarView) {
@@ -1245,8 +1251,8 @@ export const toggleSideBarView = async (state: LayoutState, moduleId): Promise<L
   const result = await showSideBar(state, sideBarView)
   const focusCommands = await Viewlet.getFocusCommands(sideBarView)
   return {
-    commands: [...result.commands, ...focusCommands],
     newState: result.newState,
+    commands: [...result.commands, ...focusCommands],
   }
 }
 
@@ -1276,8 +1282,8 @@ export const openChat = async (state: LayoutState, focus = false): Promise<Layou
       await Viewlet.focus(defaultSecondarySideBarViewletId)
     }
     return {
-      commands: primaryResult.commands,
       newState: primaryResult.newState,
+      commands: primaryResult.commands,
     }
   }
   // @ts-ignore
@@ -1288,8 +1294,8 @@ export const openChat = async (state: LayoutState, focus = false): Promise<Layou
     await Viewlet.focus(defaultSecondarySideBarViewletId)
   }
   return {
-    commands: [...primaryResult.commands, ...openResult.commands, ...showResult.commands],
     newState: showResult.newState,
+    commands: [...primaryResult.commands, ...openResult.commands, ...showResult.commands],
   }
 }
 
@@ -1300,8 +1306,8 @@ export const closeChat = (state: LayoutState) => {
 export const openCommandPalette = async (state: LayoutState): Promise<LayoutStateResult> => {
   await Command.execute('QuickPick.showCommands')
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -1326,22 +1332,22 @@ export const showPanel = async (state: LayoutState, moduleId = state.panelView, 
   if (state.panelVisible) {
     const commands = await getPanelViewChangeCommands(state, moduleId, uri)
     return {
-      commands,
       newState: {
         ...state,
         panelView: moduleId,
       },
+      commands,
     }
   }
   // @ts-ignore
-  const { commands, newState } = await show(state, LayoutModules.Panel)
+  const { newState, commands } = await show(state, LayoutModules.Panel)
   const panelViewCommands = await getPanelViewChangeCommands(state, moduleId, uri)
   return {
-    commands: [...commands, ...panelViewCommands],
     newState: {
       ...newState,
       panelView: moduleId,
     },
+    commands: [...commands, ...panelViewCommands],
   }
 }
 
@@ -1351,15 +1357,15 @@ export const openIntegratedTerminal = async (state: LayoutState, cwd: string): P
     if (!state.panelVisible || state.panelView !== ViewletModuleId.Terminals) {
       await Viewlet.executeViewletCommand(state.uid, 'showPanel', ViewletModuleId.Terminals)
       await Command.execute('Terminals.addTerminal', cwd)
-      return { commands: [], newState: state }
+      return { newState: state, commands: [] }
     }
     await Command.execute('Terminals.addTerminal', cwd)
     return {
-      commands: [],
       newState: {
         ...state,
         panelView: ViewletModuleId.Terminals,
       },
+      commands: [],
     }
   }
   return showPanel(state, ViewletModuleId.Terminals, cwd)
@@ -1373,7 +1379,7 @@ export const runInTerminal = async (
   Assert.string(execution.command)
   Assert.string(execution.cwd)
   Assert.array(execution.args)
-  const options = { args: [...execution.args], command: execution.command, cwd: execution.cwd, keepOpen: true }
+  const options = { command: execution.command, args: [...execution.args], cwd: execution.cwd, keepOpen: true }
   // Await the panel DOM before creating and focusing the process terminal.
   await Viewlet.executeViewletCommand(state.uid, 'showPanel', ViewletModuleId.Terminals)
   if (state.applicationId === undefined) {
@@ -1381,7 +1387,7 @@ export const runInTerminal = async (
   } else {
     await ViewletManager.executeForApplication(state.applicationId, 'Terminals.addTerminal', execution.cwd, options)
   }
-  return { commands: [], newState: state }
+  return { newState: state, commands: [] }
 }
 
 export const openProblems = async (state: LayoutState, filterValue?: string): Promise<LayoutStateResult> => {
@@ -1409,8 +1415,8 @@ export const openOutput = async (state: LayoutState, channelId?: string): Promis
     await RendererProcess.invoke('Viewlet.focusSelector', outputInstance.state.uid, '.OutputContent')
   }
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -1450,45 +1456,45 @@ const mainMinHeight = 100
 export const maximizePanel = async (state: LayoutState): Promise<LayoutStateResult> => {
   if (state.panelMaximized || state.sideBarFocusMode) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const maxPanelHeight = state.windowHeight - state.titleBarHeight - state.statusBarHeight - mainMinHeight
   const intermediateState = {
     ...state,
-    panelHeight: Math.min(maxPanelHeight, state.panelMaxHeight || Infinity),
-    panelHeightBeforeMaximize: state.panelHeight,
     panelMaximized: true,
+    panelHeightBeforeMaximize: state.panelHeight,
     panelVisible: true,
+    panelHeight: Math.min(maxPanelHeight, state.panelMaxHeight || Infinity),
   }
   const newState = getPoints(intermediateState)
   const resizeCommands = await getResizeCommands(state, newState)
   const panelLayoutCommands = await getPanelLayoutChangeCommands(newState)
   return {
-    commands: [...resizeCommands, ...panelLayoutCommands],
     newState,
+    commands: [...resizeCommands, ...panelLayoutCommands],
   }
 }
 
 export const unmaximizePanel = async (state: LayoutState): Promise<LayoutStateResult> => {
   if (!state.panelMaximized || !state.panelVisible || state.sideBarFocusMode) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const intermediateState = {
     ...state,
-    panelHeight: state.panelHeightBeforeMaximize,
     panelMaximized: false,
+    panelHeight: state.panelHeightBeforeMaximize,
   }
   const newState = getPoints(intermediateState)
   const resizeCommands = await getResizeCommands(state, newState)
   const panelLayoutCommands = await getPanelLayoutChangeCommands(newState)
   return {
-    commands: [...resizeCommands, ...panelLayoutCommands],
     newState,
+    commands: [...resizeCommands, ...panelLayoutCommands],
   }
 }
 
@@ -1514,8 +1520,8 @@ export const toggleMenuBar = async (state: LayoutState): Promise<LayoutStateResu
     await Viewlet.executeViewletCommand(titleBar.state.uid, command)
   }
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -1568,31 +1574,31 @@ const replacePreview = async (state: LayoutState, uri: string, previewViewletId:
   }
   ViewletStates.setState(state.uid, newState)
   const viewlet = {
-    args: [],
     disposed: false,
-    focus: false,
     getModule: ViewletModule.load,
-    height: state.previewHeight,
+    args: [],
     id: previewViewletId,
-    parentUid: state.uid,
-    show: false,
     type: 0,
-    uid: childUid,
     uri,
-    width: state.previewWidth,
+    show: false,
+    focus: false,
     x: state.previewLeft,
     y: state.previewTop,
+    width: state.previewWidth,
+    height: state.previewHeight,
+    parentUid: state.uid,
+    uid: childUid,
   }
   const loadCommands = await ViewletManager.load(viewlet, false, true, undefined)
   commands.push(...loadCommands)
   addPreviewBoundsCommand(commands, childUid, state, LayoutModules.Preview)
   const latestState = ViewletStates.getState(state.uid)
   return {
-    commands,
     newState: {
       ...newState,
       ...latestState,
     },
+    commands,
   }
 }
 
@@ -1617,8 +1623,8 @@ const movePreviewToSecondaryPreview = async (state: LayoutState): Promise<Layout
   ViewletStates.setState(state.uid, newState)
   const commands = await getResizeCommands(state, newState)
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
@@ -1634,7 +1640,7 @@ export const showPreview = async (
     previewViewletId = ViewletModuleId.SimpleBrowser
     if (initialState.previewVisible && initialState.previewViewletId === ViewletModuleId.SimpleBrowser) {
       await Viewlet.executeViewletCommand(initialState.previewId, 'openTab', uri, 'foreground-tab')
-      return { commands: [], newState: initialState }
+      return { newState: initialState, commands: [] }
     }
   }
 
@@ -1648,8 +1654,8 @@ export const showPreview = async (
     const moveResult = await movePreviewToSecondaryPreview(initialState)
     const showResult = await showPreview(moveResult.newState, uri, previewViewletId)
     return {
-      commands: [...moveResult.commands, ...showResult.commands],
       newState: showResult.newState,
+      commands: [...moveResult.commands, ...showResult.commands],
     }
   }
   const stateWithRestoredWidth =
@@ -1671,42 +1677,42 @@ export const showPreview = async (
           secondaryPreviewWidth: getTwoPreviewAreasWidth(stateWithRestoredWidth),
         }
       : stateWithRestoredWidth
-  const { previewId, previewVisible, uid } = state
+  const { previewVisible, previewId, uid } = state
 
   if (previewVisible && previewId !== -1) {
     if (state.previewViewletId !== previewViewletId || (previewViewletId === ViewletModuleId.ExtensionView && state.previewUri !== uri)) {
       const result = await replacePreview(state, uri, previewViewletId)
       const activityBarCommands = await renderPreviewActivityBarCommands(state, result.newState)
       return {
-        commands: [...result.commands, ...activityBarCommands],
         newState: result.newState,
+        commands: [...result.commands, ...activityBarCommands],
       }
     }
     if (previewViewletId === ViewletModuleId.Preview) {
       await Command.execute('Preview.setUri', uri)
     }
     return {
-      commands: [],
       newState: {
         ...state,
         previewUri: uri,
         previewViewletId,
       },
+      commands: [],
     }
   }
   const partialNewState = {
     ...state,
     previewUri: uri,
     previewViewletId,
-    ...(previewVisible && { previewVisible: false }),
+    ...(previewVisible ? { previewVisible: false } : {}),
   }
   ViewletStates.setState(uid, partialNewState)
   // @ts-ignore
   const result = await show(partialNewState, LayoutModules.Preview)
   const activityBarCommands = await renderPreviewActivityBarCommands(state, result.newState)
   return {
-    commands: [...result.commands, ...activityBarCommands],
     newState: result.newState,
+    commands: [...result.commands, ...activityBarCommands],
   }
 }
 
@@ -1714,7 +1720,7 @@ export const hidePreview = async (state: LayoutState) => {
   if (state.browserFullWidth) {
     const restored = await BrowserFullWidth.leave(state)
     const result = await hidePreview(restored.newState)
-    return { commands: [...restored.commands, ...result.commands], newState: result.newState }
+    return { newState: result.newState, commands: [...restored.commands, ...result.commands] }
   }
   const result = await hide(state, LayoutModules.Preview)
   const newState = {
@@ -1723,8 +1729,8 @@ export const hidePreview = async (state: LayoutState) => {
   }
   const activityBarCommands = await renderPreviewActivityBarCommands(state, newState)
   return {
-    commands: [...result.commands, ...activityBarCommands],
     newState,
+    commands: [...result.commands, ...activityBarCommands],
   }
 }
 
@@ -1752,30 +1758,30 @@ const replaceSecondaryPreview = async (state: LayoutState, uri: string): Promise
   }
   ViewletStates.setState(state.uid, newState)
   const viewlet: any = {
-    args: [],
     disposed: false,
-    focus: false,
     getModule: ViewletModule.load,
-    height: state.secondaryPreviewHeight,
+    args: [],
     id: ViewletModuleId.ExtensionView,
-    parentUid: state.uid,
-    show: false,
     type: 0,
-    uid: childUid,
     uri,
-    width: state.secondaryPreviewWidth,
+    show: false,
+    focus: false,
     x: state.secondaryPreviewLeft,
     y: state.secondaryPreviewTop,
+    width: state.secondaryPreviewWidth,
+    height: state.secondaryPreviewHeight,
+    parentUid: state.uid,
+    uid: childUid,
   }
   const loadCommands = await ViewletManager.load(viewlet, false, true, undefined)
   commands.push(...loadCommands)
   addPreviewBoundsCommand(commands, childUid, state, LayoutModules.SecondaryPreview)
   return {
-    commands,
     newState: {
       ...newState,
       ...ViewletStates.getState(state.uid),
     },
+    commands,
   }
 }
 
@@ -1795,27 +1801,27 @@ export const showSecondaryPreview = async (initialState: LayoutState, uri: strin
       const result = await replaceSecondaryPreview(state, uri)
       const activityBarCommands = await renderPreviewActivityBarCommands(state, result.newState)
       return {
-        commands: [...result.commands, ...activityBarCommands],
         newState: result.newState,
+        commands: [...result.commands, ...activityBarCommands],
       }
     }
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const partialNewState = {
     ...state,
     secondaryPreviewUri: uri,
     secondaryPreviewViewletId: ViewletModuleId.ExtensionView,
-    ...(state.secondaryPreviewVisible && { secondaryPreviewVisible: false }),
+    ...(state.secondaryPreviewVisible ? { secondaryPreviewVisible: false } : {}),
   }
   ViewletStates.setState(state.uid, partialNewState)
   const result = await show(partialNewState, LayoutModules.SecondaryPreview, undefined)
   const activityBarCommands = await renderPreviewActivityBarCommands(state, result.newState)
   return {
-    commands: [...result.commands, ...activityBarCommands],
     newState: result.newState,
+    commands: [...result.commands, ...activityBarCommands],
   }
 }
 
@@ -1823,13 +1829,13 @@ export const hideSecondaryPreview = async (state: LayoutState): Promise<LayoutSt
   if (state.browserFullWidth) {
     const restored = await BrowserFullWidth.leave(state)
     const result = await hideSecondaryPreview(restored.newState)
-    return { commands: [...restored.commands, ...result.commands], newState: result.newState }
+    return { newState: result.newState, commands: [...restored.commands, ...result.commands] }
   }
   const result = await hide(state, LayoutModules.SecondaryPreview)
   const activityBarCommands = await renderPreviewActivityBarCommands(state, result.newState)
   return {
-    commands: [...result.commands, ...activityBarCommands],
     newState: result.newState,
+    commands: [...result.commands, ...activityBarCommands],
   }
 }
 
@@ -1855,16 +1861,16 @@ export const togglePreviewOrientation = async (state: LayoutState): Promise<Layo
   )
   const commands = await getResizeCommands(state, newState)
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
 export const showTitleBar = (state: LayoutState) => {
   if (state.fullScreen) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   // @ts-ignore
@@ -1878,8 +1884,8 @@ export const hideTitleBar = (state: LayoutState) => {
 export const toggleTitleBar = (state: LayoutState) => {
   if (state.fullScreen) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   // @ts-ignore
@@ -1889,8 +1895,8 @@ export const toggleTitleBar = (state: LayoutState) => {
 export const handleFullScreenChange = async (state: LayoutState, fullScreen: boolean): Promise<LayoutStateResult> => {
   if (state.fullScreen === fullScreen) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   if (fullScreen) {
@@ -1902,8 +1908,8 @@ export const handleFullScreenChange = async (state: LayoutState, fullScreen: boo
     }
     if (!titleBarVisibleBeforeFullScreen) {
       return {
-        commands: [],
         newState,
+        commands: [],
       }
     }
     return hideTitleBar(newState)
@@ -1915,8 +1921,8 @@ export const handleFullScreenChange = async (state: LayoutState, fullScreen: boo
   }
   if (!state.titleBarVisibleBeforeFullScreen) {
     return {
-      commands: [],
       newState,
+      commands: [],
     }
   }
   return showTitleBar(newState)
@@ -1996,39 +2002,39 @@ export const createViewlet = async (
 ) => {
   const commands = await ViewletManager.load(
     {
-      append: false,
-      applicationId: state.applicationId,
-      args: viewletModuleId === ViewletModuleId.ExtensionView ? [{ ...args[0], editorTab: true }, ...args.slice(1)] : args,
-      deferLoadContentLater: args[0]?.deferLoadContentLater === true,
-      focus: false,
       getModule: ViewletModule.load,
-      height: bounds.height,
       id: viewletModuleId,
-      parentUid: -1,
-      setBounds: false,
-      show: false,
       type: 0,
-      uid: editorUid,
       // @ts-ignore
       uri: uri,
-      width: bounds.width,
+      uid: editorUid,
+      deferLoadContentLater: args[0]?.deferLoadContentLater === true,
+      show: false,
+      focus: false,
+      setBounds: false,
       x: bounds.x,
       y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      parentUid: -1,
+      append: false,
+      args: viewletModuleId === ViewletModuleId.ExtensionView ? [{ ...args[0], editorTab: true }, ...args.slice(1)] : args,
+      applicationId: state.applicationId,
     },
     false,
     true,
   )
   return {
-    commands: commands,
     newState: state,
+    commands: commands,
   }
 }
 
 export const renderMainAreaPending = async (state: LayoutState, uid: number) => {
   await RenderMainAreaPending.renderMainAreaPending(uid)
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -2065,33 +2071,33 @@ export const createPanelViewlet = async (
 ) => {
   const commands = await ViewletManager.load(
     {
-      actionsUid,
-      append: false,
-      applicationId: state.applicationId,
-      args: [],
-      focus,
       getModule: ViewletModule.load,
-      height: bounds.height,
       id: viewletModuleId,
-      parentUid: -1,
-      setBounds: false,
-      shouldRenderEvents: false,
-      show: false,
       type: 0,
-      uid: editorUid,
       // @ts-ignore
       uri,
-      width: bounds.width,
+      uid: editorUid,
+      actionsUid,
+      show: false,
+      focus,
+      setBounds: false,
       x: bounds.x,
       y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      parentUid: -1,
+      append: false,
+      args: [],
+      applicationId: state.applicationId,
+      shouldRenderEvents: false,
     },
     focus,
     true,
   )
   addActionsRootCommands(commands, viewletModuleId, editorUid, actionsUid)
   return {
-    commands,
     newState: state,
+    commands,
   }
 }
 
@@ -2139,25 +2145,25 @@ export const createSideBarViewlet = async (
   const childModuleId = getSideBarChildModuleId(moduleId)
   const commands = await ViewletManager.load(
     {
-      actionsUid,
-      append: false,
-      applicationId: state.applicationId,
-      args,
-      focus,
       getModule: ViewletModule.load,
-      height: bounds.height,
       id: childModuleId,
-      parentUid,
-      setBounds: false,
-      shouldRenderEvents: false,
-      show: false,
       type: 0,
-      uid: childUid,
       // @ts-ignore
       uri: moduleId,
-      width: bounds.width,
+      uid: childUid,
+      actionsUid,
+      show: false,
+      focus,
+      setBounds: false,
       x: bounds.x,
       y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      parentUid,
+      append: false,
+      args,
+      applicationId: state.applicationId,
+      shouldRenderEvents: false,
     },
     focus,
     restore,
@@ -2165,16 +2171,16 @@ export const createSideBarViewlet = async (
   )
   addActionsRootCommands(commands, moduleId, childUid, actionsUid)
   return {
-    commands,
     newState: state,
+    commands,
   }
 }
 
 export const attachViewlet = async (state: LayoutState, parentUid: number, uid: number) => {
   const commands = ['Viewlet.append', parentUid, uid]
   return {
-    commands: commands,
     newState: state,
+    commands: commands,
   }
 }
 
@@ -2185,15 +2191,15 @@ export const showMain = (state: LayoutState) => {
 
 export const hideMain = (state: LayoutState) => {
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
 export const toggleMain = (state: LayoutState) => {
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -2205,7 +2211,7 @@ const loadIfVisible = async (
   commands: any[]
 }> => {
   try {
-    const { kHeight, kId, kLeft, kReady, kTop, kVisible, kWidth, moduleId } = module
+    const { kVisible, kTop, kLeft, kWidth, kHeight, moduleId, kId, kReady } = module
     const viewletModuleId = isPreviewModule(module) ? getPreviewStorageId(state, module) : moduleId
     const uri = isPreviewModule(module) ? getPreviewUri(state, module) : ''
     const visible = state[kVisible]
@@ -2217,24 +2223,24 @@ const loadIfVisible = async (
     let childUid = -1
     if (visible) {
       childUid = Id.create()
-      const { restore } = state
+      const restore = state.restore !== false
       const restoreState = restore ? undefined : { restore: false }
       commands = await ViewletManager.load(
         {
-          applicationId: state.applicationId,
-          focus: false,
           getModule: ViewletModule.load,
-          height,
           id: viewletModuleId,
-          parentUid: state.uid,
-          show: false,
           type: 0,
-          uid: childUid,
           // @ts-ignore
           uri,
-          width,
+          show: false,
+          focus: false,
           x,
           y,
+          width,
+          height,
+          uid: childUid,
+          parentUid: state.uid,
+          applicationId: state.applicationId,
           // render: false,
         },
         false,
@@ -2245,10 +2251,10 @@ const loadIfVisible = async (
     const latestState = ViewletStates.getState(state.uid)
     if (visible && !isEqual(state, latestState, kTop, kLeft, kWidth, kHeight)) {
       const resizeCommands = await Viewlet.resize(childUid, {
-        height: latestState[kHeight],
-        width: latestState[kWidth],
         x: latestState[kLeft],
         y: latestState[kTop],
+        width: latestState[kWidth],
+        height: latestState[kHeight],
       })
       commands.push(...resizeCommands)
     }
@@ -2257,7 +2263,6 @@ const loadIfVisible = async (
     }
     const orderedCommands = reorderCommands(commands)
     return {
-      commands: orderedCommands,
       newState: {
         ...latestState,
         [kId]: childUid,
@@ -2266,6 +2271,7 @@ const loadIfVisible = async (
         mainVisible: true,
         workbenchVisible: true,
       },
+      commands: orderedCommands,
     }
   } catch (error) {
     throw new VError(error, `Failed to load ${module.moduleId}`)
@@ -2336,8 +2342,8 @@ export const handleSashPointerDown = (state: LayoutState, sashId: string) => {
   }
   const commands = []
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
@@ -2372,8 +2378,8 @@ export const handleSashPointerUp = (state: LayoutState, sashId: string) => {
   }
   const commands = []
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
@@ -2394,15 +2400,14 @@ const getNewStatePointerMoveSideBar = async (state: LayoutState, x: number, y: n
       newState: getPoints(
         {
           ...state,
-          sideBarVisible: true,
           sideBarWidth: adjustedSideBarMinWidth,
+          sideBarVisible: true,
         },
         sideBarLocation,
       ),
     }
   }
   return {
-    commands: [],
     newState: getPoints(
       {
         ...state,
@@ -2411,11 +2416,12 @@ const getNewStatePointerMoveSideBar = async (state: LayoutState, x: number, y: n
       },
       sideBarLocation,
     ),
+    commands: [],
   }
 }
 
 const getNewStatePointerMoveSecondarySideBar = async (state: LayoutState, x: number): Promise<{ newState: LayoutState; commands: any[] }> => {
-  const { previewLeft, previewVisible, secondarySideBarMinWidth, sideBarLeft, sideBarLocation, sideBarWidth, windowWidth } = state
+  const { sideBarLocation, secondarySideBarMinWidth, sideBarLeft, sideBarWidth, windowWidth, previewVisible, previewLeft } = state
   const secondarySideBarRight = previewVisible ? previewLeft : state.secondaryPreviewVisible ? state.secondaryPreviewLeft : windowWidth
   const mainLeft = sideBarLocation === SideBarLocationType.Left ? sideBarLeft + sideBarWidth : 0
   const maxSecondarySideBarWidth = Math.max(0, secondarySideBarRight - mainLeft - mainMinWidth)
@@ -2432,19 +2438,19 @@ const getNewStatePointerMoveSecondarySideBar = async (state: LayoutState, x: num
       commands: [],
       newState: getPoints({
         ...state,
-        secondarySideBarVisible: true,
         secondarySideBarWidth: adjustedSecondarySideBarMinWidth,
+        secondarySideBarVisible: true,
       }),
     }
   }
 
   return {
-    commands: [],
     newState: getPoints({
       ...state,
       secondarySideBarVisible: true,
       secondarySideBarWidth: constrainedSecondarySideBarWidth,
     }),
+    commands: [],
   }
 }
 
@@ -2459,34 +2465,34 @@ const getNewStatePointerMoveActivityBar = async (state: LayoutState, x: number, 
 
       newState: {
         ...state,
-        mainWidth: windowWidth - 48,
-        previewLeft: windowWidth,
         previewVisible: false,
         previewWidth: 0,
+        previewLeft: windowWidth,
+        mainWidth: windowWidth - 48,
       },
     }
-  }
-  if (newPreviewWidth < previewMinWidth) {
+  } else if (newPreviewWidth < previewMinWidth) {
     return {
       commands: [],
       newState: {
         ...state,
-        mainWidth: x - 48,
-        previewLeft: x,
         previewVisible: true,
         previewWidth: previewMinWidth,
+        previewLeft: x,
+        mainWidth: x - 48,
       },
     }
-  }
-  return {
-    commands: [],
-    newState: {
-      ...state,
-      mainWidth: Math.max(mainMinWidth, x - 48),
-      previewLeft: x,
-      previewVisible: true,
-      previewWidth: newPreviewWidth,
-    },
+  } else {
+    return {
+      newState: {
+        ...state,
+        previewVisible: true,
+        previewLeft: x,
+        previewWidth: newPreviewWidth,
+        mainWidth: Math.max(mainMinWidth, x - 48),
+      },
+      commands: [],
+    }
   }
 }
 
@@ -2497,7 +2503,6 @@ const getNewStatePointerMovePanel = async (state: LayoutState, x: number, y: num
   const newPanelHeight = windowHeight - statusBarHeight - y
   if (newPanelHeight < panelMinHeight / 2) {
     return {
-      commands: [],
       newState: getPoints(
         {
           ...state,
@@ -2505,31 +2510,32 @@ const getNewStatePointerMovePanel = async (state: LayoutState, x: number, y: num
         },
         state.sideBarLocation,
       ),
-    }
-  }
-  if (newPanelHeight <= panelMinHeight) {
-    return {
       commands: [],
+    }
+  } else if (newPanelHeight <= panelMinHeight) {
+    return {
       newState: getPoints(
         {
           ...state,
-          panelHeight: panelMinHeight,
           panelVisible: true,
+          panelHeight: panelMinHeight,
         },
         state.sideBarLocation,
       ),
+      commands: [],
     }
-  }
-  return {
-    commands: [],
-    newState: getPoints(
-      {
-        ...state,
-        panelHeight: newPanelHeight,
-        panelVisible: true,
-      },
-      state.sideBarLocation,
-    ),
+  } else {
+    return {
+      newState: getPoints(
+        {
+          ...state,
+          panelVisible: true,
+          panelHeight: newPanelHeight,
+        },
+        state.sideBarLocation,
+      ),
+      commands: [],
+    }
   }
 }
 
@@ -2538,15 +2544,15 @@ const getNewStatePointerMovePreview = async (state: LayoutState, x: number): Pro
   const previewRight = previewsAreVertical ? state.windowWidth : state.secondaryPreviewVisible ? state.secondaryPreviewLeft : state.windowWidth
   const previewWidth = Math.max(state.previewMinWidth, previewRight - x)
   return {
-    commands: [],
     newState: getPoints(
       {
         ...state,
         previewWidth,
-        ...(previewsAreVertical && { secondaryPreviewWidth: previewWidth }),
+        ...(previewsAreVertical ? { secondaryPreviewWidth: previewWidth } : {}),
       },
       state.sideBarLocation,
     ),
+    commands: [],
   }
 }
 
@@ -2556,12 +2562,11 @@ const getNewStatePointerMoveSecondaryPreview = async (
   y: number,
 ): Promise<{ newState: LayoutState; commands: any[] }> => {
   if (state.secondaryPreviewPlacement === 'bottomLeft') {
-    return { commands: [], newState: getPoints({ ...state, secondaryPreviewHeight: state.windowHeight - y }) }
+    return { newState: getPoints({ ...state, secondaryPreviewHeight: state.windowHeight - y }), commands: [] }
   }
   if (state.previewOrientation === PreviewOrientation.Vertical && state.previewVisible) {
     const previewHeight = y - state.previewTop
     return {
-      commands: [],
       newState: getPoints(
         {
           ...state,
@@ -2569,11 +2574,11 @@ const getNewStatePointerMoveSecondaryPreview = async (
         },
         state.sideBarLocation,
       ),
+      commands: [],
     }
   }
   const secondaryPreviewWidth = Math.max(state.secondaryPreviewMinWidth, state.windowWidth - x)
   return {
-    commands: [],
     newState: getPoints(
       {
         ...state,
@@ -2581,6 +2586,7 @@ const getNewStatePointerMoveSecondaryPreview = async (
       },
       state.sideBarLocation,
     ),
+    commands: [],
   }
 }
 
@@ -2591,22 +2597,22 @@ const getNewStatePointerMove = async (
   y: number,
 ): Promise<{ newState: LayoutState; commands: any[] }> => {
   switch (sashId) {
-    case SashType.ActivityBar:
-      return getNewStatePointerMoveActivityBar(state, x, y)
+    case SashType.SideBar:
+      return getNewStatePointerMoveSideBar(state, x, y)
+    case SashType.SecondarySideBar:
+      return getNewStatePointerMoveSecondarySideBar(state, x)
     case SashType.Panel:
       return getNewStatePointerMovePanel(state, x, y)
     case SashType.Preview:
       return getNewStatePointerMovePreview(state, x)
     case SashType.SecondaryPreview:
       return getNewStatePointerMoveSecondaryPreview(state, x, y)
-    case SashType.SecondarySideBar:
-      return getNewStatePointerMoveSecondarySideBar(state, x)
-    case SashType.SideBar:
-      return getNewStatePointerMoveSideBar(state, x, y)
+    case SashType.ActivityBar:
+      return getNewStatePointerMoveActivityBar(state, x, y)
     default:
       return {
-        commands: [],
         newState: state,
+        commands: [],
       }
   }
 }
@@ -2637,7 +2643,7 @@ export const getResizeCommands = async (oldState: LayoutState, newState: LayoutS
   ]
   const individualCommands = await Promise.all(
     modules.map(async (module) => {
-      const { kHeight, kLeft, kTop, kWidth, moduleId } = module
+      const { kTop, kLeft, kWidth, kHeight, moduleId } = module
       const instanceId = isPreviewModule(module) ? getPreviewInstanceId(newState, module) : moduleId
       const instance = ViewletStates.getInstance(instanceId, newState.applicationId)
       if (!instance) {
@@ -2662,11 +2668,11 @@ export const getResizeCommands = async (oldState: LayoutState, newState: LayoutS
       Assert.number(newLeft)
       Assert.number(newWidth)
       Assert.number(newHeight)
-      const resizeCommands = await Viewlet.resize(instanceUid, {
-        height: newHeight,
-        width: newWidth,
+      let resizeCommands = await Viewlet.resize(instanceUid, {
         x: newLeft,
         y: newTop,
+        width: newWidth,
+        height: newHeight,
       })
       if (resizeCommands.length === 1 && resizeCommands[0][0] === 'Viewlet.setBounds' && resizeCommands[0][1] === newState.mainId) {
         return []
@@ -2675,7 +2681,7 @@ export const getResizeCommands = async (oldState: LayoutState, newState: LayoutS
       return [...activityBarCommands, ...resizeCommands]
     }),
   )
-  const commands = [...individualCommands.flat(), ...(await AiNativeLayout.resizeSettings(newState))]
+  const commands = [...individualCommands.flat(1), ...(await AiNativeLayout.resizeSettings(newState))]
   return commands
 }
 
@@ -2719,23 +2725,23 @@ const getFocusChangeCommands = (isFocused) => {
 const showAsync = async (uid, points, module, viewletUid) => {
   try {
     Assert.number(uid)
-    const { kHeight, kLeft, kTop, kWidth, moduleId: defaultModuleId } = module
+    const { moduleId: defaultModuleId, kTop, kLeft, kWidth, kHeight } = module
     const moduleId = isPreviewModule(module) ? getPreviewStorageId(points, module) : defaultModuleId
     const uri = isPreviewModule(module) ? getPreviewUri(points, module) : ''
     const commands = await ViewletManager.load(
       {
-        focus: false,
         getModule: ViewletModule.load,
-        height: points[kHeight],
         id: moduleId,
-        show: false,
-        type: 0,
         // @ts-ignore
         uid: viewletUid,
+        type: 0,
         uri,
-        width: points[kWidth],
+        show: false,
+        focus: false,
         x: points[kLeft],
         y: points[kTop],
+        width: points[kWidth],
+        height: points[kHeight],
       },
       false,
       true,
@@ -2756,7 +2762,7 @@ const showAsync = async (uid, points, module, viewletUid) => {
 
 const showPlaceholder = (uid, points, module) => {
   Assert.number(uid)
-  const { kHeight, kLeft, kTop, kWidth, moduleId: defaultModuleId } = module
+  const { moduleId: defaultModuleId, kTop, kLeft, kWidth, kHeight } = module
   const moduleId = isPreviewModule(module) ? getPreviewStorageId(points, module) : defaultModuleId
   return [
     'Viewlet.createPlaceholder',
@@ -2776,7 +2782,7 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
   newState = updated.newState
   // TODO resize commands, resize viewlets recursively
   const allCommands = await getResizeCommands(state, newState)
-  const { uid } = state
+  const uid = state.uid
   const modules = [LayoutModules.Panel, LayoutModules.SideBar, LayoutModules.SecondarySideBar, LayoutModules.Preview, LayoutModules.SecondaryPreview]
   for (const module of modules) {
     const { kVisible, moduleId } = module
@@ -2804,15 +2810,15 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
           newState = {
             ...newState,
             previewId: viewletUid,
-            previewSashVisible: true,
             previewVisible: true,
+            previewSashVisible: true,
           }
         } else if (module === LayoutModules.SecondaryPreview) {
           newState = {
             ...newState,
             secondaryPreviewId: viewletUid,
-            secondaryPreviewSashVisible: true,
             secondaryPreviewVisible: true,
+            secondaryPreviewSashVisible: true,
           }
         }
       } else {
@@ -2830,23 +2836,23 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
           newState = {
             ...newState,
             previewId: -1,
-            previewSashVisible: false,
             previewVisible: false,
+            previewSashVisible: false,
           }
         } else if (module === LayoutModules.SecondaryPreview) {
           newState = {
             ...newState,
             secondaryPreviewId: -1,
-            secondaryPreviewSashVisible: false,
             secondaryPreviewVisible: false,
+            secondaryPreviewSashVisible: false,
           }
         }
       }
     }
   }
   return {
-    commands: allCommands,
     newState,
+    commands: allCommands,
   }
 }
 
@@ -2864,8 +2870,8 @@ const getPreviewWidthsForWindowWidth = (state: LayoutState, windowWidth: number)
   const scale = windowWidth / oldWindowWidth
   const scaleSecondaryPreview = state.secondaryPreviewVisible && state.secondaryPreviewPlacement !== 'bottomLeft'
   return {
-    ...(state.previewVisible && { previewWidth: scaleWidth(state.previewWidth, scale) }),
-    ...(scaleSecondaryPreview && { secondaryPreviewWidth: scaleWidth(state.secondaryPreviewWidth, scale) }),
+    ...(state.previewVisible ? { previewWidth: scaleWidth(state.previewWidth, scale) } : {}),
+    ...(scaleSecondaryPreview ? { secondaryPreviewWidth: scaleWidth(state.secondaryPreviewWidth, scale) } : {}),
   }
 }
 
@@ -2873,14 +2879,14 @@ export const handleResize = async (state: LayoutState, windowWidth: number, wind
   const newState = getPoints({
     ...state,
     ...getPreviewWidthsForWindowWidth(state, windowWidth),
-    windowHeight,
     windowWidth,
+    windowHeight,
   })
   // TODO duplicate code with handleSashPointerMove
   const commands = await getResizeCommands(state, newState)
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
@@ -2890,13 +2896,13 @@ export const setExplicitBounds = async (state: LayoutState, width: number, heigh
   const newState = getPoints({
     ...state,
     explicitBounds: true,
-    windowHeight: height,
     windowWidth: width,
+    windowHeight: height,
   })
   const commands = await getResizeCommands(state, newState)
   return {
-    commands,
     newState,
+    commands,
   }
 }
 
@@ -2906,7 +2912,7 @@ const getTitleBarWindowFocusCommands = async (applicationId, isFocused) => {
   if (!titleBar) {
     return []
   }
-  const { uid } = titleBar.state
+  const uid = titleBar.state.uid
   await TitleBarWorker.invoke('TitleBar.setWindowFocused', uid, isFocused)
   const diffResult = await TitleBarWorker.invoke('TitleBar.diff3', uid)
   if (diffResult.length === 0) {
@@ -2919,11 +2925,11 @@ const handleFocusChange = async (state, isFocused) => {
   const commands = getFocusChangeCommands(isFocused)
   const titleBarCommands = await getTitleBarWindowFocusCommands(state.applicationId, isFocused)
   return {
-    commands: [...commands, ...titleBarCommands],
     newState: {
       ...state,
       focused: isFocused,
     },
+    commands: [...commands, ...titleBarCommands],
   }
 }
 
@@ -2948,18 +2954,18 @@ const handleSashDoubleClickPanel = async (state: LayoutState) => {
   if (state.panelVisible) {
     const newState = getPoints({
       ...state,
-      panelHeight: defaultPanelHeight,
       panelVisible: true,
+      panelHeight: defaultPanelHeight,
     })
     const commands = await getResizeCommands(state, newState)
     return {
-      commands,
       newState,
+      commands,
     }
   }
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -2972,13 +2978,13 @@ const handleSashDoubleClickSideBar = async (state: LayoutState) => {
     })
     const commands = await getResizeCommands(state, newState)
     return {
-      commands,
       newState,
+      commands,
     }
   }
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -2990,13 +2996,13 @@ const handleSashDoubleClickPreview = async (state: LayoutState) => {
     })
     const commands = await getResizeCommands(state, newState)
     return {
-      commands,
       newState,
+      commands,
     }
   }
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -3005,13 +3011,13 @@ const handleSashDoubleClickActivityBar = async (state: LayoutState) => {
     const newState = getPoints({ ...state, previewWidth: 600 })
     const commands = await getResizeCommands(state, newState)
     return {
-      commands,
       newState,
+      commands,
     }
   }
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -3038,11 +3044,11 @@ export const moveSideBar = async (state: LayoutState, position: any) => {
   const allCommands = [...resizeCommands, ...prefCommands]
 
   return {
-    commands: allCommands,
     newState: {
       ...prefEventResult.newState,
       sideBarLocation: position,
     },
+    commands: allCommands,
   }
 }
 
@@ -3052,12 +3058,12 @@ export const getPanelAlignment = (state: LayoutState): LayoutState['panelAlignme
 
 export const setPanelAlignment = async (state: LayoutState, panelAlignment: LayoutState['panelAlignment']) => {
   if (!isPanelAlignment(panelAlignment)) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
   await Preferences.update({ 'workbench.panel.alignment': panelAlignment })
   const newState = getPoints({ ...state, panelAlignment })
   const commands = await getResizeCommands(state, newState)
-  return { commands, newState }
+  return { newState, commands }
 }
 
 export const moveSideBarLeft = (state: LayoutState) => {
@@ -3078,14 +3084,14 @@ export const toggleSideBarPosition = (state: LayoutState) => {
 
 export const handleSashDoubleClick = (state: LayoutState, sashId: string) => {
   switch (sashId) {
-    case SashType.ActivityBar:
-      return handleSashDoubleClickActivityBar(state)
     case SashType.Panel:
       return handleSashDoubleClickPanel(state)
-    case SashType.Preview:
-      return handleSashDoubleClickPreview(state)
     case SashType.SideBar:
       return handleSashDoubleClickSideBar(state)
+    case SashType.Preview:
+      return handleSashDoubleClickPreview(state)
+    case SashType.ActivityBar:
+      return handleSashDoubleClickActivityBar(state)
     default:
       throw new Error(`unsupported sash type ${sashId}`)
   }
@@ -3130,39 +3136,37 @@ const callGlobalEvent = async (state: LayoutState, eventName, ...args): Promise<
     instances.map(async ([, value]) => {
       if (value.moduleId === ViewletModuleId.Explorer) {
         await Viewlet.executeViewletCommand(value.state.uid, eventName, ...args)
-        return { newState: value.state, oldState: value.state, value }
+        return { oldState: value.state, newState: value.state, value }
       }
       // @ts-ignore
       const oldState = value.state
       // @ts-ignore
       const newState = await value.factory.Commands[eventName](oldState, ...args)
       return {
-        newState,
         oldState,
+        newState,
         value,
       }
     }),
   )
   const allCommands = []
-  for (const { newState, oldState, value } of results) {
-    if (oldState === newState) {
-      continue
+  for (const { oldState, newState, value } of results) {
+    if (oldState !== newState) {
+      // @ts-ignore
+      const commands = ViewletManager.render(value.factory, value.renderedState, newState)
+      // @ts-ignore
+      allCommands.push(...commands)
+      // @ts-ignore
+      value.state = newState
+      // @ts-ignore
+      value.renderedState = newState
     }
-
-    // @ts-ignore
-    const commands = ViewletManager.render(value.factory, value.renderedState, newState)
-    // @ts-ignore
-    allCommands.push(...commands)
-    // @ts-ignore
-    value.state = newState
-    // @ts-ignore
-    value.renderedState = newState
   }
   return {
-    commands: allCommands,
     newState: {
       ...state,
     },
+    commands: allCommands,
   }
 }
 
@@ -3239,8 +3243,8 @@ const mergeAuthState = (state: LayoutState, authState) => {
 export const setAuthState = async (state: LayoutState, authState): Promise<LayoutStateResult> => {
   const newState = mergeAuthState(state, authState)
   return {
-    commands: await getAuthFanoutCommands(newState),
     newState,
+    commands: await getAuthFanoutCommands(newState),
   }
 }
 
@@ -3260,7 +3264,7 @@ const showAuthNotification = async (type: string, message: string): Promise<stri
 }
 
 export const signIn = async (state: LayoutState): Promise<LayoutStateResult> => {
-  const { backendUrl, platform } = state
+  const { platform, backendUrl } = state
   let notificationId: string | undefined
   if (platform === PlatformType.Electron) {
     notificationId = await showAuthNotification(
@@ -3290,8 +3294,8 @@ export const signIn = async (state: LayoutState): Promise<LayoutStateResult> => 
     await showAuthNotification('error', newState.authErrorMessage)
   }
   return {
-    commands: await getAuthFanoutCommands(newState),
     newState,
+    commands: await getAuthFanoutCommands(newState),
   }
 }
 
@@ -3305,8 +3309,8 @@ export const signOut = async (state: LayoutState): Promise<LayoutStateResult> =>
   }
   const newState = mergeAuthState(state, authState)
   return {
-    commands: await getAuthFanoutCommands(newState),
     newState,
+    commands: await getAuthFanoutCommands(newState),
   }
 }
 
@@ -3320,8 +3324,8 @@ export const useAccount = async (state: LayoutState, id: string): Promise<Layout
   }
   const newState = mergeAuthState(state, authState)
   return {
-    commands: await getAuthFanoutCommands(newState),
     newState,
+    commands: await getAuthFanoutCommands(newState),
   }
 }
 
@@ -3335,16 +3339,16 @@ export const removeAccount = async (state: LayoutState, id: string): Promise<Lay
   }
   const newState = mergeAuthState(state, authState)
   return {
-    commands: await getAuthFanoutCommands(newState),
     newState,
+    commands: await getAuthFanoutCommands(newState),
   }
 }
 
 export const setUpdateState = async (state, updateState) => {
   if (state.updateState === updateState.state && state.updateProgress === updateState.progress) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   return callGlobalEvent(state, 'handleUpdateStateChange', updateState)
@@ -3353,8 +3357,8 @@ export const setUpdateState = async (state, updateState) => {
 export const setUpdateProgress = async (state, progress) => {
   await StatusBarWorker.invoke('StatusBar.handleUpdateProgress', progress)
   return {
-    commands: [],
     newState: state,
+    commands: [],
   }
 }
 
@@ -3383,15 +3387,15 @@ export const handleSourceControlProgressChange = async (state: LayoutState): Pro
 
 export const refreshProblemsSummary = async (state: LayoutState, activeUri = ''): Promise<LayoutStateResult> => {
   if (!state.statusBarVisible && !state.panelVisible) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
   try {
     const summary = await ProblemsWorker.invoke('Problems.getProblemsSummary', activeUri, state.applicationId)
     return callGlobalEvent(state, 'handleProblemsSummaryChange', summary)
   } catch {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
 }
@@ -3409,13 +3413,13 @@ const callGlobalEventAndRefreshProblemsSummary = async (state: LayoutState, even
   const eventResult = await callGlobalEvent(state, eventName, ...args)
   const summaryResult = await refreshProblemsSummary(eventResult.newState)
   return {
-    commands: [...eventResult.commands, ...summaryResult.commands],
     newState: summaryResult.newState,
+    commands: [...eventResult.commands, ...summaryResult.commands],
   }
 }
 
 export const handleActiveEditorChange = async (state: LayoutState, activeUri: string, activeIsTextEditor = true) => {
-  const restored = state.browserFullWidth ? await BrowserFullWidth.leave(state) : { commands: [], newState: state }
+  const restored = state.browserFullWidth ? await BrowserFullWidth.leave(state) : { newState: state, commands: [] }
   const eventResult = await callGlobalEvent(restored.newState, 'handleActiveEditorChange', activeUri)
   try {
     if (state.statusBarVisible) {
@@ -3426,8 +3430,8 @@ export const handleActiveEditorChange = async (state: LayoutState, activeUri: st
   }
   const summaryResult = activeUri ? await refreshProblemsSummary(eventResult.newState, activeUri) : await clearProblemsSummary(eventResult.newState)
   return {
-    commands: [...restored.commands, ...eventResult.commands, ...summaryResult.commands],
     newState: summaryResult.newState,
+    commands: [...restored.commands, ...eventResult.commands, ...summaryResult.commands],
   }
 }
 
@@ -3445,14 +3449,14 @@ export const handleSettingsChanged = async (state: LayoutState) => {
   const eventResult = await callGlobalEvent(alignedState, 'handleSettingsChanged')
   const resizeCommands = alignedState === state ? [] : await getResizeCommands(state, alignedState)
   return {
-    commands: [...resizeCommands, ...eventResult.commands],
     newState: eventResult.newState,
+    commands: [...resizeCommands, ...eventResult.commands],
   }
 }
 
 export const refreshSourceControlBadgeCount = async (state: LayoutState): Promise<LayoutStateResult> => {
   if (!state.activityBarVisible || (state.platform === PlatformType.Electron && state.aiNativeLayout)) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
   try {
     const badgeCount = await SourceControlWorker.invoke(
@@ -3465,8 +3469,8 @@ export const refreshSourceControlBadgeCount = async (state: LayoutState): Promis
     return setBadgeCount(state, ViewletModuleId.SourceControl, badgeCount)
   } catch {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
 }
@@ -3482,8 +3486,8 @@ export const handleBadgeCountChange = async (state, changes) => {
 export const setBadgeCount = async (state: LayoutState, moduleId: string, badgeCount: number): Promise<LayoutStateResult> => {
   if (state.badgeCounts[moduleId] === badgeCount) {
     return {
-      commands: [],
       newState: state,
+      commands: [],
     }
   }
   const newState = {
@@ -3497,8 +3501,8 @@ export const setBadgeCount = async (state: LayoutState, moduleId: string, badgeC
     [moduleId]: badgeCount,
   })
   return {
-    commands: result.commands,
     newState,
+    commands: result.commands,
   }
 }
 
@@ -3532,16 +3536,16 @@ export const handleExtensionsChanged = async (state: LayoutState, extensionId?: 
   }
   const sourceControlBadgeResult = await refreshSourceControlBadgeCount(globalEventResult.newState)
   const extensionChangeResult = {
-    commands: sourceControlBadgeResult.commands,
     newState: sourceControlBadgeResult.newState,
+    commands: sourceControlBadgeResult.commands,
   }
   if (!disabled || !extensionId || getActiveSideBarExtensionId(extensionChangeResult.newState) !== extensionId) {
     return extensionChangeResult
   }
   const fallbackResult = await showSideBar(extensionChangeResult.newState, ViewletModuleId.Explorer, false)
   return {
-    commands: [...extensionChangeResult.commands, ...fallbackResult.commands],
     newState: fallbackResult.newState,
+    commands: [...extensionChangeResult.commands, ...fallbackResult.commands],
   }
 }
 
@@ -3586,8 +3590,8 @@ export const openSideBarView = async (state: LayoutState, moduleId, focus = fals
   await ViewletManager.waitForLoadContentLater(moduleId)
   const focusCommands = await Viewlet.getFocusCommands(moduleId)
   return {
-    commands: [...result.commands, ...focusCommands],
     newState: result.newState,
+    commands: [...result.commands, ...focusCommands],
   }
 }
 
@@ -3601,10 +3605,10 @@ export const openTextSearch = async (state: LayoutState): Promise<LayoutStateRes
 }
 
 export const openSecondarySideBarView = async (state: LayoutState, moduleId, focus = false, args): Promise<LayoutStateResult> => {
-  const { commands, newState } = await callGlobalEvent(state, 'handleSecondarySideBarViewletChange', moduleId)
+  const { newState, commands } = await callGlobalEvent(state, 'handleSecondarySideBarViewletChange', moduleId)
   return {
-    commands,
     newState: { ...newState, secondarySideBarView: moduleId },
+    commands,
   }
 }
 
@@ -3612,27 +3616,27 @@ export const moveViewletToSecondarySideBar = async (state: LayoutState, moduleId
   const movedViews = state.secondarySideBarViewlets || []
   const secondarySideBarViewlets = movedViews.includes(moduleId) ? movedViews : [...movedViews, moduleId]
   const stateWithPlacement = { ...state, secondarySideBarViewlets }
-  let primaryResult: LayoutStateResult = { commands: [], newState: stateWithPlacement }
+  let primaryResult: LayoutStateResult = { newState: stateWithPlacement, commands: [] }
   if (stateWithPlacement.sideBarVisible && stateWithPlacement.sideBarView === moduleId) {
     const fallbackView = moduleId === ViewletModuleId.Explorer ? ViewletModuleId.Search : ViewletModuleId.Explorer
     primaryResult = await showSideBar(stateWithPlacement, fallbackView)
   }
   const shown = primaryResult.newState.secondarySideBarVisible
-    ? { commands: [], newState: primaryResult.newState }
+    ? { newState: primaryResult.newState, commands: [] }
     : await showSecondarySideBar(primaryResult.newState)
   const opened = await openSecondarySideBarView(shown.newState, moduleId, false, undefined)
   const focusCommands = await Viewlet.getFocusCommands(moduleId)
   return {
-    commands: [...primaryResult.commands, ...(shown.commands || []), ...opened.commands, ...focusCommands],
     newState: opened.newState,
+    commands: [...primaryResult.commands, ...(shown.commands || []), ...opened.commands, ...focusCommands],
   }
 }
 
 export const openPanelView = async (state: LayoutState, moduleId, focus = false, args): Promise<LayoutStateResult> => {
-  const { commands, newState } = await callGlobalEvent(state, 'handlePanelViewletChange', moduleId)
+  const { newState, commands } = await callGlobalEvent(state, 'handlePanelViewletChange', moduleId)
   return {
-    commands,
     newState: { ...newState, sideBarView: moduleId },
+    commands,
   }
 }
 
@@ -3696,7 +3700,7 @@ export const afterRender = async (oldState: LayoutState, newState: LayoutState) 
       ? [['Viewlet.setValueByName', uid, 'simple-browser-address', browser.state.hostState?.inputValue ?? '']]
       : []
   })
-  if (commands.length > 0) await RendererProcess.invoke('Viewlet.sendMultiple', commands)
+  if (commands.length) await RendererProcess.invoke('Viewlet.sendMultiple', commands)
 }
 
 // The simple-browser-view worker owns the browser state; tab drags read the host state it mirrors after each render.
@@ -3721,29 +3725,29 @@ export const beginBrowserTabDrag = async (state: LayoutState, sourceUid: number)
     source?.draggedTabBrowserViewId &&
     !source?.hasLoginChallenge
   if (supported && movingToPreview) await Viewlet.executeViewletCommand(state.previewId, 'hideForTabDrag')
-  return { commands: [], newState: supported ? { ...state, browserTabDragSource: sourceUid } : state }
+  return { newState: supported ? { ...state, browserTabDragSource: sourceUid } : state, commands: [] }
 }
 
 export const endBrowserTabDrag = async (state: LayoutState, sourceUid: number): Promise<LayoutStateResult> => {
-  if (state.browserTabDragSource !== sourceUid) return { commands: [], newState: state }
+  if (state.browserTabDragSource !== sourceUid) return { newState: state, commands: [] }
   if (sourceUid === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft') {
     await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
   }
-  return { commands: [], newState: { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined } }
+  return { newState: { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined }, commands: [] }
 }
 
 export const handleBrowserTabDragOver = (state: LayoutState): LayoutStateResult => {
   if (state.browserTabDragSource === undefined || state.browserTabDropTargetHovered) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
-  return { commands: [], newState: { ...state, browserTabDropTargetHovered: true } }
+  return { newState: { ...state, browserTabDropTargetHovered: true }, commands: [] }
 }
 
 export const handleBrowserTabDragLeave = (state: LayoutState): LayoutStateResult => {
   if (!state.browserTabDropTargetHovered) {
-    return { commands: [], newState: state }
+    return { newState: state, commands: [] }
   }
-  return { commands: [], newState: { ...state, browserTabDropTargetHovered: undefined } }
+  return { newState: { ...state, browserTabDropTargetHovered: undefined }, commands: [] }
 }
 
 export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: number): Promise<LayoutStateResult> => {
@@ -3765,7 +3769,7 @@ export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: num
       y >= state.windowHeight
     ) {
       await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
-      return { commands: [], newState: cleanState }
+      return { newState: cleanState, commands: [] }
     }
     try {
       await Viewlet.executeViewletCommand(sourceUid, 'moveTabToBrowser', browserViewId, state.previewId)
@@ -3773,7 +3777,7 @@ export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: num
       await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
       throw error
     }
-    return { commands: [], newState: cleanState }
+    return { newState: cleanState, commands: [] }
   }
   if (
     !browserViewId ||
@@ -3784,13 +3788,13 @@ export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: num
     y < top ||
     y >= state.windowHeight
   ) {
-    return { commands: [], newState: cleanState }
+    return { newState: cleanState, commands: [] }
   }
   const result = await show(
     {
       ...cleanState,
-      secondaryPreviewHeight: state.windowHeight - top,
       secondaryPreviewPlacement: 'bottomLeft',
+      secondaryPreviewHeight: state.windowHeight - top,
       secondaryPreviewUri: 'simple-browser://transfer',
       secondaryPreviewViewletId: ViewletModuleId.SimpleBrowser,
     },

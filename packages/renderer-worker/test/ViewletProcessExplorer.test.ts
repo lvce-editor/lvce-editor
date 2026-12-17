@@ -28,7 +28,7 @@ test('dispose - disposes process explorer worker state', async () => {
 
 test('gets the live component state from the worker', async () => {
   const state = { uid: 7 }
-  const componentState = { errorMessage: 'Live State Error', uid: 7 }
+  const componentState = { uid: 7, errorMessage: 'Live State Error' }
   invoke.mockResolvedValue(componentState as never)
 
   await expect(ViewletProcessExplorer.getComponentState(state)).resolves.toBe(componentState)
@@ -38,7 +38,7 @@ test('gets the live component state from the worker', async () => {
 
 test('sets the live component state and renders the worker diff', async () => {
   const state = { uid: 7 }
-  const componentState = { errorMessage: 'Live State Error', uid: 7 }
+  const componentState = { uid: 7, errorMessage: 'Live State Error' }
   const diff = [1]
   const commands = [['Viewlet.setDom2', 7, []]]
   invoke
@@ -77,10 +77,7 @@ test('unrelated preference changes do not restart the process explorer refresh i
 test('passes the configured refresh interval when opening the process explorer', async () => {
   getPreference.mockReturnValue(2500)
   invoke.mockResolvedValue(undefined as never)
-  invoke
-    .mockResolvedValueOnce(undefined as never)
-    .mockResolvedValueOnce(undefined as never)
-    .mockResolvedValueOnce([] as never)
+  invoke.mockResolvedValueOnce(undefined as never).mockResolvedValueOnce(undefined as never).mockResolvedValueOnce([] as never)
   const state = ViewletProcessExplorer.create(7, 'process-explorer://', 1, 2, 300, 400)
 
   await ViewletProcessExplorer.loadContent(state, undefined)

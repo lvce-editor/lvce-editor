@@ -26,12 +26,12 @@ test('executeTabCompletionProvider - no tab completion', async () => {
   expect(await ExtensionHostTabCompletion.executeTabCompletionProvider(editor, 0)).toBe(undefined)
   expect(ExtensionHostEditor.execute).toHaveBeenCalledTimes(1)
   expect(ExtensionHostEditor.execute).toHaveBeenCalledWith({
-    args: [0],
-    combineResults: expect.any(Function),
     editor,
+    combineResults: expect.any(Function),
     event: ExtensionHostActivationEvent.OnTabCompletion,
     method: 'ExtensionHost.executeTabCompletionProvider',
     noProviderFoundMessage: 'No tab completion provider found',
+    args: [0],
   })
 })
 

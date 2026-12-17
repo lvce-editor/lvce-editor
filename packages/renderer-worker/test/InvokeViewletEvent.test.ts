@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from '@jest/globals'
-import { invokeViewletEvent } from '../src/parts/InvokeViewletEvent/InvokeViewletEvent.js'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
+import { invokeViewletEvent } from '../src/parts/InvokeViewletEvent/InvokeViewletEvent.js'
 
 const instance = { state: { uid: 7 } }
 

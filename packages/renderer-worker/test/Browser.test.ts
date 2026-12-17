@@ -8,7 +8,7 @@ const setNavigator = (userAgent, userAgentData) => {
     configurable: true,
     value: {
       userAgent,
-      ...(userAgentData && { userAgentData }),
+      ...(userAgentData ? { userAgentData } : {}),
     },
   })
 }

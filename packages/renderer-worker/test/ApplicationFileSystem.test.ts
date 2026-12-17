@@ -19,13 +19,13 @@ const invokeFileSystem = jest.fn(async (command: string, id: string, method?: st
       if (!memory.has(key)) throw new Error('missing file')
       return memory.get(key)
     }
-    case 'remove':
-      memory.delete(key)
-      return
     case 'stat': {
       const content = memory.get(key)
       return content === undefined ? { exists: false, size: 0 } : { exists: true, size: new Blob([content]).size }
     }
+    case 'remove':
+      memory.delete(key)
+      return
     case 'writeFile':
       memory.set(key, content!)
       return

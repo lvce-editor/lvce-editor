@@ -12,24 +12,24 @@ test('getQuickPickMenuEntries includes chat commands', async () => {
   expect(entries).toEqual(
     expect.arrayContaining([
       {
-        aliases: ['Sign In', 'Log In', 'Account Login'],
         id: 'Layout.signIn',
         label: 'Account: Sign In',
+        aliases: ['Sign In', 'Log In', 'Account Login'],
       },
       {
-        aliases: ['Sign Out', 'Log Out', 'Account Logout'],
         id: 'Layout.signOut',
         label: 'Account: Sign Out',
+        aliases: ['Sign Out', 'Log Out', 'Account Logout'],
       },
       {
-        aliases: ['Show Chat'],
         id: 'Layout.openChat',
         label: 'Layout: Open Chat',
+        aliases: ['Show Chat'],
       },
       {
-        aliases: ['Hide Chat'],
         id: 'Layout.closeChat',
         label: 'Layout: Close Chat',
+        aliases: ['Hide Chat'],
       },
     ]),
   )
@@ -39,9 +39,9 @@ test('getQuickPickMenuEntries includes the accounts view command', async () => {
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
   const entry = entries.find((item) => item.label === 'Accounts: Show Accounts')
   expect(entry).toMatchObject({
-    aliases: ['Account', 'Accounts'],
     id: 'Main.openUri',
     label: 'Accounts: Show Accounts',
+    aliases: ['Account', 'Accounts'],
   })
   expect(entry?.args).toEqual(['accounts:///1'])
   expect(entries.some((item) => item.label === 'Account: Sign In')).toBe(true)
@@ -52,9 +52,9 @@ test('getQuickPickMenuEntries includes reset view locations command', async () =
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    aliases: ['View: Reset View Locations'],
     id: 'Layout.resetViewLocations',
     label: 'Layout: Reset View Locations',
+    aliases: ['View: Reset View Locations'],
   })
 })
 
@@ -73,14 +73,14 @@ test('getQuickPickMenuEntries includes executable keybindings commands', async (
   expect(entries).toEqual(
     expect.arrayContaining([
       {
-        aliases: ['Open User Key Bindings', 'Keyboard Shortcuts', 'Key Bindings'],
         id: 'Preferences.openKeyBindingsJson',
+        aliases: ['Open User Key Bindings', 'Keyboard Shortcuts', 'Key Bindings'],
         label: 'Preferences: Open Keyboard Shortcuts (JSON)',
       },
       {
-        aliases: ['Set Key Bindings', 'Key Map', 'Key Mapping'],
         id: 'Main.openKeyBindings',
         label: 'Preferences: Open Default Key Bindings',
+        aliases: ['Set Key Bindings', 'Key Map', 'Key Mapping'],
       },
     ]),
   )
@@ -90,9 +90,9 @@ test('getQuickPickMenuEntries includes preview orientation command', async () =>
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    aliases: ['Toggle Preview Orientation', 'Stack Preview Areas'],
     id: 'Layout.togglePreviewOrientation',
     label: 'Preview: Toggle Orientation',
+    aliases: ['Toggle Preview Orientation', 'Stack Preview Areas'],
   })
 })
 
@@ -109,9 +109,9 @@ test('getQuickPickMenuEntries includes running extensions command', async () => 
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    args: ['running-extensions://'],
     id: 'Main.openUri',
     label: 'Developer: Show Running Extensions',
+    args: ['running-extensions://'],
   })
 })
 
@@ -119,9 +119,9 @@ test('getQuickPickMenuEntries includes workers view command', async () => {
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    args: ['workers:///1'],
     id: 'Main.openUri',
     label: 'Developer: Open Workers View',
+    args: ['workers:///1'],
   })
 })
 
@@ -129,10 +129,10 @@ test('getQuickPickMenuEntries includes secrets command', async () => {
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    aliases: ['Manage Secrets'],
-    args: ['secrets://'],
     id: 'Main.openUri',
     label: 'Preferences: Open Secrets',
+    args: ['secrets://'],
+    aliases: ['Manage Secrets'],
   })
 })
 
@@ -149,9 +149,9 @@ test('getQuickPickMenuEntries includes simple browser preview command', async ()
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    args: ['simple-browser://'],
     id: 'Layout.showPreview',
     label: 'Simple Browser: Open in Preview Area',
+    args: ['simple-browser://'],
   })
 })
 
@@ -159,9 +159,9 @@ test('getQuickPickMenuEntries includes simple browser history command', async ()
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    aliases: ['Open Browser History'],
     id: 'SimpleBrowser.openHistory',
     label: 'Simple Browser: Open History',
+    aliases: ['Open Browser History'],
   })
 })
 
@@ -169,10 +169,10 @@ test('getQuickPickMenuEntries includes Firefox cookie import command', async () 
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
 
   expect(entries).toContainEqual({
-    aliases: ['Open Cookie Importer'],
-    args: ['cookie-import-view:///'],
     id: 'Main.openUri',
     label: 'Simple Browser: Import Cookies from Firefox',
+    args: ['cookie-import-view:///'],
+    aliases: ['Open Cookie Importer'],
   })
 })
 
@@ -198,10 +198,10 @@ test('getQuickPickMenuEntries includes the outline view command', async () => {
   const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
   const entry = entries.find((item) => item.label === 'View: Show Outline')
   expect(entry).toEqual({
-    aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
-    args: ['Outline', true],
     id: 'Layout.openSideBarViewlet',
     label: 'View: Show Outline',
+    args: ['Outline', true],
+    aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
   })
 })
 

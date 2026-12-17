@@ -16,7 +16,7 @@ const getTestLinks = async (href) => {
   const response = await fetch(getTestOverviewUrl(href))
   const text = await response.text()
   const matches = text.matchAll(/href="\.\/([^"]+\.html)"/g)
-  return Array.from(matches, (match) => match[1])
+  return [...matches].map((match) => match[1])
 }
 
 const toTestName = (htmlFileName) => {

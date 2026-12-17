@@ -24,13 +24,13 @@ jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () =
 })
 jest.unstable_mockModule('../src/parts/FileSystem/FileSystem.js', () => {
   return {
-    mkdir: jest.fn(() => {
-      throw new Error('not implemented')
-    }),
     readFile: jest.fn(() => {
       throw new Error('not implemented')
     }),
     writeFile: jest.fn(() => {
+      throw new Error('not implemented')
+    }),
+    mkdir: jest.fn(() => {
       throw new Error('not implemented')
     }),
   }
@@ -38,10 +38,10 @@ jest.unstable_mockModule('../src/parts/FileSystem/FileSystem.js', () => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
-    assetDir: '',
     getPlatform: jest.fn(() => {
       return PlatformType.Remote
     }),
+    assetDir: '',
   }
 })
 
@@ -151,8 +151,9 @@ test('readFile - settings - error - file does not exist', async () => {
   FileSystem.readFile.mockImplementation((uri) => {
     if (i++ === 0) {
       throw new NodeError(FileSytemErrorCodes.ENOENT)
+    } else {
+      // ignore
     }
-    // ignore
   })
   expect(await FileSystemApp.readFile('settings.json')).toBe('{}')
   expect(FileSystem.writeFile).toHaveBeenCalledTimes(1)
@@ -194,8 +195,9 @@ test('writeFile - settings - error parent folder does not exist', async () => {
         FileSytemErrorCodes.ENOENT,
         'Failed to write to file "/test/app-name/settings.json": ENOENT: no such file or directory, open \'/test/app-name/settings.json\'',
       )
+    } else {
+      // ignore
     }
-    // ignore
   })
   await FileSystemApp.writeFile('settings.json', '')
   expect(FileSystem.writeFile).toHaveBeenCalledTimes(2)

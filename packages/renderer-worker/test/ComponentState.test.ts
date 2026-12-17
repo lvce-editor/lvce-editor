@@ -63,8 +63,8 @@ test('lists native and supported worker-backed components once', () => {
     {
       displayName: 'Editor',
       domAvailable: false,
-      editable: false,
       heapSnapshotAvailable: false,
+      editable: false,
       moduleId: 'Editor',
       savedStateAvailable: false,
       uid: 3,
@@ -72,8 +72,8 @@ test('lists native and supported worker-backed components once', () => {
     {
       displayName: 'Explorer',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'Explorer',
       savedStateAvailable: false,
       uid: 2,
@@ -81,8 +81,8 @@ test('lists native and supported worker-backed components once', () => {
     {
       displayName: 'Layout',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'Layout',
       savedStateAvailable: false,
       uid: 1,
@@ -110,8 +110,8 @@ test('uses a worker-backed component state availability check', () => {
     {
       displayName: 'ExtensionView (extension)',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'ExtensionView',
       savedStateAvailable: false,
       uid: 4,
@@ -135,8 +135,8 @@ test('labels extension views by title and sorts by display name then uid', () =>
     {
       displayName: 'Hetzner (extension)',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'ExtensionView',
       savedStateAvailable: false,
       uid: 2,
@@ -144,8 +144,8 @@ test('labels extension views by title and sorts by display name then uid', () =>
     {
       displayName: 'Hetzner (extension)',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'ExtensionView',
       savedStateAvailable: false,
       uid: 3,
@@ -153,8 +153,8 @@ test('labels extension views by title and sorts by display name then uid', () =>
     {
       displayName: 'Notes (extension)',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'ExtensionView',
       savedStateAvailable: false,
       uid: 1,
@@ -162,8 +162,8 @@ test('labels extension views by title and sorts by display name then uid', () =>
     {
       displayName: 'sample.untitled (extension)',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'ExtensionView',
       savedStateAvailable: false,
       uid: 4,
@@ -174,8 +174,8 @@ test('labels extension views by title and sorts by display name then uid', () =>
   expect(ComponentState.getComponents()[0]).toEqual({
     displayName: 'Bookmarks (extension)',
     domAvailable: false,
-    editable: true,
     heapSnapshotAvailable: false,
+    editable: true,
     moduleId: 'ExtensionView',
     savedStateAvailable: false,
     uid: 1,
@@ -256,8 +256,8 @@ test('reports unavailable, undefined, disposed and missing saved state explicitl
     factory: { saveState: jest.fn() },
     moduleId: 'Explorer',
     renderedState: { uid: 10 },
-    state: { uid: 10 },
     status: 'disposed',
+    state: { uid: 10 },
   })
   await expect(ComponentState.getSavedState(10)).rejects.toThrow('Component is disposed: 10')
 })
@@ -454,8 +454,8 @@ test('gets virtual DOM through the component API without rendering or changing s
     {
       displayName: 'TitleBar',
       domAvailable: true,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'TitleBar',
       savedStateAvailable: false,
       uid: 0.25,
@@ -502,8 +502,8 @@ test('exposes Layout state and renders edits through its component state hooks',
     {
       displayName: 'Layout',
       domAvailable: false,
-      editable: true,
       heapSnapshotAvailable: false,
+      editable: true,
       moduleId: 'Layout',
       savedStateAvailable: true,
       uid: 1,
@@ -526,13 +526,13 @@ test('exposes Layout state and renders edits through its component state hooks',
 })
 
 test('does not refresh unchanged state with the schema and reordered properties from the live file', async () => {
-  const state = { uid: 2, value: { a: 1, b: 2 } }
+  const state = { uid: 2, value: { b: 2, a: 1 } }
   const editor = { uid: 9, uri: 'live-component-state:///2.json' }
   ViewletStates.set(2, { factory: {}, moduleId: 'Explorer', renderedState: state, state })
   ViewletStates.set(9, { factory: {}, moduleId: 'EditorText', renderedState: editor, state: editor })
   jest
     .mocked(EditorWorker.invoke)
-    .mockResolvedValue(JSON.stringify({ $schema: 'live-component-state:///schemas/2.json', uid: 2, value: { a: 1, b: 2 } }))
+    .mockResolvedValue(JSON.stringify({ $schema: 'live-component-state:///schemas/2.json', value: { a: 1, b: 2 }, uid: 2 }))
   ViewletStates.setRenderedState(2, { ...state })
   await ComponentState.waitForRefreshes()
   expect(Viewlet.executeViewletCommand).not.toHaveBeenCalled()
@@ -541,8 +541,8 @@ test('does not refresh unchanged state with the schema and reordered properties 
 test('does not apply or render unchanged serialized worker state', async () => {
   const state = { uid: 2 }
   const factory = {
-    getComponentState: jest.fn(async () => ({ missing: undefined, selections: new Uint32Array([1, 2]), uid: 2 })),
     hasFunctionalRender: true,
+    getComponentState: jest.fn(async () => ({ uid: 2, selections: new Uint32Array([1, 2]), missing: undefined })),
     setComponentState: jest.fn(async () => state),
   }
   ViewletStates.set(2, { factory, moduleId: 'Explorer', renderedState: state, state })
@@ -565,15 +565,15 @@ test('applying changed component state renders content without moving focus', as
 
 const createDomComponent = () => {
   const state = { uid: 2 }
-  const dom = [{ childCount: 0, className: 'Explorer', type: 4 }]
+  const dom = [{ type: 4, childCount: 0, className: 'Explorer' }]
   const factory = { getComponentDom: jest.fn(async () => dom) }
-  ViewletStates.set(2, { factory, moduleId: 'Explorer', renderedState: state, state })
-  return { dom, factory, state }
+  ViewletStates.set(2, { factory, moduleId: 'Explorer', state, renderedState: state })
+  return { state, dom, factory }
 }
 
 test('edits virtual DOM without mutating component state', async () => {
   const { state } = createDomComponent()
-  const dom = [{ childCount: 0, className: 'Edited', type: 4 }]
+  const dom = [{ type: 4, childCount: 0, className: 'Edited' }]
   await ComponentState.setDom(2, dom)
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.setComponentDom', 2, dom)
   expect(ViewletStates.getState(2)).toBe(state)
@@ -582,7 +582,7 @@ test('edits virtual DOM without mutating component state', async () => {
 
 test('reads the displayed DOM preview and does not reapply unchanged editor content', async () => {
   const { factory } = createDomComponent()
-  const dom = [{ childCount: 0, className: 'Edited', type: 4 }]
+  const dom = [{ type: 4, childCount: 0, className: 'Edited' }]
   jest.mocked(RendererProcess.invoke).mockResolvedValue(dom)
   await expect(ComponentState.getDom(2)).resolves.toBe(dom)
   await ComponentState.setDom(2, dom)
@@ -591,21 +591,21 @@ test('reads the displayed DOM preview and does not reapply unchanged editor cont
 })
 
 test.each([
-  [{ childCount: 0, type: 9999 }],
+  [{ type: 9999, childCount: 0 }],
   [
-    { childCount: 1, type: 4 },
-    { childCount: 1, text: 'invalid', type: 12 },
-    { childCount: 0, type: 4 },
+    { type: 4, childCount: 1 },
+    { type: 12, childCount: 1, text: 'invalid' },
+    { type: 4, childCount: 0 },
   ],
-  [{ childCount: 0, text: 'text root', type: 12 }],
-  [{ childCount: 0, type: 100, uid: 2 }],
+  [{ type: 12, childCount: 0, text: 'text root' }],
+  [{ type: 100, childCount: 0, uid: 2 }],
   {},
   [],
-  [{ childCount: 1, type: 4 }],
-  [{ childCount: -1, type: 4 }],
+  [{ type: 4, childCount: 1 }],
+  [{ type: 4, childCount: -1 }],
   [
-    { childCount: 0, type: 4 },
-    { childCount: 0, type: 4 },
+    { type: 4, childCount: 0 },
+    { type: 4, childCount: 0 },
   ],
 ])('rejects malformed component DOM before changing the renderer: %j', async (dom) => {
   createDomComponent()
@@ -614,13 +614,13 @@ test.each([
 })
 
 test('refreshes state and DOM editors with their corresponding content', async () => {
-  const { dom, state } = createDomComponent()
+  const { state, dom } = createDomComponent()
   for (const [uid, uri] of [
     [9, 'live-component-state:///2.json'],
     [10, 'live-component-state:///dom/2.json'],
   ] as const) {
     const editor = { uid, uri }
-    ViewletStates.set(uid, { factory: {}, moduleId: 'EditorText', renderedState: editor, state: editor })
+    ViewletStates.set(uid, { factory: {}, moduleId: 'EditorText', state: editor, renderedState: editor })
   }
   jest.mocked(EditorWorker.invoke).mockImplementation(async (_method, uid) => JSON.stringify(uid === 9 ? state : dom))
   ViewletStates.setRenderedState(2, { ...state })
@@ -640,9 +640,9 @@ test('refreshes state and DOM editors with their corresponding content', async (
 })
 
 test('refreshes other DOM editors after a direct DOM edit', async () => {
-  const { dom, state } = createDomComponent()
+  const { state, dom } = createDomComponent()
   const editor = { uid: 10, uri: 'live-component-state:///dom/2.json' }
-  ViewletStates.set(10, { factory: {}, moduleId: 'EditorText', renderedState: editor, state: editor })
+  ViewletStates.set(10, { factory: {}, moduleId: 'EditorText', state: editor, renderedState: editor })
   const editedDom = [{ ...dom[0], className: 'Edited' }]
   jest.mocked(EditorWorker.invoke).mockResolvedValue(JSON.stringify(dom))
   jest.mocked(RendererProcess.invoke).mockResolvedValueOnce(undefined).mockResolvedValueOnce(undefined).mockResolvedValue(editedDom)

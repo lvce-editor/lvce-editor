@@ -69,14 +69,14 @@ test('getCommands registers worker commands, sub-widget commands, and local comm
 test('application settings changes pass the bundled font URL to the editor worker', async () => {
   editorWorkerInvoke.mockImplementation((method) => (method === 'Editor.getCommandIds' || method === 'Editor.renderDirect2' ? [] : undefined))
   const commands = await ViewletEditorTextCommands.getCommands()
-  await commands.handleSettingsChanged({ applicationId: 'source', uid: 42, uri: 'memfs:///main.ts' })
+  await commands.handleSettingsChanged({ uid: 42, applicationId: 'source', uri: 'memfs:///main.ts' })
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(2, 'Editor.handleSettingsChanged', 42, "url('/fonts/files/fira-code-latin-wght-normal.woff2')")
 })
 
 test('a DOM focus event selects its application editor even if the worker returns no focus diff', async () => {
   editorWorkerInvoke.mockImplementation((method) => (method === 'Editor.getCommandIds' || method === 'Editor.renderDirect2' ? [] : undefined))
   const commands = await ViewletEditorTextCommands.getCommands()
-  await commands.handleFocus({ applicationId: 'source', uid: 42, uri: 'memfs:///main.ts' })
+  await commands.handleFocus({ uid: 42, applicationId: 'source', uri: 'memfs:///main.ts' })
   expect(setFocus).toHaveBeenCalledWith(12, undefined, 42, 'Editor')
   expect(editorWorkerInvoke).toHaveBeenCalledWith('Editor.handleFocus', 42)
 })
@@ -475,7 +475,7 @@ test('application auto-closing dispatch uses the editor command state contract',
 test('refreshes hosted editor preferences after registration before requesting diagnostics', async () => {
   editorWorkerInvoke.mockImplementation(async () => [])
   const commands = await ViewletEditorTextCommands.getCommands()
-  await commands.loadContentLater({ applicationId: 'preview', uid: 42 })
+  await commands.loadContentLater({ uid: 42, applicationId: 'preview' })
   expect(commandExecute.mock.calls).toEqual([
     ['Viewlet.executeViewletCommand', 42, 'handleSettingsChanged'],
     ['Viewlet.executeViewletCommand', 42, 'updateDiagnostics'],
@@ -506,9 +506,9 @@ test('late hosted DOM focus responses preserve the newer application focus', asy
     return undefined
   })
   const commands = await ViewletEditorTextCommands.getCommands()
-  const source = commands.handleFocus({ applicationId: 'source', uid: 42, uri: 'memfs:///main.ts' })
+  const source = commands.handleFocus({ uid: 42, applicationId: 'source', uri: 'memfs:///main.ts' })
   await sourceStarted.promise
-  const preview = await commands.handleFocus({ applicationId: 'preview', uid: 43, uri: 'memfs:///example.txt' })
+  const preview = await commands.handleFocus({ uid: 43, applicationId: 'preview', uri: 'memfs:///example.txt' })
   pendingSource.resolve()
   const lateSource = await source
   expect(preview.commands).toEqual([['Viewlet.setText', 43, 'updated']])
@@ -565,8 +565,8 @@ test('layout resize retains initial patches and returns inline patches without q
     throw new Error(`unexpected method ${method}`)
   })
   const commands = await ViewletEditorTextCommands.getCommands()
-  const dimensions = { height: 200, width: 400, x: 20, y: 30 }
-  const editor = { commands: [initial], deltaY: 0, id: 42, itemHeight: 20, lines: [], rowHeight: 20, uid: 42, useFunctionalRendering: true }
+  const dimensions = { x: 20, y: 30, width: 400, height: 200 }
+  const editor = { uid: 42, id: 42, commands: [initial], useFunctionalRendering: true, lines: [], deltaY: 0, itemHeight: 20, rowHeight: 20 }
   const result = await commands.resize(editor, dimensions)
   expect(result).toMatchObject(dimensions)
   expect(result.commands).toEqual([initial, resized])
@@ -577,7 +577,8 @@ test('layout resize retains initial patches and returns inline patches without q
 test('pointer focus is emitted even when the worker reports no focus change', async () => {
   editorWorkerInvoke.mockImplementation((method) => {
     if (method === 'Editor.getCommandIds') return ['handleMouseDown']
-    if (method === 'Editor.renderDirect2' || method === 'Editor.handleMouseDownAndRender') return []
+    if (method === 'Editor.renderDirect2') return []
+    if (method === 'Editor.handleMouseDownAndRender') return []
     throw new Error(`unexpected method ${method}`)
   })
   const commands = await ViewletEditorTextCommands.getCommands()
@@ -633,11 +634,11 @@ test('an explicitly targeted color picker reaches the worker through the registe
     if (command !== 'Viewlet.executeViewletCommand') throw new Error(`Unexpected command: ${command}`)
     return Viewlet.executeViewletCommand(args[0], args[1], ...args.slice(2))
   })
-  Applications.create({ href: '', id: 'preview', layoutUid: 200, workspacePath: '', workspaceUri: 'memfs:///' })
+  Applications.create({ id: 'preview', layoutUid: 200, href: '', workspacePath: '', workspaceUri: 'memfs:///' })
   try {
-    const state = { applicationId: 'preview', id: 42, uid: 42, uri: 'memfs:///target.css' }
-    const factory = { Commands: await ViewletEditorTextCommands.getCommands(), name: 'EditorText' }
-    ViewletStates.set(42, { factory, moduleId: 'EditorText', renderedState: state, state })
+    const state = { id: 42, uid: 42, uri: 'memfs:///target.css', applicationId: 'preview' }
+    const factory = { name: 'EditorText', Commands: await ViewletEditorTextCommands.getCommands() }
+    ViewletStates.set(42, { moduleId: 'EditorText', factory, state, renderedState: state })
     await GetActiveEditor.openColorPicker(42, '#ff8800', 'preview')
     expect(editorWorkerInvoke).toHaveBeenCalledWith('Editor.openColorPicker', 42, '#ff8800')
     expect(editorWorkerInvoke).toHaveBeenCalledWith('Editor.renderDirect2', 42, false)

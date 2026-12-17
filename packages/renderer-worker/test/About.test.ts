@@ -16,10 +16,10 @@ test('showAbout - electron', async () => {
   jest.resetModules()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
+      platform: PlatformType.Electron,
       getPlatform: () => {
         return PlatformType.Electron
       },
-      platform: PlatformType.Electron,
     }
   })
   const About = await import('../src/parts/About/About.js')
@@ -34,10 +34,10 @@ test('showAbout - web', async () => {
   jest.resetModules()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
+      platform: PlatformType.Web,
       getPlatform: () => {
         return PlatformType.Web
       },
-      platform: PlatformType.Web,
     }
   })
   const About = await import('../src/parts/About/About.js')

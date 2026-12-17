@@ -6,17 +6,17 @@ import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
 beforeAll(() => {
   ViewletStates.reset()
   ViewletStates.set(ViewletModuleId.EditorText, {
-    factory: {},
-    renderedState: {
-      lines: [],
-      selections: EditorSelection.fromRange(0, 0, 0, 0),
-      uri: '',
-    },
     state: {
+      uri: '',
       lines: [],
       selections: EditorSelection.fromRange(0, 0, 0, 0),
-      uri: '',
     },
+    renderedState: {
+      uri: '',
+      lines: [],
+      selections: EditorSelection.fromRange(0, 0, 0, 0),
+    },
+    factory: {},
   })
 })
 

@@ -616,13 +616,11 @@ export class LanguageServerConnection {
         this.initializationProgressWasStarted = true
         this.initializationProgressStarted.resolve()
       } else if (message.method === 'client/registerCapability') {
-        await Promise.all(
-          (message.params?.registrations ?? []).map(async (registration: any) => {
-            if (registration.method === 'workspace/didChangeWatchedFiles') {
-              await this.fileWatcher?.register(registration.id, registration.registerOptions.watchers)
-            }
-          }),
-        )
+        await Promise.all((message.params?.registrations ?? []).map(async (registration: any) => {
+          if (registration.method === 'workspace/didChangeWatchedFiles') {
+            await this.fileWatcher?.register(registration.id, registration.registerOptions.watchers)
+          }
+        }))
       } else if (message.method === 'client/unregisterCapability') {
         // The field is spelled this way in the LSP specification.
         for (const registration of message.params?.unregisterations ?? []) {

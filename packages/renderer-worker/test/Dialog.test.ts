@@ -25,11 +25,11 @@ beforeEach(() => {
 test('showMessage - electron', async () => {
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
-      assetDir: '',
+      platform: PlatformType.Electron,
       getPlatform: jest.fn(() => {
         return PlatformType.Electron
       }),
-      platform: PlatformType.Electron,
+      assetDir: '',
     }
   })
   jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => {
@@ -43,8 +43,8 @@ test('showMessage - electron', async () => {
   ElectronDialog.showMessageBox.mockImplementation(() => {})
   await Dialog.showMessage(
     {
-      codeFrame: '',
       message: 'Error: Oops',
+      codeFrame: '',
       stack: '',
     },
     [],
@@ -65,11 +65,11 @@ test('openFile - web', async () => {
   }
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
-      assetDir: '',
+      platform: PlatformType.Web,
       getPlatform: jest.fn(() => {
         return PlatformType.Web
       }),
-      platform: PlatformType.Web,
+      assetDir: '',
     }
   })
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
@@ -98,8 +98,8 @@ test('openFile - web - opens cloneable fallback File as read-only', async () => 
   const file = new File(['selected content'], 'test.txt', { type: 'text/plain' })
   const fallbackFile = { file, kind: 'file', name: file.name, readonly: true }
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({
-    assetDir: '',
     getPlatform: () => PlatformType.Web,
+    assetDir: '',
   }))
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({
     execute: jest.fn((command) => (command === 'FilePicker.showFilePicker' ? [fallbackFile] : undefined)),
@@ -114,11 +114,11 @@ test('openFile - web - opens cloneable fallback File as read-only', async () => 
 test('openFile - web - canceled', async () => {
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
-      assetDir: '',
+      platform: PlatformType.Web,
       getPlatform: jest.fn(() => {
         return PlatformType.Web
       }),
-      platform: PlatformType.Web,
+      assetDir: '',
     }
   })
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
@@ -143,8 +143,8 @@ test('openFile - electron opens the selected file URI', async () => {
   const showOpenDialog = jest.fn<(title: string, properties: string[]) => Promise<string | undefined>>().mockResolvedValue(uri)
   const execute = jest.fn()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({
-    assetDir: '',
     getPlatform: () => PlatformType.Electron,
+    assetDir: '',
   }))
   jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showOpenDialog }))
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute }))
@@ -158,8 +158,8 @@ test('openFile - electron does not open when the dialog is canceled', async () =
   const showOpenDialog = jest.fn<(title: string, properties: string[]) => Promise<string | undefined>>().mockResolvedValue(undefined)
   const execute = jest.fn()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({
-    assetDir: '',
     getPlatform: () => PlatformType.Electron,
+    assetDir: '',
   }))
   jest.unstable_mockModule('../src/parts/ElectronDialog/ElectronDialog.js', () => ({ showOpenDialog }))
   jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute }))
@@ -171,11 +171,11 @@ test('openFile - electron does not open when the dialog is canceled', async () =
 test.skip('close - web', async () => {
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
-      assetDir: '',
+      platform: PlatformType.Web,
       getPlatform: jest.fn(() => {
         return PlatformType.Web
       }),
-      platform: PlatformType.Web,
+      assetDir: '',
     }
   })
   jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => {
@@ -187,8 +187,8 @@ test.skip('close - web', async () => {
   const Dialog = await import('../src/parts/Dialog/Dialog.js')
   await Dialog.showMessage(
     {
-      codeFrame: '',
       message: 'Error: Oops',
+      codeFrame: '',
       stack: '',
     },
     [],

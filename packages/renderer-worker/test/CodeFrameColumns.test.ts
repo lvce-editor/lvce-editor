@@ -8,8 +8,8 @@ test('basic usage', () => {
   expect(
     CodeFrameColumns.create(rawLines, {
       start: {
-        column: 16,
         line: 2,
+        column: 16,
       },
     }),
   ).toEqual(['  1 | class Foo {', '> 2 |   constructor()', '    |                ^', '  3 | };'].join('\n'))
@@ -32,8 +32,8 @@ test('maximum context lines and padding', () => {
   expect(
     CodeFrameColumns.create(rawLines, {
       start: {
-        column: 2,
         line: 7,
+        column: 2,
       },
     }),
   ).toEqual(
@@ -66,8 +66,8 @@ test('no unnecessary padding due to one-off errors', () => {
   expect(
     CodeFrameColumns.create(rawLines, {
       start: {
-        column: 2,
         line: 6,
+        column: 2,
       },
     }),
   ).toEqual(
@@ -87,7 +87,7 @@ test('tabs', () => {
   const rawLines = ['\tclass Foo {', '\t  \t\t    constructor\t(\t)', '\t};'].join('\n')
   expect(
     CodeFrameColumns.create(rawLines, {
-      start: { column: 25, line: 2 },
+      start: { line: 2, column: 25 },
     }),
   ).toEqual(['  1 | \tclass Foo {', '> 2 | \t  \t\t    constructor\t(\t)', '    | \t  \t\t               \t \t ^', '  3 | \t};'].join('\n'))
 })
@@ -110,7 +110,7 @@ test('opts.linesAbove', () => {
     CodeFrameColumns.create(
       rawLines,
       {
-        start: { column: 2, line: 7 },
+        start: { line: 7, column: 2 },
       },
       { linesAbove: 1 },
     ),
@@ -136,8 +136,8 @@ test('opts.linesBelow', () => {
       rawLines,
       {
         start: {
-          column: 2,
           line: 7,
+          column: 2,
         },
       },
       { linesBelow: 1 },
@@ -159,7 +159,7 @@ test('opts.linesAbove and opts.linesBelow', () => {
     '  return a + b',
     '}',
   ].join('\n')
-  expect(CodeFrameColumns.create(rawLines, { start: { column: 2, line: 7 } }, { linesAbove: 1, linesBelow: 1 })).toEqual(
+  expect(CodeFrameColumns.create(rawLines, { start: { line: 7, column: 2 } }, { linesAbove: 1, linesBelow: 1 })).toEqual(
     ['  6 |  * @returns Number', '> 7 |  */', '    |  ^', '  8 |'].join('\n'),
   )
 })
@@ -185,7 +185,7 @@ test('opts.linesBelow single line', () => {
 
 test('basic usage, new API', () => {
   const rawLines = ['class Foo {', '  constructor()', '};'].join('\n')
-  expect(CodeFrameColumns.create(rawLines, { start: { column: 16, line: 2 } })).toEqual(
+  expect(CodeFrameColumns.create(rawLines, { start: { line: 2, column: 16 } })).toEqual(
     ['  1 | class Foo {', '> 2 |   constructor()', '    |                ^', '  3 | };'].join('\n'),
   )
 })
@@ -194,8 +194,8 @@ test('mark multiple columns', () => {
   const rawLines = ['class Foo {', '  constructor()', '};'].join('\n')
   expect(
     CodeFrameColumns.create(rawLines, {
-      end: { column: 16, line: 2 },
-      start: { column: 3, line: 2 },
+      start: { line: 2, column: 3 },
+      end: { line: 2, column: 16 },
     }),
   ).toEqual(['  1 | class Foo {', '> 2 |   constructor()', '    |   ^^^^^^^^^^^^^', '  3 | };'].join('\n'))
 })
@@ -204,8 +204,8 @@ test('mark multiple columns across lines', () => {
   const rawLines = ['class Foo {', '  constructor() {', '  }', '};'].join('\n')
   expect(
     CodeFrameColumns.create(rawLines, {
-      end: { column: 3, line: 3 },
-      start: { column: 17, line: 2 },
+      start: { line: 2, column: 17 },
+      end: { line: 3, column: 3 },
     }),
   ).toEqual(['  1 | class Foo {', '> 2 |   constructor() {', '    |                 ^', '> 3 |   }', '    | ^^^', '  4 | };'].join('\n'))
 })
@@ -214,8 +214,8 @@ test('mark multiple columns across multiple lines', () => {
   const rawLines = ['class Foo {', '  constructor() {', '    console.log(arguments);', '  }', '};'].join('\n')
   expect(
     CodeFrameColumns.create(rawLines, {
-      end: { column: 3, line: 4 },
-      start: { column: 17, line: 2 },
+      start: { line: 2, column: 17 },
+      end: { line: 4, column: 3 },
     }),
   ).toEqual(
     [
@@ -233,7 +233,7 @@ test('mark multiple columns across multiple lines', () => {
 
 test('mark across multiple lines without columns', () => {
   const rawLines = ['class Foo {', '  constructor() {', '    console.log(arguments);', '  }', '};'].join('\n')
-  expect(CodeFrameColumns.create(rawLines, { end: { line: 4 }, start: { line: 2 } })).toEqual(
+  expect(CodeFrameColumns.create(rawLines, { start: { line: 2 }, end: { line: 4 } })).toEqual(
     ['  1 | class Foo {', '> 2 |   constructor() {', '> 3 |     console.log(arguments);', '> 4 |   }', '  5 | };'].join('\n'),
   )
 })
@@ -243,7 +243,7 @@ test('opts.message', () => {
   expect(
     CodeFrameColumns.create(
       rawLines,
-      { start: { column: 16, line: 2 } },
+      { start: { line: 2, column: 16 } },
       {
         message: 'Missing {',
       },
@@ -270,8 +270,8 @@ test('opts.message with multiple lines', () => {
     CodeFrameColumns.create(
       rawLines,
       {
-        end: { column: 3, line: 4 },
-        start: { column: 17, line: 2 },
+        start: { line: 2, column: 17 },
+        end: { line: 4, column: 3 },
       },
       {
         message: 'something about the constructor body',
@@ -296,7 +296,7 @@ test('opts.message with multiple lines without columns', () => {
   expect(
     CodeFrameColumns.create(
       rawLines,
-      { end: { line: 4 }, start: { line: 2 } },
+      { start: { line: 2 }, end: { line: 4 } },
       {
         message: 'something about the constructor body',
       },

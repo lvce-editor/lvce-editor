@@ -21,11 +21,7 @@ export const getRemoteHomepage = (remote, hosts = { 'github.com': 'https://githu
     }
   }
   if (!hosts || typeof hosts !== 'object') return ''
-  const configuredHost = Object.hasOwn(hosts, host)
-    ? host
-    : /^[^.]+\.github\.com$/.test(host) && Object.hasOwn(hosts, 'github.com')
-      ? 'github.com'
-      : ''
+  const configuredHost = Object.hasOwn(hosts, host) ? host : host.match(/^[^.]+\.github\.com$/) && Object.hasOwn(hosts, 'github.com') ? 'github.com' : ''
   if (!configuredHost) return ''
   const base = hosts[configuredHost]
   if (typeof base !== 'string') return ''

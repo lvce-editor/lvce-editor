@@ -90,13 +90,13 @@ test('dispatched layout commands distinguish layout state from the cache key', a
   const ApplicationRegistry = await import('../src/parts/ApplicationRegistry/ApplicationRegistry.ts')
   const ViewletStates = await import('../src/parts/ViewletStates/ViewletStates.js')
   const ViewletManager = await import('../src/parts/ViewletManager/ViewletManager.js')
-  const state = { applicationId: 'command-cache-test', uid: 987 }
-  ApplicationRegistry.create({ href: '', id: state.applicationId, layoutUid: state.uid, workspacePath: '', workspaceUri: '' })
+  const state = { uid: 987, applicationId: 'command-cache-test' }
+  ApplicationRegistry.create({ id: state.applicationId, layoutUid: state.uid, workspacePath: '', workspaceUri: '', href: '' })
   ViewletStates.set(state.uid, {
-    factory: { Commands: { getAllQuickPickMenuEntries: ViewletLayout.getAllQuickPickMenuEntries }, hasFunctionalRender: true, render: [] },
-    moduleId: 'Layout',
-    renderedState: state,
     state,
+    renderedState: state,
+    moduleId: 'Layout',
+    factory: { hasFunctionalRender: true, render: [], Commands: { getAllQuickPickMenuEntries: ViewletLayout.getAllQuickPickMenuEntries } },
   })
   try {
     const invoke = (...args) => ViewletManager.executeForApplication(state.applicationId, 'Layout.getAllQuickPickMenuEntries', ...args)

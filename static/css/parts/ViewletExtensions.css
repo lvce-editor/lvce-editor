@@ -95,10 +95,7 @@
 }
 
 .Extensions:not(:has(.ListItems:focus-within)) .ExtensionActive {
-  background: var(
-    --ListInactiveSelectionBackground,
-    var(--ListActiveSelectionBackground, color-mix(in srgb, var(--WorkbenchForeground) 12%, transparent))
-  );
+  background: var(--ListInactiveSelectionBackground, var(--ListActiveSelectionBackground, color-mix(in srgb, var(--WorkbenchForeground) 12%, transparent)));
 }
 
 .ExtensionListItem[data-state='disabled'] {

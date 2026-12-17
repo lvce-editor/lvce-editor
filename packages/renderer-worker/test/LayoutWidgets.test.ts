@@ -6,10 +6,10 @@ import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
 const createLayout = () => {
   const state = ViewletLayout.create(1)
   ViewletStates.set(1, {
-    factory: {},
-    moduleId: 'Layout',
-    renderedState: state,
     state,
+    renderedState: state,
+    moduleId: 'Layout',
+    factory: {},
   })
   ViewletStates.set('Layout', ViewletStates.getInstance(1))
   return state
@@ -63,7 +63,7 @@ test('reconcile creates and populates widgets before Layout references them, the
   const commands = LayoutWidgets.reconcile([
     ['Viewlet.focusSelector', 20, '.Input'],
     ['Viewlet.createFunctionalRoot', 'FindWidget', 20, true],
-    ['Viewlet.setDom2', 20, [{ childCount: 0, type: 1 }]],
+    ['Viewlet.setDom2', 20, [{ type: 1, childCount: 0 }]],
     ['Viewlet.setWidgets', 10, 1, [20]],
   ])
 
@@ -96,10 +96,10 @@ test('reconcile disposes roots created by a stale declaration', () => {
   ViewletStates.setRenderedState('Layout', declared.newState)
   const dispose = jest.fn()
   ViewletStates.set(20, {
-    factory: { dispose },
-    moduleId: 'FindWidget',
-    renderedState: { uid: 20 },
     state: { uid: 20 },
+    renderedState: { uid: 20 },
+    moduleId: 'FindWidget',
+    factory: { dispose },
   })
 
   const commands = LayoutWidgets.reconcile([

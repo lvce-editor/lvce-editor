@@ -2,7 +2,7 @@
   "compilerOptions": {
     "lib": ["esnext"],
     "target": "esnext",
-    "module": "nodenext",
+    "module": "NodeNext",
     "types": ["node"],
     "moduleResolution": "nodenext",
     "isolatedModules": true,

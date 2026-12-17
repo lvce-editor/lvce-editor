@@ -1,34 +1,34 @@
 import { expect, test } from '@jest/globals'
 import * as DomEventListenerFunctions from '../src/parts/DomEventListenerFunctions/DomEventListenerFunctions.js'
-import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 import * as SideBarLocationType from '../src/parts/SideBarLocationType/SideBarLocationType.js'
+import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 
 const getProgressDom = (workspaceProgressMessage: string, workspaceProgressKind?: 'container') => {
   const state = {
     activityBarVisible: false,
     browserFullWidth: undefined,
-    mainId: 1,
     mainVisible: true,
+    mainId: 1,
     mountedViewletsBySource: {},
-    panelId: -1,
     panelSashVisible: false,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
-    secondaryPreviewId: -1,
+    previewId: -1,
     secondaryPreviewSashVisible: false,
     secondaryPreviewVisible: false,
-    secondarySideBarId: -1,
+    secondaryPreviewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
     widgetReferences: [],
     workspaceProgressKind,
     workspaceProgressMessage,
@@ -52,25 +52,25 @@ const parseVirtualDom = (dom: readonly any[]) => {
 test('getLayoutVirtualDom renders sashes with tabIndex -1', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: 2,
+    mainId: 1,
     panelSashVisible: true,
     panelVisible: true,
-    previewActionsUid: 6,
-    previewId: 3,
+    panelId: 2,
     previewSashVisible: true,
+    previewActionsUid: 6,
     previewVisible: true,
-    secondarySideBarId: 4,
+    previewId: 3,
     secondarySideBarVisible: true,
-    sideBarId: 5,
+    secondarySideBarId: 4,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: true,
     sideBarVisible: true,
-    statusBarId: -1,
+    sideBarId: 5,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
   }
 
   // @ts-ignore
@@ -84,25 +84,25 @@ test('getLayoutVirtualDom renders sashes with tabIndex -1', () => {
     expect.arrayContaining([
       expect.objectContaining({
         className: 'Viewlet Sash SashVertical SashSideBar',
-        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
         onDblClick: DomEventListenerFunctions.HandleSashDoubleClick,
         tabIndex: -1,
+        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
       }),
       expect.objectContaining({
         className: 'Viewlet Sash SashVertical SashSecondarySideBar',
-        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
         tabIndex: -1,
+        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
       }),
       expect.objectContaining({
         className: 'Viewlet Sash SashVertical SashPreview',
-        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
         onDblClick: DomEventListenerFunctions.HandleSashPreviewDoubleClick,
         tabIndex: -1,
+        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
       }),
       expect.objectContaining({
         className: 'Viewlet Sash SashHorizontal SashPanel',
-        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
         tabIndex: -1,
+        onContextMenu: DomEventListenerFunctions.HandleContextMenu,
       }),
     ]),
   )
@@ -117,7 +117,7 @@ test('getLayoutVirtualDom renders sashes with tabIndex -1', () => {
     type: 100,
     uid: 6,
   })
-  expect(dom).toContainEqual(expect.objectContaining({ childCount: 1, className: 'PreviewAreaContent' }))
+  expect(dom).toContainEqual(expect.objectContaining({ className: 'PreviewAreaContent', childCount: 1 }))
 })
 
 test('getLayoutVirtualDom overlays the workspace with remote SSH progress', () => {
@@ -125,20 +125,20 @@ test('getLayoutVirtualDom overlays the workspace with remote SSH progress', () =
   const dom = getProgressDom('Installing the LVCE Editor server…')
   const overlay = dom.find((node) => node.className === 'WorkspaceProgressOverlay')
 
-  expect(overlay).toMatchObject({ childCount: 1, className: 'WorkspaceProgressOverlay' })
+  expect(overlay).toMatchObject({ className: 'WorkspaceProgressOverlay', childCount: 1 })
   expect(dom).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Loading Remote SSH Workspace…',
-      ariaModal: true,
       className: 'WorkspaceProgressDialog',
       role: 'dialog',
+      ariaModal: true,
     }),
   )
   expect(dom).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Cancel opening Remote SSH workspace',
-      onClick: DomEventListenerFunctions.HandleClickCancelWorkspaceProgress,
       title: 'Cancel opening Remote SSH workspace',
+      onClick: DomEventListenerFunctions.HandleClickCancelWorkspaceProgress,
     }),
   )
   expect(dom.map((node) => node.text).filter(Boolean)).toEqual(['Loading Remote SSH Workspace…', 'Installing the LVCE Editor server…'])
@@ -152,16 +152,16 @@ test('getLayoutVirtualDom labels container progress and preserves long stage tex
   expect(dom).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Reopening in Container…',
-      ariaModal: true,
       className: 'WorkspaceProgressDialog',
       role: 'dialog',
+      ariaModal: true,
     }),
   )
   expect(dom).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Cancel reopening in container',
-      onClick: DomEventListenerFunctions.HandleClickCancelWorkspaceProgress,
       title: 'Cancel reopening in container',
+      onClick: DomEventListenerFunctions.HandleClickCancelWorkspaceProgress,
     }),
   )
   expect(dom.map((node) => node.text).filter(Boolean)).toEqual(['Reopening in Container…', stage])
@@ -170,24 +170,24 @@ test('getLayoutVirtualDom labels container progress and preserves long stage tex
 test('getLayoutVirtualDom does not render the preview close button when preview is hidden', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: -1,
+    mainId: 1,
     panelSashVisible: false,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
-    secondarySideBarId: -1,
+    previewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
   }
 
   // @ts-ignore
@@ -200,24 +200,24 @@ test('getLayoutVirtualDom does not render the preview close button when preview 
 test('getLayoutVirtualDom renders the panel sash when the panel is hidden', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: -1,
+    mainId: 1,
     panelSashVisible: true,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
-    secondarySideBarId: -1,
+    previewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: 2,
+    sideBarId: -1,
     statusBarVisible: true,
-    titleBarId: -1,
+    statusBarId: 2,
     titleBarVisible: false,
+    titleBarId: -1,
   }
 
   // @ts-ignore
@@ -234,27 +234,27 @@ test('getLayoutVirtualDom renders the panel sash when the panel is hidden', () =
 test('getLayoutVirtualDom places the panel before the status bar', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: 2,
+    mainId: 1,
     panelSashVisible: false,
     panelVisible: true,
-    previewId: -1,
+    panelId: 2,
     previewSashVisible: false,
     previewVisible: false,
-    secondaryPreviewId: -1,
+    previewId: -1,
     secondaryPreviewSashVisible: false,
     secondaryPreviewVisible: false,
-    secondarySideBarId: -1,
+    secondaryPreviewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: 3,
+    sideBarId: -1,
     statusBarVisible: true,
-    titleBarId: -1,
+    statusBarId: 3,
     titleBarVisible: false,
+    titleBarId: -1,
   }
 
   // @ts-ignore
@@ -272,25 +272,25 @@ test.each([
 ])('getLayoutVirtualDom places the preview beside the main workbench column with the side bar on the %s', (_name, sideBarLocation) => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: 4,
+    mainId: 1,
     panelSashVisible: false,
     panelVisible: true,
+    panelId: 4,
     previewActionsUid: 3,
-    previewId: 2,
     previewSashVisible: true,
     previewVisible: true,
-    secondarySideBarId: -1,
+    previewId: 2,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: 5,
+    sideBarId: -1,
     statusBarVisible: true,
-    titleBarId: 10,
+    statusBarId: 5,
     titleBarVisible: true,
+    titleBarId: 10,
   }
 
   // @ts-ignore
@@ -312,28 +312,28 @@ test.each([
 test('getLayoutVirtualDom renders an independently closable secondary preview', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: -1,
+    mainId: 1,
     panelSashVisible: false,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
+    previewId: -1,
     secondaryPreviewActionsUid: 7,
-    secondaryPreviewId: 6,
     secondaryPreviewSashVisible: true,
     secondaryPreviewVisible: true,
-    secondarySideBarId: -1,
+    secondaryPreviewId: 6,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
   }
 
   // @ts-ignore
@@ -359,30 +359,30 @@ test('getLayoutVirtualDom renders an independently closable secondary preview', 
 test('getLayoutVirtualDom groups vertically stacked preview areas', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: -1,
+    mainId: 1,
     panelSashVisible: false,
     panelVisible: false,
+    panelId: -1,
     previewActionsUid: -1,
-    previewId: 2,
     previewOrientation: 'vertical',
     previewSashVisible: true,
     previewVisible: true,
+    previewId: 2,
     secondaryPreviewActionsUid: -1,
-    secondaryPreviewId: 3,
     secondaryPreviewSashVisible: true,
     secondaryPreviewVisible: true,
-    secondarySideBarId: -1,
+    secondaryPreviewId: 3,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
   }
 
   // @ts-ignore
@@ -405,25 +405,25 @@ test('getLayoutVirtualDom groups vertically stacked preview areas', () => {
 test('getLayoutVirtualDom renders visible widgets as the final Workbench children', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
+    mainId: 1,
     mountedViewletsBySource: { 50: [10] },
-    panelId: -1,
     panelSashVisible: false,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
-    secondarySideBarId: -1,
+    previewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
     widgetReferences: [
       { parentUid: 10, uid: 20 },
       { parentUid: 11, uid: 21 },
@@ -441,25 +441,25 @@ test('getLayoutVirtualDom renders visible widgets as the final Workbench childre
 test('getLayoutVirtualDom keeps title bar widgets mounted after editor mount references are published', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
+    mainId: 1,
     mountedViewletsBySource: { 50: [10] },
-    panelId: -1,
     panelSashVisible: false,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
-    secondarySideBarId: -1,
+    previewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: 6,
+    statusBarId: -1,
     titleBarVisible: true,
+    titleBarId: 6,
     widgetReferences: [
       { parentUid: 6, uid: 20 },
       { parentUid: 11, uid: 21 },
@@ -481,24 +481,24 @@ test('getLayoutVirtualDom keeps title bar widgets mounted after editor mount ref
 test('getLayoutVirtualDom keeps widgets visible before mounted viewlets are first published', () => {
   const state = {
     activityBarVisible: false,
-    mainId: 1,
     mainVisible: true,
-    panelId: -1,
+    mainId: 1,
     panelSashVisible: false,
     panelVisible: false,
-    previewId: -1,
+    panelId: -1,
     previewSashVisible: false,
     previewVisible: false,
-    secondarySideBarId: -1,
+    previewId: -1,
     secondarySideBarVisible: false,
-    sideBarId: -1,
+    secondarySideBarId: -1,
     sideBarLocation: SideBarLocationType.Left,
     sideBarSashVisible: false,
     sideBarVisible: false,
-    statusBarId: -1,
+    sideBarId: -1,
     statusBarVisible: false,
-    titleBarId: -1,
+    statusBarId: -1,
     titleBarVisible: false,
+    titleBarId: -1,
     widgetReferences: [{ parentUid: 10, uid: 20 }],
   }
 

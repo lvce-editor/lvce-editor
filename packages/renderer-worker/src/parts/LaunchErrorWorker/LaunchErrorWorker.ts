@@ -10,7 +10,7 @@ const getConfiguredWorkerUrl = () => {
   if (configuredWorkerUrl) {
     configuredWorkerUrl = '/remote' + configuredWorkerUrl
   }
-  configuredWorkerUrl ||= ErrorWorkerUrl.errorWorkerUrl
+  configuredWorkerUrl = configuredWorkerUrl || ErrorWorkerUrl.errorWorkerUrl
   if (IsProduction.isProduction) {
     configuredWorkerUrl = ErrorWorkerUrl.errorWorkerUrl
   }

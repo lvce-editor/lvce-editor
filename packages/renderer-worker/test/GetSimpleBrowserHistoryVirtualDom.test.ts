@@ -18,10 +18,10 @@ test('renders each history entry with its date, url, and remove button', () => {
 
   expect(getNodesByClassName(dom, 'SimpleBrowserHistoryEntry')).toHaveLength(2)
   expect(getNodesByClassName(dom, 'SimpleBrowserHistoryDate')[0]).toMatchObject({
-    dateTime: new Date(date).toISOString(),
     type: VirtualDomElements.Time,
+    dateTime: new Date(date).toISOString(),
   })
-  expect(dom).toContainEqual({ childCount: 0, text: new Date(date).toLocaleString(), type: VirtualDomElements.Text })
+  expect(dom).toContainEqual({ type: VirtualDomElements.Text, text: new Date(date).toLocaleString(), childCount: 0 })
   expect(dom).toContainEqual({
     childCount: 1,
     className: 'SimpleBrowserHistoryUrl',
@@ -33,10 +33,10 @@ test('renders each history entry with its date, url, and remove button', () => {
     title: 'https://newer.example/docs',
     type: VirtualDomElements.A,
   })
-  expect(dom).toContainEqual({ childCount: 0, text: 'https://newer.example/docs', type: VirtualDomElements.Text })
+  expect(dom).toContainEqual({ type: VirtualDomElements.Text, text: 'https://newer.example/docs', childCount: 0 })
   expect(getNodesByClassName(dom, 'Button ButtonSecondary SimpleBrowserHistoryRemove')[0]).toMatchObject({
-    ariaLabel: 'Remove https://newer.example/docs from history',
     'data-index': 0,
+    ariaLabel: 'Remove https://newer.example/docs from history',
     onClick: DomEventListenerFunctions.HandleClickSimpleBrowserHistoryRemove,
   })
 })
@@ -59,18 +59,18 @@ test('filters entries by url while retaining their original removal index', () =
     target: '_blank',
     type: VirtualDomElements.A,
   })
-  expect(dom).toContainEqual({ childCount: 0, text: 'https://matching.example', type: VirtualDomElements.Text })
+  expect(dom).toContainEqual({ type: VirtualDomElements.Text, text: 'https://matching.example', childCount: 0 })
 })
 
 test('renders an empty state', () => {
   const dom = GetSimpleBrowserHistoryVirtualDom.getSimpleBrowserHistoryVirtualDom([], '')
 
   expect(dom).toContainEqual({
-    childCount: 1,
-    className: 'SimpleBrowserHistoryEmpty',
     type: VirtualDomElements.P,
+    className: 'SimpleBrowserHistoryEmpty',
+    childCount: 1,
   })
-  expect(dom).toContainEqual({ childCount: 0, text: 'No history entries', type: VirtualDomElements.Text })
+  expect(dom).toContainEqual({ type: VirtualDomElements.Text, text: 'No history entries', childCount: 0 })
 })
 
 test('renders a bounded window and keeps the first, middle, and final history entries reachable', () => {

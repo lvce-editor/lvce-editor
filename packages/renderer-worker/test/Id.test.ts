@@ -12,9 +12,9 @@ test('generate', () => {
 
 test('worker ranges do not collide with renderer ids or later ranges', () => {
   expect(Id.create()).toBe(1)
-  expect(Id.reserve(2 ** 32)).toEqual({ end: 2 ** 32 + 1, start: 2 })
+  expect(Id.reserve(2 ** 32)).toEqual({ start: 2, end: 2 ** 32 + 1 })
   expect(Id.create()).toBe(2 ** 32 + 2)
-  expect(Id.reserve(10)).toEqual({ end: 2 ** 32 + 12, start: 2 ** 32 + 3 })
+  expect(Id.reserve(10)).toEqual({ start: 2 ** 32 + 3, end: 2 ** 32 + 12 })
 })
 
 test.each([0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])('invalid range size %s does not consume ids', (count) => {

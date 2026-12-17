@@ -17,8 +17,8 @@ export const launchMainAreaWorker = async () => {
   let ipc = await IpcParent.create({
     id,
     method: IpcParentType.ModuleWorkerAndWorkaroundForChromeDevtoolsBug,
-    name: 'Main Area Worker',
     url: configuredWorkerUrl,
+    name: 'Main Area Worker',
   })
   if (ShouldUsePreloadedWorker.shouldUsePreloadedWorker('mainAreaWorker')) {
     ipc = IpcParentWithModuleWorkerAndWorkaroundForChromeDevtoolsBug.wrap(Transferrable.acquire(id))

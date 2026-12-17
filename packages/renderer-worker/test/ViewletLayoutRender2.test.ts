@@ -5,17 +5,17 @@ const ViewletLayoutRender2 = await import('../src/parts/ViewletLayout/ViewletLay
 test('renderCss throws for invalid layout bounds', () => {
   const oldState = {} as any
   const newState = {
-    activityBarWidth: undefined,
-    panelHeight: NaN,
-    panelWidth: NaN,
-    previewLeft: NaN,
-    previewWidth: NaN,
-    secondarySideBarLeft: NaN,
-    secondarySideBarWidth: NaN,
-    sideBarLeft: undefined,
-    sideBarWidth: undefined,
-    titleBarHeight: undefined,
     uid: 1,
+    activityBarWidth: undefined,
+    panelHeight: Number.NaN,
+    panelWidth: Number.NaN,
+    sideBarWidth: undefined,
+    secondarySideBarWidth: Number.NaN,
+    titleBarHeight: undefined,
+    previewLeft: Number.NaN,
+    previewWidth: Number.NaN,
+    sideBarLeft: undefined,
+    secondarySideBarLeft: Number.NaN,
   } as any
 
   expect(() => ViewletLayoutRender2.render[1].apply(oldState, newState)).toThrow(new Error('expected value to be of type number'))
@@ -24,23 +24,23 @@ test('renderCss throws for invalid layout bounds', () => {
 test('renderCss serializes valid layout bounds', () => {
   const oldState = {} as any
   const newState = {
+    uid: 1,
     activityBarWidth: 48,
     panelHeight: 200,
-    panelTop: 200,
     panelWidth: 800,
-    previewHeight: 765,
+    sideBarWidth: 240.2,
+    secondarySideBarWidth: 299.6,
+    titleBarHeight: 35,
+    panelTop: 200,
     previewLeft: 799.6,
+    previewHeight: 765,
     previewWidth: 400,
-    secondaryPreviewHeight: 765,
     secondaryPreviewLeft: 1200,
     secondaryPreviewTop: 35,
+    secondaryPreviewHeight: 765,
     secondaryPreviewWidth: 0,
-    secondarySideBarLeft: 700.2,
-    secondarySideBarWidth: 299.6,
     sideBarLeft: 48.4,
-    sideBarWidth: 240.2,
-    titleBarHeight: 35,
-    uid: 1,
+    secondarySideBarLeft: 700.2,
   } as any
 
   const result = ViewletLayoutRender2.render[1].apply(oldState, newState)
@@ -85,28 +85,28 @@ test('renderCss serializes valid layout bounds', () => {
 test('renderCss serializes explicit application bounds', () => {
   const oldState = {} as any
   const newState = {
-    activityBarWidth: 48,
+    uid: 1,
     applicationId: 'preview',
     explicitBounds: true,
+    windowWidth: 480,
+    windowHeight: 320,
+    activityBarWidth: 48,
     panelHeight: 200,
-    panelTop: 200,
     panelWidth: 800,
-    previewHeight: 285,
+    sideBarWidth: 240.2,
+    secondarySideBarWidth: 299.6,
+    titleBarHeight: 35,
+    panelTop: 200,
     previewLeft: 799.6,
-    previewVisible: true,
+    previewHeight: 285,
     previewWidth: 400,
-    secondaryPreviewHeight: 285,
+    previewVisible: true,
     secondaryPreviewLeft: 1200,
     secondaryPreviewTop: 35,
+    secondaryPreviewHeight: 285,
     secondaryPreviewWidth: 0,
-    secondarySideBarLeft: 700.2,
-    secondarySideBarWidth: 299.6,
     sideBarLeft: 48.4,
-    sideBarWidth: 240.2,
-    titleBarHeight: 35,
-    uid: 1,
-    windowHeight: 320,
-    windowWidth: 480,
+    secondarySideBarLeft: 700.2,
   } as any
 
   const result = ViewletLayoutRender2.render[1].apply(oldState, newState)

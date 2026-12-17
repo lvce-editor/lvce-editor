@@ -3,10 +3,11 @@ import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.
 export const {
   ActivityBar,
   Commands,
-  create,
   Css,
-  dispose,
   Events,
+  Variables,
+  create,
+  dispose,
   getCommands,
   getComponentDom,
   getComponentState,
@@ -32,5 +33,4 @@ export const {
   resize,
   saveState,
   setComponentState,
-  Variables,
 } = createWorkerViewlet({ workerId: 'activityBar' })

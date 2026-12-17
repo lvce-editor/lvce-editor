@@ -1,6 +1,6 @@
 import { expect, jest, test } from '@jest/globals'
-import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 import * as SideBarLocationType from '../src/parts/SideBarLocationType/SideBarLocationType.js'
+import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 
 const disposeFunctional = jest.fn((_uid: number) => [])
 const activityBarInvoke = jest.fn<(...args: unknown[]) => Promise<unknown[]>>(async () => [])
@@ -134,7 +134,7 @@ test('returning from a cold AI-native reload creates missing IDE parts before re
   const saved = ViewletLayout.saveState(focused.newState)
   const reloaded = ViewletLayout.loadContent(ViewletLayout.create(2), {
     ...saved,
-    Layout: { bounds: { windowHeight: state.windowHeight, windowWidth: state.windowWidth } },
+    Layout: { bounds: { windowWidth: state.windowWidth, windowHeight: state.windowHeight } },
   })
   viewletLoad.mockClear()
   const result = await ViewletLayout.leaveSideBarFocusMode(reloaded)
@@ -151,7 +151,7 @@ test('a fresh direct chat route selects chat in the default window without an ap
   location.href = 'https://example.com/chat-view-2/chat/'
   try {
     const restored = ViewletLayout.loadContent(ViewletLayout.create(517), {
-      Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
+      Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
     })
     expect(restored.aiNativeLayout).toBe(true)
     expect(restored.sideBarView).toBe('chat2.views.chat')
@@ -163,14 +163,14 @@ test('a fresh direct chat route selects chat in the default window without an ap
 test('returning to an initialized IDE reuses its existing workbench parts', async () => {
   const state = {
     ...createState(),
-    activityBarId: 12,
     mainId: 11,
+    activityBarId: 12,
+    sideBarId: 13,
+    secondarySideBarId: 14,
+    titleBarId: 15,
+    statusBarId: 16,
     panelId: 17,
     previewId: 18,
-    secondarySideBarId: 14,
-    sideBarId: 13,
-    statusBarId: 16,
-    titleBarId: 15,
   }
   const focused = await ViewletLayout.enterSideBarFocusMode(state, 'primary', true)
   viewletLoad.mockClear()
@@ -186,7 +186,7 @@ test('toggleSideBar toggles Chat 2 sessions in AI-native layout', async () => {
   const result = await ViewletLayout.toggleSideBar(aiNativeState)
 
   expect(commandExecute).toHaveBeenCalledWith('ExtensionHost.executeCommand', 'chat2.toggleSessionsList')
-  expect(result).toEqual({ commands: [], newState: aiNativeState })
+  expect(result).toEqual({ newState: aiNativeState, commands: [] })
 })
 
 test('leaveSideBarFocusMode restores the secondary side bar width', async () => {
@@ -258,7 +258,7 @@ test('AI-native layout is restored while keeping the IDE layout available to ret
   const saved = ViewletLayout.saveState(focused.newState)
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
     ...saved,
-    Layout: { bounds: { windowHeight: state.windowHeight, windowWidth: state.windowWidth } },
+    Layout: { bounds: { windowWidth: state.windowWidth, windowHeight: state.windowHeight } },
   })
 
   expect(saved.aiNativeLayout).toBe(true)
@@ -266,6 +266,7 @@ test('AI-native layout is restored while keeping the IDE layout available to ret
     expect.objectContaining({
       aiNativeLayout: true,
       sideBarFocusMode: true,
+      sideBarFocusModeTarget: 'primary',
       sideBarFocusModeLayout: expect.objectContaining({
         activityBarVisible: true,
         mainVisible: true,
@@ -273,10 +274,9 @@ test('AI-native layout is restored while keeping the IDE layout available to ret
         sideBarVisible: true,
         sideBarWidth: state.sideBarWidth,
       }),
-      sideBarFocusModeTarget: 'primary',
       sideBarWidth: state.windowWidth - 48,
-      statusBarVisible: false,
       titleBarVisible: false,
+      statusBarVisible: false,
     }),
   )
 
@@ -284,19 +284,19 @@ test('AI-native layout is restored while keeping the IDE layout available to ret
   expect(returnedToIde.newState).toEqual(
     expect.objectContaining({
       aiNativeLayout: false,
+      sideBarFocusMode: false,
+      sideBarWidth: state.sideBarWidth,
       mainVisible: true,
       panelVisible: true,
-      sideBarFocusMode: false,
       sideBarVisible: true,
-      sideBarWidth: state.sideBarWidth,
     }),
   )
 })
 
 test('the startup chat layout opens Chat from a saved IDE layout', () => {
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
     initialLayoutMode: 'chat',
-    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
     sideBarView: 'Explorer',
     sideBarVisible: false,
   })
@@ -305,18 +305,18 @@ test('the startup chat layout opens Chat from a saved IDE layout', () => {
     expect.objectContaining({
       aiNativeLayout: true,
       mainVisible: false,
-      sideBarFocusModeLayout: expect.objectContaining({ sideBarVisible: false }),
       sideBarView: 'chat2.views.chat',
       sideBarVisible: true,
+      sideBarFocusModeLayout: expect.objectContaining({ sideBarVisible: false }),
     }),
   )
 })
 
 test('the startup IDE layout overrides a saved chat layout', () => {
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
-    aiNativeLayout: true,
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
     initialLayoutMode: 'ide',
-    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
+    aiNativeLayout: true,
     sideBarView: 'chat2.views.chat',
     sideBarWidth: 360,
   })
@@ -327,27 +327,27 @@ test('the startup IDE layout overrides a saved chat layout', () => {
 
 test('a mobile standalone launch opens Chat 2 in the AI-native layout', () => {
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
-    Layout: { bounds: { isStandalone: true, windowHeight: 844, windowWidth: 390 } },
+    Layout: { bounds: { isStandalone: true, windowWidth: 390, windowHeight: 844 } },
   })
 
   expect(restored).toEqual(
     expect.objectContaining({
       aiNativeLayout: true,
       sideBarFocusMode: true,
+      sideBarView: 'chat2.views.chat',
+      sideBarVisible: true,
       sideBarFocusModeLayout: expect.objectContaining({
         mainVisible: true,
         sideBarVisible: true,
         sideBarWidth: expect.any(Number),
       }),
-      sideBarView: 'chat2.views.chat',
-      sideBarVisible: true,
     }),
   )
 })
 
 test('standalone launches on desktop retain the IDE layout', () => {
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
-    Layout: { bounds: { isStandalone: true, windowHeight: 800, windowWidth: 1200 } },
+    Layout: { bounds: { isStandalone: true, windowWidth: 1200, windowHeight: 800 } },
   })
 
   expect(restored.aiNativeLayout).toBeFalsy()
@@ -361,16 +361,16 @@ test.each([
   const state = createState()
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
     ...savedState,
-    Layout: { bounds: { windowHeight: state.windowHeight, windowWidth: state.windowWidth } },
+    Layout: { bounds: { windowWidth: state.windowWidth, windowHeight: state.windowHeight } },
   })
 
   expect(restored.aiNativeLayout).toBeFalsy()
   expect(restored).toEqual(
     expect.objectContaining({
-      mainVisible: true,
       sideBarFocusMode: false,
-      statusBarVisible: true,
+      mainVisible: true,
       titleBarVisible: true,
+      statusBarVisible: true,
     }),
   )
 })
@@ -379,16 +379,16 @@ test('hidden layout visibility commands are no-ops while focus mode is active', 
   const focused = await ViewletLayout.enterSideBarFocusMode(createState())
 
   expect(await ViewletLayout.hidePanel(focused.newState)).toEqual({
-    commands: [],
     newState: focused.newState,
+    commands: [],
   })
   expect(await ViewletLayout.showActivityBar(focused.newState)).toEqual({
-    commands: [],
     newState: focused.newState,
+    commands: [],
   })
   expect(await ViewletLayout.hideActivityBar(focused.newState)).toEqual({
-    commands: [],
     newState: focused.newState,
+    commands: [],
   })
 })
 
@@ -399,8 +399,8 @@ test('enterSideBarFocusMode is a no-op when the side bar is hidden', async () =>
   }
 
   expect(await ViewletLayout.enterSideBarFocusMode(state)).toEqual({
-    commands: [],
     newState: state,
+    commands: [],
   })
 })
 
@@ -411,8 +411,8 @@ test('enterSideBarFocusMode is a no-op when the secondary side bar is hidden', a
   }
 
   expect(await ViewletLayout.enterSideBarFocusMode(state, 'secondary')).toEqual({
-    commands: [],
     newState: state,
+    commands: [],
   })
 })
 
@@ -423,33 +423,33 @@ test.each([SideBarLocationType.Left, SideBarLocationType.Right])(
     const result = await ViewletLayout.enterSideBarFocusMode(state, 'primary', true)
     expect(result.newState).toEqual(
       expect.objectContaining({
-        activityBarLeft: sideBarLocation === SideBarLocationType.Right ? 1152 : 0,
-        activityBarVisible: true,
-        activityBarWidth: 48,
         aiNativeLayout: true,
-        sideBarHeight: 800,
-        sideBarLeft: sideBarLocation === SideBarLocationType.Right ? 0 : 48,
+        activityBarVisible: true,
         sideBarLocation,
-        sideBarTop: 0,
+        activityBarLeft: sideBarLocation === SideBarLocationType.Right ? 1152 : 0,
+        activityBarWidth: 48,
+        sideBarLeft: sideBarLocation === SideBarLocationType.Right ? 0 : 48,
         sideBarWidth: 1152,
-        statusBarVisible: false,
+        sideBarTop: 0,
+        sideBarHeight: 800,
         titleBarVisible: false,
+        statusBarVisible: false,
       }),
     )
     expect(getLayoutVirtualDom(result.newState)[0].className.includes('AiNativeLayoutRight')).toBe(sideBarLocation === SideBarLocationType.Right)
-    const resized = LayoutPoints.getPoints({ ...result.newState, windowHeight: 600, windowWidth: 900 })
+    const resized = LayoutPoints.getPoints({ ...result.newState, windowWidth: 900, windowHeight: 600 })
     expect(resized.sideBarWidth).toBe(852)
     expect(resized.activityBarLeft).toBe(sideBarLocation === SideBarLocationType.Right ? 852 : 0)
     const restored = await ViewletLayout.leaveSideBarFocusMode(resized)
     expect(restored.newState).toEqual(
       expect.objectContaining({
         aiNativeLayout: false,
-        sideBarLocation: state.sideBarLocation,
         sideBarWidth: state.sideBarWidth,
-        statusBarVisible: true,
+        sideBarLocation: state.sideBarLocation,
         titleBarVisible: true,
-        windowHeight: 600,
+        statusBarVisible: true,
         windowWidth: 900,
+        windowHeight: 600,
       }),
     )
   },
@@ -511,15 +511,15 @@ test('AI-native activity bar visibility survives reload and exiting AI-native re
   const saved = ViewletLayout.saveState(hidden.newState)
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
     ...saved,
-    Layout: { bounds: { windowHeight: state.windowHeight, windowWidth: state.windowWidth } },
+    Layout: { bounds: { windowWidth: state.windowWidth, windowHeight: state.windowHeight } },
   })
 
   expect(restored).toEqual(
     expect.objectContaining({
+      aiNativeLayout: true,
+      aiNativeActivityBarVisible: false,
       activityBarVisible: false,
       activityBarWidth: 0,
-      aiNativeActivityBarVisible: false,
-      aiNativeLayout: true,
       sideBarWidth: state.windowWidth,
     }),
   )
@@ -527,20 +527,20 @@ test('AI-native activity bar visibility survives reload and exiting AI-native re
   const returnedToIde = await ViewletLayout.leaveSideBarFocusMode(restored)
   expect(returnedToIde.newState).toEqual(
     expect.objectContaining({
+      aiNativeLayout: false,
+      aiNativeActivityBarVisible: false,
       activityBarVisible: true,
       activityBarWidth: 48,
-      aiNativeActivityBarVisible: false,
-      aiNativeLayout: false,
     }),
   )
 })
 
 test('restoring AI-native chat keeps the primary chat when the secondary default is also chat', async () => {
-  const state = { ...createState(), secondarySideBarView: 'chat2.views.chat', sideBarView: 'chat2.views.chat' }
+  const state = { ...createState(), sideBarView: 'chat2.views.chat', secondarySideBarView: 'chat2.views.chat' }
   const focused = await ViewletLayout.enterSideBarFocusMode(state, 'primary', true)
   const restored = ViewletLayout.loadContent(ViewletLayout.create(2), {
     ...ViewletLayout.saveState(focused.newState),
-    Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } },
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
   })
   expect(restored.sideBarView).toBe('chat2.views.chat')
   expect(restored.aiNativeLayout).toBe(true)
@@ -556,7 +556,7 @@ test('a fresh application at the chat route opens chat without saved layout stat
     workspaceUri: '',
   })
   try {
-    const restored = ViewletLayout.loadContent(ViewletLayout.create(9501), { Layout: { bounds: { windowHeight: 800, windowWidth: 1200 } } })
+    const restored = ViewletLayout.loadContent(ViewletLayout.create(9501), { Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } } })
     expect(restored.sideBarView).toBe('chat2.views.chat')
     expect(restored.aiNativeLayout).toBe(true)
   } finally {

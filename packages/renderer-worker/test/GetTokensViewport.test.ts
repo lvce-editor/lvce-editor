@@ -18,10 +18,10 @@ const TokenizePlainText = await import('../src/parts/TokenizePlainText/TokenizeP
 
 test('getTokensViewport', () => {
   const editor = {
-    invalidStartIndex: 0,
-    lineCache: [],
     lines: ['1', '2', '3'],
     tokenizer: TokenizePlainText,
+    lineCache: [],
+    invalidStartIndex: 0,
   }
   const startLineIndex = 0
   const endLineIndex = 3
@@ -51,48 +51,48 @@ test('getTokensViewport', () => {
 
 test.skip('getTokensViewport - determine embedded languages', () => {
   const defaultTokenizer = {
-    hasArrayReturn: true,
     initialLineState: {},
+    TokenMap: {
+      0: 'A',
+      1: 'Embedded',
+    },
+    hasArrayReturn: true,
     tokenizeLine(line) {
       switch (line) {
         case 'A':
           return {
-            embeddedLanguage: 'a',
-            embeddedLanguageEnd: 1,
-            embeddedLanguageStart: 0,
-            state: 1,
             tokens: [0, 1],
+            embeddedLanguage: 'a',
+            state: 1,
+            embeddedLanguageStart: 0,
+            embeddedLanguageEnd: 1,
           }
         case 'B':
           return {
-            embeddedLanguage: 'b',
-            embeddedLanguageEnd: 1,
-            embeddedLanguageStart: 0,
-            state: 1,
             tokens: [0, 1],
+            embeddedLanguage: 'b',
+            state: 1,
+            embeddedLanguageStart: 0,
+            embeddedLanguageEnd: 1,
           }
         case 'C':
           return {
-            embeddedLanguage: 'c',
-            embeddedLanguageEnd: 1,
-            embeddedLanguageStart: 0,
-            state: 1,
             tokens: [0, 1],
+            embeddedLanguage: 'c',
+            state: 1,
+            embeddedLanguageStart: 0,
+            embeddedLanguageEnd: 1,
           }
         default:
           throw new Error(`unexpected line ${line}`)
       }
     },
-    TokenMap: {
-      0: 'A',
-      1: 'Embedded',
-    },
   }
   const editor = {
-    invalidStartIndex: 0,
-    lineCache: [],
     lines: ['A', 'B', 'C'],
     tokenizer: defaultTokenizer,
+    lineCache: [],
+    invalidStartIndex: 0,
   }
   const startLineIndex = 0
   const endLineIndex = 3
@@ -103,19 +103,19 @@ test.skip('getTokensViewport - determine embedded languages', () => {
   expect(GetTokensViewport.getTokensViewport(editor, startLineIndex, endLineIndex)).toEqual({
     embeddedResults: [
       {
+        TokenMap: [],
         isFull: false,
         result: {},
-        TokenMap: [],
       },
       {
+        TokenMap: [],
         isFull: false,
         result: {},
-        TokenMap: [],
       },
       {
+        TokenMap: [],
         isFull: false,
         result: {},
-        TokenMap: [],
       },
     ],
     tokenizersToLoad: ['a', 'b', 'c'],
@@ -150,51 +150,51 @@ test.skip('getTokensViewport - determine embedded languages', () => {
 
 test.skip('getTokensViewport - tokenize with embedded language', () => {
   const defaultTokenizer = {
-    hasArrayReturn: true,
     initialLineState: {},
+    TokenMap: {
+      0: 'A',
+      1: 'Embedded',
+    },
     tokenizeLine(line) {
       switch (line) {
         case 'A':
           return {
-            embeddedLanguage: 'a',
-            embeddedLanguageEnd: 1,
-            embeddedLanguageStart: 0,
-            state: 1,
             tokens: [0, 1],
+            embeddedLanguage: 'a',
+            state: 1,
+            embeddedLanguageStart: 0,
+            embeddedLanguageEnd: 1,
           }
         default:
           throw new Error(`unexpected line ${line}`)
       }
     },
-    TokenMap: {
-      0: 'A',
-      1: 'Embedded',
-    },
+    hasArrayReturn: true,
   }
   const editor = {
-    invalidStartIndex: 0,
-    lineCache: [],
     lines: ['A'],
     tokenizer: defaultTokenizer,
+    lineCache: [],
+    invalidStartIndex: 0,
   }
   const startLineIndex = 0
   const endLineIndex = 1
   const testTokenizer = {
     hasArrayReturn: true,
+    TokenMap: {
+      0: 'A',
+    },
     tokenizeLine: jest.fn((line) => {
       switch (line) {
         case 'A':
           return {
-            state: 1,
             tokens: [0, 1],
+            state: 1,
           }
         default:
           throw new Error('unexpected line')
       }
     }),
-    TokenMap: {
-      0: 'A',
-    },
   }
   // @ts-ignore
   Tokenizer.getTokenizer.mockImplementation((languageId) => {
@@ -208,13 +208,13 @@ test.skip('getTokensViewport - tokenize with embedded language', () => {
   expect(GetTokensViewport.getTokensViewport(editor, startLineIndex, endLineIndex)).toEqual({
     embeddedResults: [
       {
+        TokenMap: {
+          0: 'A',
+        },
         isFull: true,
         result: {
           state: 1,
           tokens: [0, 1],
-        },
-        TokenMap: {
-          0: 'A',
         },
       },
     ],
@@ -237,64 +237,64 @@ test.skip('getTokensViewport - tokenize with embedded language', () => {
 
 test.skip('getTokensViewport - tokenize with embedded language and empty lines', () => {
   const defaultTokenizer = {
-    hasArrayReturn: true,
     initialLineState: {},
+    TokenMap: {
+      0: 'A',
+      1: 'Embedded',
+    },
     tokenizeLine(line) {
       switch (line) {
-        case '':
-        case 'B':
-          return {
-            embeddedLanguage: 'b',
-            embeddedLanguageEnd: line.length,
-            embeddedLanguageStart: 0,
-            state: 1,
-            tokens: [0, line.length],
-          }
         case 'A':
           return {
-            state: 1,
             tokens: [0, line.length],
+            state: 1,
+          }
+        case 'B':
+        case '':
+          return {
+            tokens: [0, line.length],
+            embeddedLanguage: 'b',
+            state: 1,
+            embeddedLanguageStart: 0,
+            embeddedLanguageEnd: line.length,
           }
         default:
           throw new Error(`unexpected line ${line}`)
       }
     },
-    TokenMap: {
-      0: 'A',
-      1: 'Embedded',
-    },
+    hasArrayReturn: true,
   }
   const editor = {
-    invalidStartIndex: 0,
-    lineCache: [],
     lines: ['A', 'B', '', 'B', 'A'],
     tokenizer: defaultTokenizer,
+    lineCache: [],
+    invalidStartIndex: 0,
   }
   const startLineIndex = 0
   const endLineIndex = 4
   const tokenizerB = {
     hasArrayReturn: true,
-    initialLineState: {},
+    TokenMap: {
+      0: 'B',
+    },
     tokenizeLine: jest.fn((line) => {
       switch (line) {
-        case '':
-          return {
-            state: 1,
-            tokens: [0],
-          }
         case 'B':
           return {
-            state: 1,
             // @ts-ignore
             tokens: [0, line.length],
+            state: 1,
+          }
+        case '':
+          return {
+            tokens: [0],
+            state: 1,
           }
         default:
           throw new Error('unexpected line')
       }
     }),
-    TokenMap: {
-      0: 'B',
-    },
+    initialLineState: {},
   }
   // @ts-ignore
   Tokenizer.getTokenizer.mockImplementation((languageId) => {
@@ -308,30 +308,30 @@ test.skip('getTokensViewport - tokenize with embedded language and empty lines',
   expect(GetTokensViewport.getTokensViewport(editor, startLineIndex, endLineIndex)).toEqual({
     embeddedResults: [
       {
+        TokenMap: {
+          0: 'B',
+        },
         isFull: true,
         result: {
           state: 1,
           tokens: [0, 1],
         },
-        TokenMap: {
-          0: 'B',
-        },
       },
       {
+        TokenMap: [],
         isFull: true,
         result: {
           tokens: [],
         },
-        TokenMap: [],
       },
       {
+        TokenMap: {
+          0: 'B',
+        },
         isFull: true,
         result: {
           state: 1,
           tokens: [0, 1],
-        },
-        TokenMap: {
-          0: 'B',
         },
       },
     ],

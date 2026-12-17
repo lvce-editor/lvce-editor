@@ -32,8 +32,7 @@ jest.unstable_mockModule('../src/parts/PlatformPaths/PlatformPaths.js', () => ({
 
 const InstallExtension = await import('../src/parts/InstallExtension/InstallExtension.js')
 const Platform = await import('../src/parts/Platform/Platform.js')
-const badStatusCodeErrorRegex =
-  /Failed to install extension "test-author.test-extension": Failed to download "http:\/\/localhost:\d+\/download\/test-author.test-extension": Response code 404 \(Not Found\)/
+const badStatusCodeErrorRegex = /Failed to install extension "test-author.test-extension": Failed to download "http:\/\/localhost:\d+\/download\/test-author.test-extension": Response code 404 \(Not Found\)/
 const invalidCompressedObjectErrorRegex = /^Failed to install extension "test-author.test-extension": Failed to extract .* unexpected end of file/
 
 const getTmpDir = (): any => {
@@ -162,7 +161,9 @@ test.skip('install should fail when the server sends a bad status code', async (
   Platform.getExtensionsPath.mockImplementation(() => tmpDir)
   // @ts-ignore
   Platform.getCachedExtensionsPath.mockImplementation(() => tmpDir2)
-  await expect(InstallExtension.installExtension('test-author.test-extension')).rejects.toThrow(badStatusCodeErrorRegex)
+  await expect(InstallExtension.installExtension('test-author.test-extension')).rejects.toThrow(
+    badStatusCodeErrorRegex,
+  )
 })
 
 // TODO test is flaky
@@ -195,5 +196,7 @@ test.skip('install should fail when the server sends an invalid compressed objec
   const tmpDir = await getTmpDir()
   // @ts-ignore
   Platform.getExtensionsPath.mockImplementation(() => tmpDir)
-  await expect(InstallExtension.installExtension('test-author.test-extension')).rejects.toThrow(invalidCompressedObjectErrorRegex)
+  await expect(InstallExtension.installExtension('test-author.test-extension')).rejects.toThrow(
+    invalidCompressedObjectErrorRegex,
+  )
 })

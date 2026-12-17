@@ -18,11 +18,11 @@ test('renders split terminals in order and forwards terminal presses', () => {
 
   expect(dom).toEqual([
     {
-      childCount: 2,
-      className: MergeClassNames.mergeClassNames('Viewlet', 'Terminals'),
       'data-uid': undefined,
       onDragOver: 'handleDragOver',
       onDrop: 'handleDrop',
+      childCount: 2,
+      className: MergeClassNames.mergeClassNames('Viewlet', 'Terminals'),
       onMouseDown: DomEventListenerFunctions.HandleMouseDown,
       type: VirtualDomElements.Div,
     },
@@ -54,23 +54,23 @@ test('renders terminal tabs with switch commands', () => {
 
   expect(dom).toContainEqual(
     expect.objectContaining({
-      className: 'TerminalTab',
       'data-index': 0,
+      className: 'TerminalTab',
       onClick: DomEventListenerFunctions.HandleClickTab,
     }),
   )
   expect(dom).toContainEqual(
     expect.objectContaining({
-      className: 'TerminalTab TerminalTabSelected TerminalTabGroupStart',
       'data-index': 1,
+      className: 'TerminalTab TerminalTabSelected TerminalTabGroupStart',
       onClick: DomEventListenerFunctions.HandleClickTab,
     }),
   )
   expect(dom).toContainEqual(
     expect.objectContaining({
-      className: 'TerminalTabKill',
       'data-command': 'killTerminalTab',
       'data-index': 0,
+      className: 'TerminalTabKill',
       onClick: DomEventListenerFunctions.HandleClickTerminalTabAction,
     }),
   )
@@ -180,7 +180,7 @@ test('does not render terminal tabs or sash for a single terminal', () => {
     y: 20,
   })
 
-  expect(dom[0]).toMatchObject({ childCount: 1, onDragOver: 'handleDragOver', onDrop: 'handleDrop' })
+  expect(dom[0]).toMatchObject({ childCount: 1, onDrop: 'handleDrop', onDragOver: 'handleDragOver' })
   expect(dom).not.toEqual(expect.arrayContaining([expect.objectContaining({ className: 'TerminalTabs' })]))
   expect(dom).not.toEqual(expect.arrayContaining([expect.objectContaining({ className: 'Sash SashVertical TerminalTabsSash' })]))
   expect(dom).toContainEqual({ type: VirtualDomElements.Reference, uid: 41 })

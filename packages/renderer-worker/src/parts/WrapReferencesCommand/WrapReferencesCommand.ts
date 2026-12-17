@@ -1,7 +1,7 @@
-import * as NameAnonymousFunction from '../NameAnonymousFunction/NameAnonymousFunction.js'
 import * as ReferencesWorker from '../ReferencesWorker/ReferencesWorker.js'
-import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
+import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
+import * as NameAnonymousFunction from '../NameAnonymousFunction/NameAnonymousFunction.js'
 
 export const wrapReferencesCommand = (key: string) => {
   const fn = async (state, ...args) => {
@@ -18,8 +18,8 @@ export const wrapReferencesCommand = (key: string) => {
     const latest = ViewletStates.getState(ViewletModuleId.References)
     return {
       ...latest,
-      actionsDom,
       commands,
+      actionsDom,
     }
   }
   NameAnonymousFunction.nameAnonymousFunction(fn, `References/${key}`)

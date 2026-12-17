@@ -8,23 +8,23 @@ test('handleWheel - scroll down', () => {
     ...VirtualList.create({
       itemHeight: 62,
     }),
+    items: [1, 2, 3],
+    height: 124,
     deltaY: 0,
     finalDeltaY: 3 * 62 - 124,
-    height: 124,
-    items: [1, 2, 3],
   }
   expect(VirtualListHandleWheel.handleWheel(state, WheelEventType.DomDeltaPixel, 62)).toMatchObject({
-    deltaY: 62,
     minLineY: 1,
+    deltaY: 62,
   })
 })
 
 test('handleWheel - scroll up', () => {
   const state = {
     ...VirtualList.create({ itemHeight: 62 }),
-    deltaY: 62,
-    height: 124,
     items: [1, 2, 3],
+    height: 124,
+    deltaY: 62,
   }
   expect(VirtualListHandleWheel.handleWheel(state, WheelEventType.DomDeltaPixel, -62)).toMatchObject({
     deltaY: 0,

@@ -19,11 +19,15 @@ test('delivers an open request to the most recently connected window', async () 
 })
 
 test('reports when no connected window is waiting', () => {
-  expect(RemoteCli.open({ kind: 'folder', path: '/home/test/project' })).toBe(false)
+  expect(RemoteCli.open({ kind: 'folder', path: '/home/test/project' })).toBe(
+    false,
+  )
 })
 
 test('rejects invalid requests', () => {
-  expect(() => RemoteCli.open({ kind: 'folder', path: 'relative' })).toThrow('Invalid remote CLI open request')
+  expect(() => RemoteCli.open({ kind: 'folder', path: 'relative' })).toThrow(
+    'Invalid remote CLI open request',
+  )
 })
 
 test('expires disconnected window waiters', async () => {
@@ -33,5 +37,7 @@ test('expires disconnected window waiters', async () => {
   await jest.advanceTimersByTimeAsync(1000)
 
   await expect(request).resolves.toBeUndefined()
-  expect(RemoteCli.open({ kind: 'folder', path: '/home/test/project' })).toBe(false)
+  expect(RemoteCli.open({ kind: 'folder', path: '/home/test/project' })).toBe(
+    false,
+  )
 })

@@ -19,11 +19,11 @@ jest.unstable_mockModule('../src/parts/PanelWorker/PanelWorker.js', () => {
     invoke: async (method, ...args) => {
       panelWorkerInvocations.push([method, ...args])
       switch (method) {
+        case 'Panel.toggleView':
+          return undefined
         case 'Panel.diff2':
         case 'Panel.render2':
           return []
-        case 'Panel.toggleView':
-          return undefined
         default:
           throw new Error(`unexpected panel worker method ${method}`)
       }
@@ -82,9 +82,9 @@ test.each([true, false])('adds a focused terminal after revealing existing termi
     ...ViewletLayout.create(1),
     panelView: 'Problems',
     panelVisible: true,
-    panelVisible: panelVisible,
   }
 
+  state.panelVisible = panelVisible
   const result = await ViewletLayout.openIntegratedTerminal(state, 'file:///workspace/folder')
 
   expect(executeViewletCommand).toHaveBeenCalledWith(state.uid, 'showPanel', 'Terminals')
@@ -157,7 +157,7 @@ test('renders the output panel before selecting the requested channel', async ()
   const result = await pending
 
   expect(commandExecute).toHaveBeenCalledWith('Output.selectChannel', 'Window')
-  expect(result).toEqual({ commands: [], newState: state })
+  expect(result).toEqual({ newState: state, commands: [] })
 })
 
 test('focuses the output content after selecting the requested channel', async () => {
@@ -206,7 +206,7 @@ test('terminal execution waits for the panel and preserves process arguments', a
   const panelRendered = Promise.withResolvers<void>()
   executeViewletCommand.mockImplementation(() => panelRendered.promise)
   const state = ViewletLayout.create(1)
-  const execution = { args: ['/workspace/a ; $(touch nope).js'], command: 'node', cwd: '/workspace' }
+  const execution = { command: 'node', args: ['/workspace/a ; $(touch nope).js'], cwd: '/workspace' }
   const pending = ViewletLayout.runInTerminal(state, execution)
   expect(commandExecute).not.toHaveBeenCalled()
   panelRendered.resolve()
@@ -216,7 +216,7 @@ test('terminal execution waits for the panel and preserves process arguments', a
 
 test('terminal execution targets its owning application', async () => {
   const state = { ...ViewletLayout.create(1), applicationId: 'preview' }
-  const execution = { args: ['/workspace/test.sh'], command: 'bash', cwd: '/workspace' }
+  const execution = { command: 'bash', args: ['/workspace/test.sh'], cwd: '/workspace' }
   await ViewletLayout.runInTerminal(state, execution)
   expect(executeForApplication).toHaveBeenCalledWith('preview', 'Terminals.addTerminal', execution.cwd, { ...execution, keepOpen: true })
   expect(commandExecute).not.toHaveBeenCalled()

@@ -27,11 +27,11 @@ jest.unstable_mockModule('../src/parts/IconTheme/IconTheme.js', () => {
 
 jest.unstable_mockModule('../src/parts/Workspace/Workspace.js', () => {
   return {
-    pathBaseName(path) {
-      return path.slice(path.lastIndexOf('/') + 1)
-    },
     state: {
       workspacePath: '/test',
+    },
+    pathBaseName(path) {
+      return path.slice(path.lastIndexOf('/') + 1)
     },
   }
 })

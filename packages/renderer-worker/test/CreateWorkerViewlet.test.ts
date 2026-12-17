@@ -421,7 +421,8 @@ test('returns preview runtime diagnostics without treating them as viewlet state
 test('updates preview title when pending render has no DOM changes', async () => {
   let title = 'Initial title'
   const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => {
-    if (method === 'Preview.diff2' || method === 'Preview.render2') return []
+    if (method === 'Preview.diff2') return []
+    if (method === 'Preview.render2') return []
     if (method === 'Preview.getTitle') return title
     return undefined
   })
@@ -597,7 +598,10 @@ test('resizes, saves, and hot reloads through configured methods', async () => {
     if (method === 'Example.saveState') {
       return { value: 'saved' }
     }
-    if (method === 'Example.diff3' || method === 'Example.render3') {
+    if (method === 'Example.diff3') {
+      return []
+    }
+    if (method === 'Example.render3') {
       return []
     }
     return undefined
@@ -651,7 +655,8 @@ test('resolves output, menu, event, and dispose methods from descriptors', async
   config.methods.getMenuEntryIds = { name: 'Example.getMenuEntryIds', parameters: [] }
   config.outputs = [{ method: { name: 'Example.renderActions', parameters: [stateParameter('uid')] }, stateField: 'actionsDom' }]
   const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => {
-    if (method === 'Example.diff3' || method === 'Example.render3') return []
+    if (method === 'Example.diff3') return []
+    if (method === 'Example.render3') return []
     if (method === 'Example.renderActions') return [['button']]
     if (method === 'Example.getMenuEntryIds') return [17]
     if (method === 'Example.getMenuEntries') return ['entry']
@@ -795,7 +800,7 @@ test('passes application context to output creation and hot reload', async () =>
   const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => (method === 'Output.getCommandIds' ? [] : undefined))
   const viewlet = createWorkerViewletWithDependencies({
     config: getWorkerViewletConfig('output'),
-    context: { applicationId: 'preview', platform: 2 },
+    context: { platform: 2, applicationId: 'preview' },
     worker: { invoke, restart: jest.fn() },
   })
   const state = viewlet.create(7, 'sample-build', 1, 2, 300, 200, undefined, 9)
@@ -810,7 +815,7 @@ test('passes application context to status bar creation and hot reload', async (
   const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => (method === 'StatusBar.getCommandIds' ? [] : undefined))
   const viewlet = createWorkerViewletWithDependencies({
     config: getWorkerViewletConfig('statusBar'),
-    context: { applicationId: 'preview', assetDir: '/runtime/release', platform: 1 },
+    context: { platform: 1, assetDir: '/runtime/release', applicationId: 'preview' },
     worker: { invoke, restart: jest.fn() },
   })
   const state = viewlet.create(7, '', 1, 2, 300, 200)
@@ -825,7 +830,7 @@ test('passes application ownership to the panel that creates its child views', a
   const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => (method === 'Panel.getCommandIds' ? [] : undefined))
   const viewlet = createWorkerViewletWithDependencies({
     config: getWorkerViewletConfig('panel'),
-    context: { applicationId: 'preview', assetDir: '/runtime/test', platform: 2 },
+    context: { platform: 2, assetDir: '/runtime/test', applicationId: 'preview' },
     worker: { invoke, restart: jest.fn() },
   })
   const state = viewlet.create(7, '', 1, 2, 300, 200)
@@ -837,7 +842,7 @@ test('passes application ownership to Problems creation', async () => {
   const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => (method === 'Problems.getCommandIds' ? [] : undefined))
   const viewlet = createWorkerViewletWithDependencies({
     config: getWorkerViewletConfig('problemsViewWorker'),
-    context: { applicationId: 'preview', workspaceUri: 'memfs:///preview' },
+    context: { workspaceUri: 'memfs:///preview', applicationId: 'preview' },
     worker: { invoke, restart: jest.fn() },
   })
   const state = viewlet.create(7, '', 1, 2, 300, 200)

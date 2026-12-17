@@ -12,12 +12,12 @@ beforeEach(() => {
 })
 
 test('getKeyBindings loads valid user entries from persisted keybindings', async () => {
-  const userKeyBinding = { command: 'Explorer.focusNext', key: 29, source: 'User', when: 13 }
+  const userKeyBinding = { command: 'Explorer.focusNext', key: 29, when: 13, source: 'User' }
   jest
     .mocked(FileSystem.readFile)
     .mockResolvedValue(
       JSON.stringify([
-        { command: 'Explorer.focusNext', key: 16, source: 'System', when: 13 },
+        { command: 'Explorer.focusNext', key: 16, when: 13, source: 'System' },
         userKeyBinding,
         { command: '', key: 30, source: 'User' },
       ]),
@@ -54,11 +54,11 @@ test('getKeyBindings ignores read errors', async () => {
 test('accepts readable workflow shortcuts and preserves command arguments', async () => {
   jest.mocked(FileSystem.readFile).mockResolvedValue(
     JSON.stringify([
-      { args: ['music'], command: 'SimpleBrowser.executeWorkflow', key: 'ctrl+shift+s' },
-      { command: 'SimpleBrowser.executeWorkflow', key: 'unknown' },
+      { key: 'ctrl+shift+s', command: 'SimpleBrowser.executeWorkflow', args: ['music'] },
+      { key: 'unknown', command: 'SimpleBrowser.executeWorkflow' },
     ]),
   )
   await expect(UserKeyBindings.getKeyBindings()).resolves.toEqual([
-    { args: ['music'], command: 'SimpleBrowser.executeWorkflow', key: 3119, source: 'User' },
+    { key: 3119, source: 'User', command: 'SimpleBrowser.executeWorkflow', args: ['music'] },
   ])
 })

@@ -1,6 +1,6 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
-import * as IsTest from '../src/parts/IsTest/IsTest.js'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
+import * as IsTest from '../src/parts/IsTest/IsTest.js'
 
 beforeEach(() => {
   IsTest.state.isTest = true
@@ -8,12 +8,12 @@ beforeEach(() => {
   jest.mocked(Id.create).mockReturnValue(2)
   ViewletStates.reset()
   ViewletStates.set(1, {
-    factory: {},
-    moduleId: 'Layout',
+    state: { uid: 1 },
     renderedState: {
       uid: 1,
     },
-    state: { uid: 1 },
+    moduleId: 'Layout',
+    factory: {},
   })
 })
 
@@ -62,12 +62,12 @@ const Viewlet = await import('../src/parts/Viewlet/Viewlet.js')
 const KeyBindingsState = await import('../src/parts/KeyBindingsState/KeyBindingsState.js')
 
 test('disposing sibling components releases one shared keybinding reference at a time', async () => {
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
   const moduleId = 'ApplicationTestComponent'
   const factory = { getKeyBindings: () => [] }
   for (const uid of [10, 11]) {
     const state = { uid }
-    ViewletStates.set(uid, { factory, moduleId, renderedState: state, state })
+    ViewletStates.set(uid, { state, renderedState: state, moduleId, factory })
     KeyBindingsState.addKeyBindings(moduleId, [])
   }
   await Viewlet.dispose(10)
@@ -197,15 +197,15 @@ test('requestRender renders pending worker state without executing the event aga
   }))
   const state = { commands: [], uid: 2 }
   ViewletStates.set(2, {
+    state,
+    renderedState: state,
+    moduleId: 'Test',
     factory: {
       Commands: {
         __renderPending: renderPending,
       },
       name: 'Test',
     },
-    moduleId: 'Test',
-    renderedState: state,
-    state,
   })
   jest.mocked(ViewletManager.render).mockReturnValue([['Viewlet.setText', 'updated']])
   jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
@@ -221,10 +221,10 @@ test('requestRender ignores a notification arriving after disposal', async () =>
   const state = { uid: 2 }
   const renderPending = jest.fn(async () => state)
   ViewletStates.set(2, {
-    factory: { Commands: { __renderPending: renderPending } },
-    moduleId: 'Test',
-    renderedState: state,
     state,
+    renderedState: state,
+    moduleId: 'Test',
+    factory: { Commands: { __renderPending: renderPending } },
   })
   await ViewletStates.dispose(2)
 
@@ -242,7 +242,11 @@ test('requestRender ignores a queued notification when disposal overtakes it', a
   const state = { uid: 2, value: 'old' }
   const renderPending = jest.fn(async () => ({ ...state, value: 'pending' }))
   ViewletStates.set(2, {
+    state,
+    renderedState: state,
+    moduleId: 'Test',
     factory: {
+      serializeCommands: true,
       Commands: {
         __renderPending: renderPending,
         update: async () => {
@@ -251,11 +255,7 @@ test('requestRender ignores a queued notification when disposal overtakes it', a
           return { ...state, value: 'updated' }
         },
       },
-      serializeCommands: true,
     },
-    moduleId: 'Test',
-    renderedState: state,
-    state,
   })
   const update = Viewlet.executeViewletCommand(2, 'update')
   await updateStarted
@@ -274,12 +274,12 @@ test('getTitle', async () => {
   const getTitle = jest.fn(async (_uid = 0) => 'Test Title')
   const state = { uid: 1 }
   ViewletStates.set(1, {
+    state,
+    renderedState: state,
+    moduleId: 'Layout',
     factory: {
       getTitle,
     },
-    moduleId: 'Layout',
-    renderedState: state,
-    state,
   })
   await expect(Viewlet.getTitle(1)).resolves.toBe('Test Title')
   expect(getTitle).toHaveBeenCalledTimes(1)
@@ -388,26 +388,26 @@ test('reload records a failed load and propagates the error', async () => {
 test('disposeFunctional disposes owned runtime viewlets', () => {
   const childFactory = {}
   ViewletStates.set(11, {
-    factory: childFactory,
-    moduleId: 'Terminal2',
-    renderedState: { uid: 11 },
     state: { uid: 11 },
+    renderedState: { uid: 11 },
+    moduleId: 'Terminal2',
+    factory: childFactory,
   })
   ViewletStates.set(12, {
-    factory: childFactory,
-    moduleId: 'Terminal2',
-    renderedState: { uid: 12 },
     state: { uid: 12 },
+    renderedState: { uid: 12 },
+    moduleId: 'Terminal2',
+    factory: childFactory,
   })
   ViewletStates.set(10, {
+    state: { uid: 10 },
+    renderedState: { uid: 10 },
+    moduleId: 'Terminals',
     factory: {
       getOwnedViewletIds() {
         return [11, 12]
       },
     },
-    moduleId: 'Terminals',
-    renderedState: { uid: 10 },
-    state: { uid: 10 },
   })
 
   expect(Viewlet.disposeFunctional(10)).toEqual([
@@ -449,12 +449,12 @@ test('getFocusCommands returns focus render commands without sending them', asyn
   const newState = { focus: 1, uid: 2 }
   const focus = jest.fn(async (_state: typeof oldState) => newState)
   ViewletStates.set('Search', {
+    state: oldState,
+    renderedState: oldState,
+    moduleId: 'Search',
     factory: {
       Commands: { focus },
     },
-    moduleId: 'Search',
-    renderedState: oldState,
-    state: oldState,
   })
   // @ts-ignore
   ViewletManager.render.mockReturnValue([['Viewlet.focusElementByName', 2, 'SearchValue']])
@@ -470,12 +470,12 @@ test('getFocusCommands returns focus render commands without sending them', asyn
 
 test('getFocusCommands returns no commands when the view has no focus command', async () => {
   ViewletStates.set('CustomView', {
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'CustomView',
     factory: {
       Commands: {},
     },
-    moduleId: 'CustomView',
-    renderedState: { uid: 2 },
-    state: { uid: 2 },
   })
 
   await expect(Viewlet.getFocusCommands('CustomView')).resolves.toEqual([])
@@ -489,10 +489,10 @@ test('dispose - waits for factory disposal before disposing the rendered viewlet
   })
   const factoryDispose = jest.fn((_state: unknown) => disposePromise)
   ViewletStates.set(2, {
-    factory: { dispose: factoryDispose },
-    moduleId: 'SimpleBrowser',
-    renderedState: { uid: 2 },
     state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'SimpleBrowser',
+    factory: { dispose: factoryDispose },
   })
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(async () => {})
@@ -516,10 +516,10 @@ test('dispose - waits for factory disposal before disposing the rendered viewlet
 
 test('dispose - disposes the rendered viewlet when the factory has no dispose function', async () => {
   ViewletStates.set(2, {
-    factory: {},
-    moduleId: 'ActivityBar',
-    renderedState: { uid: 2 },
     state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'ActivityBar',
+    factory: {},
   })
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(async () => {})
@@ -534,13 +534,13 @@ test('dispose - saves persistent state before disposing the viewlet', async () =
   const factoryDispose = jest.fn()
   const factorySaveState = jest.fn()
   ViewletStates.set(2, {
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'EditorText',
     factory: {
       dispose: factoryDispose,
       saveState: factorySaveState,
     },
-    moduleId: 'EditorText',
-    renderedState: { uid: 2 },
-    state: { uid: 2 },
   })
   // @ts-ignore
   RendererProcess.invoke.mockResolvedValue(undefined)
@@ -564,10 +564,10 @@ test('dispose - removes Layout references before recursively disposing owned wid
   ViewletStates.setState('Layout', layoutState)
   ViewletStates.setRenderedState('Layout', layoutState)
   ViewletStates.set(2, {
-    factory: {},
-    moduleId: 'EditorText',
-    renderedState: { uid: 2 },
     state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'EditorText',
+    factory: {},
   })
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(async () => {})
@@ -595,16 +595,16 @@ test('disposeWidgetWithValue - dispatches the captured value to the parent keybi
     },
   }
   ViewletStates.set(42, {
-    factory: {},
-    moduleId: 'DefineKeyBinding',
-    renderedState: widgetState,
     state: widgetState,
+    renderedState: widgetState,
+    moduleId: 'DefineKeyBinding',
+    factory: {},
   })
   ViewletStates.set('external-keybindings-view', {
-    factory: keyBindingsFactory,
-    moduleId: 'KeyBindings',
-    renderedState: keyBindingsState,
     state: keyBindingsState,
+    renderedState: keyBindingsState,
+    moduleId: 'KeyBindings',
+    factory: keyBindingsFactory,
   })
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(async () => {})
@@ -630,7 +630,6 @@ test('openWidget - once', async () => {
   expect(SimpleBrowserOverlay.show).not.toHaveBeenCalled()
   expect(ViewletManager.load).toHaveBeenCalledTimes(1)
   expect(ViewletManager.load).toHaveBeenCalledWith({
-    args: [['everything']],
     // @ts-ignore
     focus: true,
     getModule: expect.anything(),
@@ -639,6 +638,7 @@ test('openWidget - once', async () => {
     type: 0,
     uid: 2,
     uri: 'quickPick://everything',
+    args: [['everything']],
   })
 })
 
@@ -726,15 +726,15 @@ test.each([true, false])('closing a preview Quick Pick only restores its owning 
     ['close-source', 101, sourceFocus],
     ['close-preview', 102, previewFocus],
   ] as const) {
-    ApplicationRegistry.create({ href: '', id: applicationId, layoutUid: uid + 10, workspacePath: '', workspaceUri: '' })
+    ApplicationRegistry.create({ id: applicationId, layoutUid: uid + 10, href: '', workspacePath: '', workspaceUri: '' })
     if (applicationId === 'close-preview' && !hasPreviewMain) continue
     const state = { applicationId, uid }
-    ViewletStates.set(uid, { factory: { Commands: { focus } }, moduleId: 'Main', renderedState: state, state })
+    ViewletStates.set(uid, { state, renderedState: state, moduleId: 'Main', factory: { Commands: { focus } } })
   }
   ViewletStates.set('Main', ViewletStates.getByUid(101))
   const state = { applicationId: 'close-preview', uid: 103 }
-  ViewletStates.set(103, { factory: {}, moduleId: 'QuickPick', renderedState: state, state })
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  ViewletStates.set(103, { state, renderedState: state, moduleId: 'QuickPick', factory: {} })
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
   try {
     await Viewlet.closeWidget(103)
     expect(sourceFocus).not.toHaveBeenCalled()
@@ -753,8 +753,8 @@ test('openWidget - replaces an existing widget by its numeric uid', async () => 
     ViewletStates.set(uid, {
       factory: {},
       moduleId: id,
-      renderedState: { uid },
       state: { uid },
+      renderedState: { uid },
     })
     return []
   })
@@ -764,7 +764,6 @@ test('openWidget - replaces an existing widget by its numeric uid', async () => 
   await Viewlet.openWidget('QuickPick', ['file'])
   expect(ViewletManager.load).toHaveBeenCalledTimes(2)
   expect(ViewletManager.load).toHaveBeenNthCalledWith(1, {
-    args: [['everything']],
     // @ts-ignore
     focus: true,
     getModule: expect.anything(),
@@ -773,9 +772,9 @@ test('openWidget - replaces an existing widget by its numeric uid', async () => 
     type: 0,
     uid: 2,
     uri: 'quickPick://everything',
+    args: [['everything']],
   })
   expect(ViewletManager.load).toHaveBeenNthCalledWith(2, {
-    args: [['file']],
     // @ts-ignore
     focus: true,
     getModule: expect.anything(),
@@ -784,6 +783,7 @@ test('openWidget - replaces an existing widget by its numeric uid', async () => 
     type: 0,
     uid: 3,
     uri: 'quickPick://file',
+    args: [['file']],
   })
   expect(RendererProcess.invoke).toHaveBeenCalledTimes(2)
   expect(RendererProcess.invoke).toHaveBeenNthCalledWith(1, 'Viewlet.executeCommands', [
@@ -800,25 +800,25 @@ test('openWidget - replaces an existing widget by its numeric uid', async () => 
 })
 
 test('UID commands preserve state changed during async bounds updates and render bounds before layout', async () => {
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
-  const oldState = { expanded: false, uid: 91, widgetReferences: [] as number[] }
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
+  const oldState = { uid: 91, expanded: false, widgetReferences: [] as number[] }
   const instance = {
+    state: oldState,
+    renderedState: oldState,
+    moduleId: 'Layout',
     factory: {
       CommandsWithSideEffects: {
         expand: async (state: typeof oldState) => {
           instance.state = { ...state, widgetReferences: [92] }
-          return { commands: [['Viewlet.setBounds', 92, 0, 0, 800, 600]], newState: { ...state, expanded: true } }
+          return { newState: { ...state, expanded: true }, commands: [['Viewlet.setBounds', 92, 0, 0, 800, 600]] }
         },
       },
     },
-    moduleId: 'Layout',
-    renderedState: oldState,
-    state: oldState,
   }
   ViewletStates.set(91, instance)
   jest.mocked(ViewletManager.render).mockReturnValue([['Viewlet.setDom2', 91, []]] as never)
   await Viewlet.executeViewletCommand(91, 'expand')
-  expect(instance.state).toEqual({ expanded: true, uid: 91, widgetReferences: [92] })
+  expect(instance.state).toEqual({ uid: 91, expanded: true, widgetReferences: [92] })
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', [
     ['Viewlet.setBounds', 92, 0, 0, 800, 600],
     ['Viewlet.setDom2', 91, []],
@@ -830,6 +830,9 @@ test('an unchanged async command does not render over a newer update', async () 
   const currentState = { uid: 92, value: 'current' }
   const afterRender = jest.fn()
   const instance = {
+    state: oldState,
+    renderedState: oldState,
+    moduleId: 'Test',
     factory: {
       afterRender,
       Commands: {
@@ -840,9 +843,6 @@ test('an unchanged async command does not render over a newer update', async () 
         },
       },
     },
-    moduleId: 'Test',
-    renderedState: oldState,
-    state: oldState,
   }
   ViewletStates.set(92, instance)
   await Viewlet.executeViewletCommand(92, 'ignore')
@@ -855,7 +855,7 @@ test('openWidget assigns command palette ownership before loading it', async () 
   const layout = ViewletStates.getState('Layout')
   layout.applicationId = 'source'
   jest.mocked(ViewletManager.load).mockResolvedValue([])
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
   await Viewlet.openWidget('QuickPick', 'commands')
   expect(ViewletManager.load).toHaveBeenCalledWith(expect.objectContaining({ applicationId: 'source', id: 'QuickPick' }))
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.executeCommands', expect.arrayContaining([['Viewlet.append', 1, 2]]))
@@ -868,16 +868,16 @@ test('command palettes follow focus from the source application to the preview',
     ['palette-source', 101, 103],
     ['palette-preview', 102, 104],
   ] as const) {
-    ApplicationRegistry.create({ href: '', id, layoutUid, workspacePath: '', workspaceUri: '' })
+    ApplicationRegistry.create({ id, layoutUid, href: '', workspacePath: '', workspaceUri: '' })
     const layout = { applicationId: id, uid: layoutUid }
-    ViewletStates.set(layoutUid, { factory: {}, moduleId: 'Layout', renderedState: layout, state: layout })
+    ViewletStates.set(layoutUid, { state: layout, renderedState: layout, moduleId: 'Layout', factory: {} })
     const editor = { applicationId: id, uid: editorUid }
-    ViewletStates.set(editorUid, { factory: {}, moduleId: 'EditorText', renderedState: editor, state: editor })
+    ViewletStates.set(editorUid, { state: editor, renderedState: editor, moduleId: 'EditorText', factory: {} })
   }
   // The first mounted layout also has a module-name alias.
   ViewletStates.set('Layout', ViewletStates.getByUid(101))
   jest.mocked(ViewletManager.load).mockResolvedValue([])
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
   try {
     Focus.setFocus(1, undefined, 103, 'EditorText')
     Focus.setFocus(1, undefined, 104, 'EditorText')
@@ -892,11 +892,11 @@ test('command palettes follow focus from the source application to the preview',
 
 test('dialog widgets acquire their application owner before loading', async () => {
   const ApplicationRegistry = await import('../src/parts/ApplicationRegistry/ApplicationRegistry.ts')
-  ApplicationRegistry.create({ href: '', id: 'dialog-preview', layoutUid: 101, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: 'dialog-preview', layoutUid: 101, href: '', workspacePath: '', workspaceUri: '' })
   const layout = { applicationId: 'dialog-preview', uid: 101 }
-  ViewletStates.set(101, { factory: {}, moduleId: 'Layout', renderedState: layout, state: layout })
+  ViewletStates.set(101, { state: layout, renderedState: layout, moduleId: 'Layout', factory: {} })
   jest.mocked(ViewletManager.load).mockResolvedValue([])
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
   try {
     await Viewlet.openWidgetForApplication('dialog-preview', 'Dialog', { message: 'Preview message', type: 'warning' })
     expect(ViewletManager.load).toHaveBeenCalledWith(expect.objectContaining({ applicationId: 'dialog-preview', id: 'Dialog' }))
@@ -909,21 +909,21 @@ test('dialog widgets acquire their application owner before loading', async () =
 test('a transfer command can await a serialized attachment without blocking its own queue', async () => {
   const state = { uid: 2, value: 'source' }
   ViewletStates.set(2, {
+    state,
+    renderedState: state,
+    moduleId: 'Test',
     factory: {
+      name: 'Test',
+      serializeCommands: true,
+      concurrentCommands: ['transfer'],
       Commands: {
-        attach: async (oldState) => ({ ...oldState, value: 'destination' }),
         transfer: async (oldState) => {
           await Viewlet.executeViewletCommand(2, 'attach')
           return oldState
         },
+        attach: async (oldState) => ({ ...oldState, value: 'destination' }),
       },
-      concurrentCommands: ['transfer'],
-      name: 'Test',
-      serializeCommands: true,
     },
-    moduleId: 'Test',
-    renderedState: state,
-    state,
   })
   jest.mocked(ViewletManager.render).mockReturnValue([])
   await Viewlet.executeViewletCommand(2, 'transfer')
@@ -952,10 +952,10 @@ test('dispose - can defer DOM removal to the parent render transaction', async (
       }),
   )
   ViewletStates.set(2, {
-    factory: { dispose: factoryDispose },
-    moduleId: 'Problems',
-    renderedState: { uid: 2 },
     state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'Problems',
+    factory: { dispose: factoryDispose },
   })
 
   const pending = Viewlet.dispose(2, true)
@@ -974,14 +974,14 @@ test('hide - retains runtime state and returns container cleanup for the parent 
   const hide = jest.fn(async (_state: unknown) => {})
   const dispose = jest.fn()
   ViewletStates.set(2, {
-    factory: { dispose, hide },
-    moduleId: 'Terminals',
+    state: { uid: 2, tabs: [{ uid: 3 }] },
     renderedState: { uid: 2 },
-    state: { tabs: [{ uid: 3 }], uid: 2 },
+    moduleId: 'Terminals',
+    factory: { hide, dispose },
   })
 
   expect(await Viewlet.hide(2)).toEqual([['Viewlet.dispose', 2]])
-  expect(hide).toHaveBeenCalledWith({ tabs: [{ uid: 3 }], uid: 2 })
+  expect(hide).toHaveBeenCalledWith({ uid: 2, tabs: [{ uid: 3 }] })
   expect(dispose).not.toHaveBeenCalled()
   expect(ViewletStates.getInstance(2).status).toBe('hidden')
   expect(RendererProcess.invoke).not.toHaveBeenCalled()
@@ -990,10 +990,10 @@ test('hide - retains runtime state and returns container cleanup for the parent 
 test('hide - disposes ordinary child worker state without removing DOM before the parent patches', async () => {
   const dispose = jest.fn(async (_state: unknown) => {})
   ViewletStates.set(2, {
-    factory: { dispose },
-    moduleId: 'Problems',
-    renderedState: { uid: 2 },
     state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'Problems',
+    factory: { dispose },
   })
 
   expect(await Viewlet.hide(2)).toEqual([['Viewlet.dispose', 2]])
@@ -1004,9 +1004,9 @@ test('hide - disposes ordinary child worker state without removing DOM before th
 
 test('save routes an extension document by uid and reports its current dirty state', async () => {
   jest.mocked(ViewletManager.render).mockReturnValue([])
-  const state = { modified: true, uid: 20 }
+  const state = { uid: 20, modified: true }
   const save = jest.fn(async (state: any) => ({ ...state, modified: false }))
-  ViewletStates.set(20, { factory: { Commands: { save }, serializeCommands: true }, moduleId: 'ExtensionView', renderedState: state, state })
+  ViewletStates.set(20, { state, renderedState: state, moduleId: 'ExtensionView', factory: { serializeCommands: true, Commands: { save } } })
   await expect(Viewlet.save(20)).resolves.toEqual({ modified: false })
   expect(save).toHaveBeenCalledWith(state)
 })
@@ -1015,11 +1015,11 @@ test.each([false, true])('save reports write failures and remains dirty when not
   if (notificationFails) {
     jest.mocked(RendererProcess.invoke).mockRejectedValue(new Error('notification unavailable'))
   }
-  const state = { modified: true, uid: 20 }
+  const state = { uid: 20, modified: true }
   const save = async (): Promise<never> => {
     throw new Error('disk full')
   }
-  ViewletStates.set(20, { factory: { Commands: { save }, serializeCommands: true }, moduleId: 'ExtensionView', renderedState: state, state })
+  ViewletStates.set(20, { state, renderedState: state, moduleId: 'ExtensionView', factory: { serializeCommands: true, Commands: { save } } })
   await expect(Viewlet.save(20)).rejects.toThrow('disk full')
   expect(ViewletStates.getByUid(20).state.modified).toBe(true)
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Notification.create', 'error', 'Failed to save document: disk full')
@@ -1034,7 +1034,7 @@ test('save retains the text editor route and skip-formatting option', async () =
   const save = jest.fn(async (_uid: number, _skipFormatting: boolean) => ({ modified: false }))
   Command.register('Editor.save', save)
   const state = { uid: 21 }
-  ViewletStates.set(21, { factory: {}, moduleId: 'Editor', renderedState: state, state })
+  ViewletStates.set(21, { state, renderedState: state, moduleId: 'Editor', factory: {} })
   await expect(Viewlet.save(21, true)).resolves.toEqual({ modified: false })
   expect(save).toHaveBeenCalledWith(21, true)
 })
@@ -1104,7 +1104,11 @@ test('requestRender does not deliver an old notification to a recreated uid', as
   const state = { uid: 20 }
   const oldRender = jest.fn(async () => state)
   ViewletStates.set(20, {
+    state,
+    renderedState: state,
+    moduleId: 'Test',
     factory: {
+      serializeCommands: true,
       Commands: {
         __renderPending: oldRender,
         update: async () => {
@@ -1113,21 +1117,17 @@ test('requestRender does not deliver an old notification to a recreated uid', as
           return state
         },
       },
-      serializeCommands: true,
     },
-    moduleId: 'Test',
-    renderedState: state,
-    state,
   })
   const update = Viewlet.executeViewletCommand(20, 'update')
   await started
   const render = Viewlet.requestRender(20)
   const newRender = jest.fn(async () => state)
   ViewletStates.set(20, {
-    factory: { Commands: { __renderPending: newRender } },
-    moduleId: 'Test',
-    renderedState: state,
     state,
+    renderedState: state,
+    moduleId: 'Test',
+    factory: { Commands: { __renderPending: newRender } },
   })
   resolve()
   await Promise.all([update, render])
@@ -1139,10 +1139,10 @@ test('coalesced foreground input keeps focus permission when a background notifi
   const state = { uid: 21 }
   const renderPending = jest.fn(async (_state: typeof state, _preserveFocus: boolean) => state)
   ViewletStates.set(21, {
-    factory: { Commands: { __renderPending: renderPending } },
-    moduleId: 'Editor',
-    renderedState: state,
     state,
+    renderedState: state,
+    moduleId: 'Editor',
+    factory: { Commands: { __renderPending: renderPending } },
   })
   const background = Viewlet.requestRender(21)
   const input = Viewlet.requestRender(21, false)
@@ -1156,7 +1156,7 @@ test('worker commands reconcile widget removal before the caller continues', asy
   const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
   const layoutState = { ...ViewletLayout.create(1), widgetReferences: [{ parentUid: 10, uid: 20 }], widgetRevisions: { 10: 1 } }
   ViewletStates.set(1, { factory: {}, moduleId: 'Layout', renderedState: layoutState, state: layoutState })
-  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined as never)
   await Viewlet.applyCommands([['Viewlet.setWidgets', 10, 2, []]])
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', expect.arrayContaining([['Viewlet.dispose', 20]]))
   expect(ViewletStates.getInstance(1).state.widgetReferences).toEqual([])

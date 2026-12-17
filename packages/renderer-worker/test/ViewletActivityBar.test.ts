@@ -8,7 +8,7 @@ jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => ({
 jest.unstable_mockModule('../src/parts/ActivityBarWorker/ActivityBarWorker.js', () => ({
   invoke: jest.fn(async (command: string) => {
     if (command === 'ActivityBar.getComponentState') {
-      return { selectedIndex: 0, uid: 1 }
+      return { uid: 1, selectedIndex: 0 }
     }
     if (command === 'ActivityBar.getComponentDom') {
       return [{ id: 'ActivityBar', type: 4 }]
@@ -16,7 +16,10 @@ jest.unstable_mockModule('../src/parts/ActivityBarWorker/ActivityBarWorker.js', 
     if (command === 'ActivityBar.setComponentState') {
       return undefined
     }
-    if (command === 'ActivityBar.diff2' || command === 'ActivityBar.render2') {
+    if (command === 'ActivityBar.diff2') {
+      return []
+    }
+    if (command === 'ActivityBar.render2') {
       return []
     }
     return undefined
@@ -52,7 +55,7 @@ test('hotReload preserves the web platform when recreating the activity bar', as
 
 test('gets and sets live component state through the activity bar worker', async () => {
   const state = ViewletActivityBar.create(1, '', 2, 3, 48, 600)
-  const componentState = { selectedIndex: 0, uid: 1 }
+  const componentState = { uid: 1, selectedIndex: 0 }
 
   await expect(ViewletActivityBar.getComponentState!(state)).resolves.toEqual(componentState)
   await ViewletActivityBar.setComponentState!(state, componentState)

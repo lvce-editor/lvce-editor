@@ -192,7 +192,7 @@ const executeWidgetCommand = WrapEditorCommands.wrapEditorCommand('Editor.execut
 const closeColorPicker = WrapEditorCommands.wrapEditorCommand('Editor.closeColorPicker')
 
 const handleColorPickerSliderKeyDown = (editor, ...args) => {
-  const key = args.at(-1)
+  const key = args[args.length - 1]
   if (key === BrowserKey.Escape) {
     return closeColorPicker(editor)
   }

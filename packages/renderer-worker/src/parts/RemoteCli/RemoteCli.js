@@ -85,9 +85,13 @@ const replacePath = (workspaceUri, path) => {
 
 export const resolveOpenRequest = (workspaceUri, request) => {
   const parsed = parseOpenRequest(request)
-  const workspacePath = parsed.kind === 'folder' ? parsed.path : parsed.path.slice(0, parsed.path.lastIndexOf('/')) || '/'
+  const workspacePath =
+    parsed.kind === 'folder'
+      ? parsed.path
+      : parsed.path.slice(0, parsed.path.lastIndexOf('/')) || '/'
   return {
-    fileUri: parsed.kind === 'file' ? replacePath(workspaceUri, parsed.path) : '',
+    fileUri:
+      parsed.kind === 'file' ? replacePath(workspaceUri, parsed.path) : '',
     workspacePath,
     workspaceUri: replacePath(workspaceUri, workspacePath),
   }

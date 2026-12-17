@@ -1,7 +1,7 @@
 /**
-Need jsdom because of setInterval is different in node
-@jest-environment jsdom
-*/
+ * Need jsdom because of setInterval is different in node
+ * @jest-environment jsdom
+ */
 import { expect, jest, test } from '@jest/globals'
 import * as RendererProcess from '../src/parts/RendererProcess/RendererProcess.js'
 import * as ViewletClock from '../src/parts/ViewletClock/ViewletClock.js'
@@ -16,20 +16,20 @@ test('loadContent', async () => {
   RendererProcess.state.send = jest.fn((message) => {
     // @ts-ignore
     switch (message[0]) {
-      case 909_090:
+      case 909090:
         // @ts-ignore
         const callbackId = message[1]
-        RendererProcess.state.handleMessage([/* Callback.resolve */ 67_330, /* callbackId */ callbackId, /* result */ undefined])
+        RendererProcess.state.handleMessage([/* Callback.resolve */ 67330, /* callbackId */ callbackId, /* result */ undefined])
         break
       default:
         throw new Error('unexpected message')
     }
   })
-  Date.now = jest.fn(() => 1_627_023_800_366)
+  Date.now = jest.fn(() => 1627023800366)
   expect(await ViewletClock.loadContent(state)).toEqual({
-    disposed: false,
     id: 0,
     interval: expect.any(Number),
+    disposed: false,
   })
 })
 
@@ -38,9 +38,9 @@ test('dispose', () => {
   const state = ViewletClock.create(0)
   ViewletClock.dispose(state)
   expect(state).toEqual({
-    disposed: true,
     id: 0,
     interval: -1,
+    disposed: true,
   })
 })
 
@@ -50,8 +50,8 @@ test('dispose - already disposed', () => {
   ViewletClock.dispose(state)
   ViewletClock.dispose(state)
   expect(state).toEqual({
-    disposed: true,
     id: 0,
     interval: -1,
+    disposed: true,
   })
 })

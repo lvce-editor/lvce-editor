@@ -20,8 +20,8 @@ export const launchActivityBarWorker = async () => {
   let ipc = await IpcParent.create({
     id,
     method: IpcParentType.ModuleWorkerAndWorkaroundForChromeDevtoolsBug,
-    name: 'Activity Bar Worker',
     url: configuredWorkerUrl,
+    name: 'Activity Bar Worker',
   })
   if (ShouldUsePreloadedWorker.shouldUsePreloadedWorker('activityBarWorker')) {
     ipc = IpcParentWithModuleWorkerAndWorkaroundForChromeDevtoolsBug.wrap(Transferrable.acquire(id))

@@ -8,7 +8,7 @@ const getResizeCommands = jest.fn(async (..._args: any[]) => [])
 const openUri = jest.fn(async (_uri: string) => undefined)
 jest.unstable_mockModule('../src/parts/Id/Id.js', () => ({ create: () => 42 }))
 jest.unstable_mockModule('../src/parts/ViewletManager/ViewletManager.js', () => ({ load }))
-jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ disposeFunctional, resize }))
+jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ resize, disposeFunctional }))
 jest.unstable_mockModule('../src/parts/ViewletLayout/ViewletLayout.ts', () => ({ getResizeCommands }))
 jest.unstable_mockModule('../src/parts/OpenUri/OpenUri.js', () => ({ openUri }))
 const Settings = await import('../src/parts/AiNativeLayout/AiNativeLayout.ts')
@@ -17,35 +17,35 @@ const { getLayoutVirtualDom } = await import('../src/parts/GetLayoutVirtualDom/G
 
 const createState = (sideBarLocation = 2, target: 'primary' | 'secondary' = 'primary'): LayoutState =>
   getPoints({
-    activityBarVisible: true,
-    aiNativeLayout: true,
-    mountedViewletsBySource: {},
-    panelHeight: 200,
-    panelMaxHeight: 600,
-    panelMinHeight: 100,
-    previewMinWidth: 100,
-    previewWidth: 0,
-    secondaryPreviewMinWidth: 100,
-    secondaryPreviewWidth: 0,
-    secondarySideBarId: 3,
-    secondarySideBarMaxWidth: 10_000,
-    secondarySideBarMinWidth: 100,
+    sideBarWidth: 280,
+    sideBarMinWidth: 100,
+    sideBarMaxWidth: 10000,
     secondarySideBarWidth: 280,
+    secondarySideBarMinWidth: 100,
+    secondarySideBarMaxWidth: 10000,
+    panelHeight: 200,
+    panelMinHeight: 100,
+    panelMaxHeight: 600,
+    titleBarHeight: 35,
+    statusBarHeight: 20,
+    previewWidth: 0,
+    secondaryPreviewWidth: 0,
+    previewMinWidth: 100,
+    secondaryPreviewMinWidth: 100,
+    mountedViewletsBySource: {},
+    widgetReferences: [],
+    uid: 1,
+    windowWidth: 1200,
+    windowHeight: 800,
+    aiNativeLayout: true,
     sideBarFocusMode: true,
     sideBarFocusModeTarget: target,
-    sideBarId: 2,
     sideBarLocation,
-    sideBarMaxWidth: 10_000,
-    sideBarMinWidth: 100,
-    sideBarWidth: 280,
-    statusBarHeight: 20,
-    statusBarVisible: false,
-    titleBarHeight: 35,
+    activityBarVisible: true,
+    sideBarId: 2,
+    secondarySideBarId: 3,
     titleBarVisible: false,
-    uid: 1,
-    widgetReferences: [],
-    windowHeight: 800,
-    windowWidth: 1200,
+    statusBarVisible: false,
   } as unknown as LayoutState)
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ beforeEach(() => {
 
 test('IDE settings open in the normal main area', async () => {
   const state = { ...createState(), aiNativeLayout: false }
-  expect(await Settings.openSettings(state)).toEqual({ commands: [], newState: state })
+  expect(await Settings.openSettings(state)).toEqual({ newState: state, commands: [] })
   expect(openUri).toHaveBeenCalledWith('app:///settings.json')
   expect(load).not.toHaveBeenCalled()
 })
@@ -74,7 +74,7 @@ test.each([
   expect(target === 'primary' ? newState.sideBarLeft : newState.secondarySideBarLeft).toBe(side === 2 ? 872 : 48)
   expect(newState.mainLeft).toBe(side === 2 ? 0 : 328)
   expect(load).toHaveBeenCalledWith(
-    expect.objectContaining({ height: 760, id: 'Settings', parentUid: 1, setBounds: false, show: false, type: 0, width: 872 }),
+    expect.objectContaining({ id: 'Settings', parentUid: 1, width: 872, height: 760, show: false, type: 0, setBounds: false }),
     true,
     false,
   )
@@ -94,14 +94,14 @@ test.each([
 
 test('repeated opening reuses the existing settings view', async () => {
   const { newState } = await Settings.openSettings(createState())
-  expect(await Settings.openSettings(newState)).toEqual({ commands: [], newState })
+  expect(await Settings.openSettings(newState)).toEqual({ newState, commands: [] })
   expect(load).toHaveBeenCalledTimes(1)
 })
 
 test('closing disposes settings and restores the retained chat bounds', async () => {
   const state = createState()
   const opened = await Settings.openSettings(state)
-  const { commands, newState } = await Settings.closeSettings(opened.newState)
+  const { newState, commands } = await Settings.closeSettings(opened.newState)
   expect(disposeFunctional).toHaveBeenCalledWith(42)
   expect(commands).toContainEqual(['Viewlet.dispose', 42])
   expect(newState.aiNativeSettingsId).toBeUndefined()
@@ -112,9 +112,9 @@ test('closing disposes settings and restores the retained chat bounds', async ()
 
 test('narrow windows keep nonnegative settings and sidebar bounds after resize', async () => {
   const opened = await Settings.openSettings(createState(1, 'secondary'))
-  const state = getPoints({ ...opened.newState, windowHeight: 30, windowWidth: 320 })
+  const state = getPoints({ ...opened.newState, windowWidth: 320, windowHeight: 30 })
   expect(state.secondarySideBarWidth).toBeCloseTo(87.04)
   expect(state.mainWidth).toBeCloseTo(184.96)
   await Settings.resizeSettings(state)
-  expect(resize).toHaveBeenCalledWith(42, expect.objectContaining({ height: 0, width: state.mainWidth }))
+  expect(resize).toHaveBeenCalledWith(42, expect.objectContaining({ width: state.mainWidth, height: 0 }))
 })

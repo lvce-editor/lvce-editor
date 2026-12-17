@@ -5,8 +5,8 @@ jest.unstable_mockModule('../src/parts/MenuWorker/MenuWorker.js', () => ({
   invokeAndTransfer: jest.fn(),
 }))
 jest.unstable_mockModule('../src/parts/SimpleBrowserOverlay/SimpleBrowserOverlay.js', () => ({
-  hide: jest.fn(),
   SettingsMenu: 'settings-menu',
+  hide: jest.fn(),
   show: jest.fn(),
 }))
 
@@ -84,7 +84,7 @@ test('prepareContextMenu connects the menu worker and hides the browser overlay'
 test('prepareContextMenu restores the browser when connection fails', async () => {
   // @ts-ignore
   MenuWorker.invokeAndTransfer.mockRejectedValue(new Error('connection failed'))
-  await expect(Menu.prepareContextMenu({})).rejects.toThrow('connection failed')
+  await expect(Menu.prepareContextMenu({} as MessagePort)).rejects.toThrow('connection failed')
   expect(SimpleBrowserOverlay.hide).toHaveBeenCalledWith('menu')
 })
 

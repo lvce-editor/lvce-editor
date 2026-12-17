@@ -15,9 +15,6 @@ const SimpleBrowserOverlay = await import('../src/parts/SimpleBrowserOverlay/Sim
 
 const addMain = (activeEditorUid) => {
   ViewletStates.set(1, {
-    factory: {},
-    moduleId: 'Main',
-    renderedState: { uid: 1 },
     state: {
       groups: [
         {
@@ -27,15 +24,18 @@ const addMain = (activeEditorUid) => {
       ],
       uid: 1,
     },
+    renderedState: { uid: 1 },
+    moduleId: 'Main',
+    factory: {},
   })
 }
 
 const addSimpleBrowser = (uid = 2, visible = true) => {
   ViewletStates.set(uid, {
-    factory: { isVisible: () => visible },
-    moduleId: 'SimpleBrowser',
-    renderedState: { uid },
     state: { uid },
+    renderedState: { uid },
+    moduleId: 'SimpleBrowser',
+    factory: { isVisible: () => visible },
   })
 }
 

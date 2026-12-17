@@ -18,13 +18,13 @@ beforeEach(() => {
 })
 
 const setup = (aiNativeLayout = false, target: 'primary' | 'secondary' = 'primary'): LayoutState => {
-  const state = { aiNativeLayout, secondarySideBarId: 3, sideBarFocusModeTarget: target, sideBarId: 2, uid: 1 }
-  ViewletStates.set(1, { factory: {}, moduleId: 'Layout', renderedState: state, state })
+  const state = { aiNativeLayout, sideBarFocusModeTarget: target, sideBarId: 2, secondarySideBarId: 3, uid: 1 }
+  ViewletStates.set(1, { moduleId: 'Layout', factory: {}, state, renderedState: state })
   for (const [uid, childUid] of [
     [2, 4],
     [3, 5],
   ]) {
-    ViewletStates.set(uid, { factory: {}, moduleId: `Sidebar${uid}`, renderedState: { childUid, uid }, state: { childUid, uid } })
+    ViewletStates.set(uid, { moduleId: `Sidebar${uid}`, factory: {}, state: { childUid, uid }, renderedState: { childUid, uid } })
   }
   return state as LayoutState
 }
@@ -36,7 +36,7 @@ for (const [uid, target] of [
   test(`collects ${target} sidebar layout without an intermediate renderer RPC`, async () => {
     const state = setup()
     const newState = { ...state, aiNativeLayout: true, sideBarFocusModeTarget: target }
-    jest.mocked(ViewletLayout.enterSideBarFocusMode).mockResolvedValue({ commands: [['Viewlet.setBounds', uid, 0, 0, 1000, 700]], newState })
+    jest.mocked(ViewletLayout.enterSideBarFocusMode).mockResolvedValue({ newState, commands: [['Viewlet.setBounds', uid, 0, 0, 1000, 700]] } as never)
     const view = { ...ViewletExtensionView.create(uid, 'sample', 0, 0, 240, 500), workbenchLayout: 'ai-native' as const }
 
     const commands = await ViewWorkbenchLayout.prepare(view)
@@ -53,7 +53,7 @@ for (const [uid, target] of [
 test('leaves AI-native layout only for its owning sidebar', async () => {
   const state = setup(true)
   const newState = { ...state, aiNativeLayout: false }
-  jest.mocked(ViewletLayout.leaveSideBarFocusMode).mockResolvedValue({ commands: [], newState })
+  jest.mocked(ViewletLayout.leaveSideBarFocusMode).mockResolvedValue({ newState, commands: [] } as never)
   const otherView = { ...ViewletExtensionView.create(5, 'sample', 0, 0, 240, 500), workbenchLayout: 'ide' as const }
   expect(await ViewWorkbenchLayout.prepare(otherView)).toEqual([])
   expect(ViewletLayout.leaveSideBarFocusMode).not.toHaveBeenCalled()
@@ -106,7 +106,7 @@ test('re-enters AI-native layout when returning to a different view after exitin
     state: exitedState,
   })
   const newState = { ...exitedState, aiNativeLayout: true, aiNativeLayoutExited: false }
-  jest.mocked(ViewletLayout.enterSideBarFocusMode).mockResolvedValue({ commands: [['Viewlet.setBounds', 4, 0, 0, 1000, 700]], newState })
+  jest.mocked(ViewletLayout.enterSideBarFocusMode).mockResolvedValue({ commands: [['Viewlet.setBounds', 4, 0, 0, 1000, 700]], newState } as never)
 
   await ViewWorkbenchLayout.prepare(view)
 
@@ -116,17 +116,17 @@ test('re-enters AI-native layout when returning to a different view after exitin
 test('allows a new AI-native request after exiting the layout', async () => {
   const previousView = { ...ViewletExtensionView.create(4, 'sample', 0, 0, 240, 500), workbenchLayout: 'ide' as const }
   const view = { ...previousView, workbenchLayout: 'ai-native' as const }
-  ViewletStates.set(4, { factory: {}, moduleId: 'ExtensionView', renderedState: previousView, state: previousView })
+  ViewletStates.set(4, { moduleId: 'ExtensionView', factory: {}, state: previousView, renderedState: previousView })
   const state = setup(false)
   const exitedState = { ...state, aiNativeLayoutExited: true }
   ViewletStates.set(1, {
-    factory: {},
     moduleId: 'Layout',
-    renderedState: exitedState,
+    factory: {},
     state: exitedState,
+    renderedState: exitedState,
   })
   const newState = { ...exitedState, aiNativeLayout: true, aiNativeLayoutExited: false }
-  jest.mocked(ViewletLayout.enterSideBarFocusMode).mockResolvedValue({ commands: [['Viewlet.setBounds', 4, 0, 0, 1000, 700]], newState })
+  jest.mocked(ViewletLayout.enterSideBarFocusMode).mockResolvedValue({ newState, commands: [['Viewlet.setBounds', 4, 0, 0, 1000, 700]] } as never)
 
   await ViewWorkbenchLayout.prepare(view)
 

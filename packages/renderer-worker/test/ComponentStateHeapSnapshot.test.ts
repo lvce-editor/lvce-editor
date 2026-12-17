@@ -26,10 +26,10 @@ test('resolves worker ownership even when the displayed module name differs', as
   const factory = { create: () => {}, hasFunctionalRender: true }
   WorkerNames.registerViewlet(factory.create, 'explorer')
   WorkerNames.registerWorker('/explorerViewWorkerMain.js', 'Explorer Worker')
-  jest
-    .mocked(RendererProcess.invoke)
-    .mockResolvedValue([{ id: 'worker-1', name: 'Explorer Worker', runtimeName: 'Explorer Worker [worker-1]' }] as any)
-  ViewletStates.set(9, { factory, moduleId: 'Renamed Explorer', renderedState: { uid: 9 }, state: { uid: 9 } })
+  jest.mocked(RendererProcess.invoke).mockResolvedValue([
+    { id: 'worker-1', name: 'Explorer Worker', runtimeName: 'Explorer Worker [worker-1]' },
+  ] as any)
+  ViewletStates.set(9, { factory, renderedState: { uid: 9 }, moduleId: 'Renamed Explorer', state: { uid: 9 } })
   await expect(ComponentState.getWorkerName(9)).resolves.toBe('Explorer Worker [worker-1]')
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Workers.getWorkers')
   expect(ComponentState.getComponents()[0].heapSnapshotAvailable).toBe(true)
@@ -37,7 +37,7 @@ test('resolves worker ownership even when the displayed module name differs', as
 
 test('uses the current renderer worker for renderer-owned component state', async () => {
   Object.defineProperty(globalThis, 'name', { configurable: true, value: 'Renderer Worker (Electron)' })
-  ViewletStates.set(9, { factory: {}, moduleId: 'Layout', renderedState: { uid: 9 }, state: { uid: 9 } })
+  ViewletStates.set(9, { factory: {}, renderedState: { uid: 9 }, moduleId: 'Layout', state: { uid: 9 } })
   await expect(ComponentState.getWorkerName(9)).resolves.toBe('Renderer Worker (Electron)')
   Reflect.deleteProperty(globalThis, 'name')
 })
@@ -45,13 +45,13 @@ test('uses the current renderer worker for renderer-owned component state', asyn
 test('rejects capture outside Electron and after component disposal', async () => {
   await expect(ComponentState.getWorkerName(9)).rejects.toThrow('Component not found: 9')
   jest.mocked(Platform.getPlatform).mockReturnValue(1)
-  ViewletStates.set(9, { factory: {}, moduleId: 'Layout', renderedState: { uid: 9 }, state: { uid: 9 } })
+  ViewletStates.set(9, { factory: {}, renderedState: { uid: 9 }, moduleId: 'Layout', state: { uid: 9 } })
   expect(ComponentState.getComponents()[0].heapSnapshotAvailable).toBe(false)
   await expect(ComponentState.getWorkerName(9)).rejects.toThrow('require Electron')
 })
 
 test('resolves an extension component to its isolated extension worker', async () => {
-  ViewletStates.set(9, { factory: {}, moduleId: 'ExtensionView', renderedState: { uid: 9 }, state: { uid: 9, viewId: 'sample.view' } })
+  ViewletStates.set(9, { factory: {}, renderedState: { uid: 9 }, moduleId: 'ExtensionView', state: { uid: 9, viewId: 'sample.view' } })
   jest.mocked(GetExtensionViews.getExtensionView).mockResolvedValue({ extensionId: 'sample.extension' } as any)
   jest.mocked(ExtensionManagementWorker.invoke).mockResolvedValue([{ id: 'sample.extension', isolated: true, workerName: 'Custom Extension' }])
   await expect(ComponentState.getWorkerName(9)).resolves.toBe('Custom Extension')

@@ -13,14 +13,14 @@ interface GetHeadersDocumentOptions {
 }
 
 export const getHeadersDocument = ({
-  applicationName = 'lvce-oss',
+  mime,
   etag,
   isForElectronProduction,
-  mime,
+  applicationName = 'lvce-oss',
 }: GetHeadersDocumentOptions): Record<string, string> => {
   return {
     [HttpHeader.CacheControl]: CachingHeaders.NoCache,
-    [HttpHeader.ContentSecurityPolicy]: ContentSecurityPolicyDocument.getValue({ applicationName, isForElectronProduction }),
+    [HttpHeader.ContentSecurityPolicy]: ContentSecurityPolicyDocument.getValue({ isForElectronProduction, applicationName }),
     [HttpHeader.ContentType]: mime,
     [HttpHeader.CrossOriginEmbedderPolicy]: CrossOriginEmbedderPolicy.value,
     [HttpHeader.CrossOriginOpenerPolicy]: CrossOriginOpenerPolicy.value,

@@ -8,10 +8,10 @@ export const hasFunctionalRootRender = true
 export const hasFunctionalEvents = true
 
 const renderItems = {
-  apply: AdjustCommands.apply,
   isEqual(oldState, newState) {
     return JSON.stringify(oldState.commands) === JSON.stringify(newState.commands)
   },
+  apply: AdjustCommands.apply,
   multiple: true,
 }
 

@@ -1,26 +1,26 @@
-import type { E2eTestState } from './ViewletE2eTestTypes.ts'
 import * as Command from '../Command/Command.js'
 import * as GetE2eTestsSandbox from '../GetE2eTestsSandbox/GetE2eTestsSandbox.ts'
 import * as Id from '../Id/Id.js'
 import * as Location from '../Location/Location.js'
 import * as SashType from '../SashType/SashType.js'
 import * as Transferrable from '../Transferrable/Transferrable.js'
+import type { E2eTestState } from './ViewletE2eTestTypes.ts'
 
 export const create = (id, uri, x, y, width, height): E2eTestState => {
   return {
-    content: '',
-    height,
-    iframeOrigin: '',
-    iframeSandbox: [],
-    iframeSrc: '',
-    index: -1,
-    name: '',
-    portId: -1,
-    previewTransform: '',
-    uri,
-    width,
     x,
     y,
+    width,
+    height,
+    name: '',
+    index: -1,
+    iframeSrc: '',
+    iframeOrigin: '',
+    iframeSandbox: [],
+    portId: -1,
+    uri,
+    content: '',
+    previewTransform: '',
   }
 }
 
@@ -55,10 +55,10 @@ export const loadContent = async (state: E2eTestState): Promise<E2eTestState> =>
   // const previewTransform = getPreviewTransform(state.width, state.height)
   return {
     ...state,
-    content: 'preview content here',
+    name: '',
     iframeSandbox: sandbox,
     iframeSrc,
-    name: '',
+    content: 'preview content here',
     // previewTransform,
   }
 }
@@ -79,8 +79,8 @@ export const handleLoad = async (state: E2eTestState): Promise<E2eTestState> => 
   const iframeOrigin = Location.getOrigin()
   return {
     ...state,
-    iframeOrigin,
     portId: messagePortId,
+    iframeOrigin,
   }
 }
 

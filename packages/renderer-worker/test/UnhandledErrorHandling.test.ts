@@ -62,7 +62,10 @@ test.skip('handleUnhandledError - five parameters', async () => {
     at JSON.parse (<anonymous>)
     at Module.parse (/test/packages/renderer-worker/src/parts/Json/Json.js:15:17)
     at WebSocket.handleMessage (/test/packages/renderer-worker/src/parts/IpcParentWithWebSocket/IpcParentWithWebSocket.js:31:34)`
-  const { promise, resolve: _resolve } = Promise.withResolvers()
+  let _resolve
+  const promise = new Promise((r) => {
+    _resolve = r
+  })
   // @ts-ignore
   Ajax.getText.mockImplementation(() => {
     setTimeout(() => {
@@ -120,7 +123,10 @@ test.skip('handleUnhandledRejection - prevent default', async () => {
   const event = new PromiseRejectionEvent('', {
     reason: error,
   })
-  const { promise, resolve: _resolve } = Promise.withResolvers()
+  let _resolve
+  const promise = new Promise((r) => {
+    _resolve = r
+  })
   // @ts-ignore
   Ajax.getText.mockImplementation(() => {
     setTimeout(() => {
@@ -159,7 +165,10 @@ test.skip('handleUnhandledRejection - bulk replacement error', async () => {
   const event = new PromiseRejectionEvent('unhandledrejection', {
     reason: error,
   })
-  const { promise, resolve: _resolve } = Promise.withResolvers()
+  let _resolve
+  const promise = new Promise((r) => {
+    _resolve = r
+  })
   // @ts-ignore
   Ajax.getText.mockImplementation(async () => {
     setTimeout(() => {

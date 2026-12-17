@@ -1,10 +1,10 @@
-import type { LayoutState } from './LayoutState.ts'
+import { isCompactTitleBar } from './IsCompactTitleBar.ts'
 import * as Clamp from '../Clamp/Clamp.js'
 import * as GetDefaultTitleBarHeight from '../GetDefaultTitleBarHeight/GetDefaultTitleBarHeight.js'
 import * as LayoutKeys from '../LayoutKeys/LayoutKeys.js'
 import * as PreviewOrientation from '../PreviewOrientation/PreviewOrientation.js'
 import * as SideBarLocationType from '../SideBarLocationType/SideBarLocationType.js'
-import { isCompactTitleBar } from './IsCompactTitleBar.ts'
+import type { LayoutState } from './LayoutState.ts'
 
 const mainMinWidth = 100
 
@@ -50,19 +50,19 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const hideTitleBar = source.browserFullWidth.hideTitleBar === true
     return {
       ...source,
-      activityBarSashVisible: false,
       activityBarVisible: false,
-      mainVisible: false,
-      panelSashVisible: false,
-      panelVisible: false,
-      previewSashVisible: false,
-      previewVisible: false,
-      secondaryPreviewSashVisible: false,
-      secondaryPreviewVisible: false,
-      secondarySideBarVisible: false,
-      sideBarSashVisible: false,
       sideBarVisible: false,
+      secondarySideBarVisible: false,
+      mainVisible: false,
+      panelVisible: false,
       statusBarVisible: false,
+      previewVisible: false,
+      secondaryPreviewVisible: false,
+      activityBarSashVisible: false,
+      sideBarSashVisible: false,
+      panelSashVisible: false,
+      previewSashVisible: false,
+      secondaryPreviewSashVisible: false,
       titleBarHeight: hideTitleBar ? 0 : source.titleBarHeight,
       titleBarWidth: source.windowWidth,
     }
@@ -76,26 +76,26 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const upper = getPoints(
       {
         ...source,
-        panelHeight: Math.min(source.panelHeight, panelMaxHeight),
-        panelMaxHeight: Math.min(source.panelMaxHeight, panelMaxHeight),
-        panelMinHeight: Math.min(source.panelMinHeight, panelMaxHeight),
         secondaryPreviewVisible: false,
         windowHeight: source.windowHeight - height,
+        panelHeight: Math.min(source.panelHeight, panelMaxHeight),
+        panelMinHeight: Math.min(source.panelMinHeight, panelMaxHeight),
+        panelMaxHeight: Math.min(source.panelMaxHeight, panelMaxHeight),
       },
       sideBarLocation,
     )
     return {
       ...upper,
-      panelMaxHeight: source.panelMaxHeight,
+      windowHeight: source.windowHeight,
       panelMinHeight: source.panelMinHeight,
-      previewHeight: base.previewHeight,
+      panelMaxHeight: source.panelMaxHeight,
       previewTop: base.previewTop,
-      secondaryPreviewHeight: height,
+      previewHeight: base.previewHeight,
+      secondaryPreviewVisible: true,
       secondaryPreviewLeft: 0,
       secondaryPreviewTop: source.windowHeight - height,
-      secondaryPreviewVisible: true,
       secondaryPreviewWidth: source.windowWidth - (source.previewVisible ? base.previewWidth : 0),
-      windowHeight: source.windowHeight,
+      secondaryPreviewHeight: height,
     }
   }
   const activityBarVisible = source[LayoutKeys.ActivityBarVisible]
@@ -146,7 +146,9 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     : previewVisible
       ? Math.min(widthBeforeSecondaryPreview, Math.max(previewMinWidth, preferredPreviewWidth))
       : 0
-  const availableWidth = Math.max(0, previewsAreVertical ? windowWidth - verticalPreviewWidth : widthBeforeSecondaryPreview - destinationPreviewWidth)
+  const availableWidth = previewsAreVertical
+    ? Math.max(0, windowWidth - verticalPreviewWidth)
+    : Math.max(0, widthBeforeSecondaryPreview - destinationPreviewWidth)
 
   if (source.sideBarFocusMode) {
     const contentTop = titleBarVisible ? titleBarHeight : titleBarlessClearance
@@ -163,17 +165,17 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const contentLeft = aiActivityBarOnRight ? 0 : aiActivityBarWidth
     return {
       ...source,
-      activityBarHeight: Math.max(0, contentBottom - contentTop),
-      activityBarLeft: aiActivityBarOnRight ? Math.max(0, windowWidth - aiActivityBarWidth) : 0,
-      activityBarSashVisible: false,
-      activityBarTop: contentTop,
-      activityBarVisible: aiActivityBarVisible,
-      activityBarWidth: aiActivityBarWidth,
-      mainHeight: Math.max(0, contentBottom - contentTop),
       mainLeft: contentLeft + (sessionsOnRight ? 0 : sessionsWidth),
       mainTop: contentTop,
-      mainVisible: false,
       mainWidth: settingsWidth,
+      mainHeight: Math.max(0, contentBottom - contentTop),
+      activityBarSashVisible: false,
+      activityBarVisible: aiActivityBarVisible,
+      activityBarWidth: aiActivityBarWidth,
+      activityBarLeft: aiActivityBarOnRight ? Math.max(0, windowWidth - aiActivityBarWidth) : 0,
+      activityBarTop: contentTop,
+      activityBarHeight: Math.max(0, contentBottom - contentTop),
+      mainVisible: false,
       panelSashVisible: false,
       panelVisible: false,
       previewSashVisible: false,
@@ -285,10 +287,10 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     let destinationTitleBarHeight = 0
     if (source.titleBarless) {
       destinationTitleBarHeight = titleBarHeight
-    } else if (source.titleBarVisible) {
-      destinationTitleBarHeight = GetDefaultTitleBarHeight.getDefaultTitleBarHeight()
-    } else {
+    } else if (!source.titleBarVisible) {
       destinationTitleBarHeight = 0
+    } else {
+      destinationTitleBarHeight = GetDefaultTitleBarHeight.getDefaultTitleBarHeight()
     }
     const destinationTitleBarVisible = titleBarVisible
 
@@ -303,53 +305,53 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const destinationSecondaryPreviewTop = previewsAreVertical ? destinationPreviewTop + destinationPreviewHeight : destinationPreviewTop
     return {
       ...source,
-      activityBarHeight: destinationActivityBarHeight,
-      activityBarLeft: destinationActivityBarLeft,
       activityBarTop: destinationActivityBarTop,
-      activityBarVisible: destinationActivityBarVisible,
+      activityBarLeft: destinationActivityBarLeft,
       activityBarWidth: destinationActivityBarWidth,
-      mainHeight: destinationMainHeight,
+      activityBarHeight: destinationActivityBarHeight,
+      activityBarVisible: destinationActivityBarVisible,
       mainLeft: destinationMainLeft,
       mainTop: destinationMainTop,
-      mainVisible: Boolean(destinationMainVisible),
       mainWidth: destinationMainWidth,
-      panelHeight: destinationPanelHeight,
+      mainHeight: destinationMainHeight,
+      mainVisible: Boolean(destinationMainVisible),
       panelLeft: destinationPanelLeft,
       panelTop: destinationpanelTop,
-      panelVisible: destinationPanelVisible,
       panelWidth: destinationPanelWidth,
-      previewHeight: destinationPreviewHeight,
-      previewLeft: destinationPreviewLeft,
-      previewTop: destinationPreviewTop,
-      previewVisible: destinationPreviewVisible,
-      previewWidth: destinationPreviewWidth,
-      secondaryPreviewHeight: destinationSecondaryPreviewHeight,
-      secondaryPreviewLeft: destinationSecondaryPreviewLeft,
-      secondaryPreviewTop: destinationSecondaryPreviewTop,
-      secondaryPreviewVisible,
-      secondaryPreviewWidth: destinationSecondaryPreviewWidth,
-      secondarySideBarHeight: destinationSecondarySideBarHeight,
-      secondarySideBarLeft: destinationSecondarySideBarLeft,
-      secondarySideBarTop: destinationSecondarySideBarTop,
-      secondarySideBarVisible: destinationSecondarySideBarVisible,
-      secondarySideBarWidth: destinationSecondarySideBarWidth,
-      sideBarHeight: destinationSideBarHeight,
+      panelHeight: destinationPanelHeight,
+      panelVisible: destinationPanelVisible,
       sideBarLeft: destinationSideBarLeft,
       sideBarTop: destinationSideBarTop,
-      sideBarVisible: destinationSideBarVisible,
       sideBarWidth: destinationSideBarWidth,
-      statusBarHeight: destinationStatusBarHeight,
+      sideBarHeight: destinationSideBarHeight,
+      sideBarVisible: destinationSideBarVisible,
+      secondarySideBarLeft: destinationSecondarySideBarLeft,
+      secondarySideBarTop: destinationSecondarySideBarTop,
+      secondarySideBarWidth: destinationSecondarySideBarWidth,
+      secondarySideBarHeight: destinationSecondarySideBarHeight,
+      secondarySideBarVisible: destinationSecondarySideBarVisible,
       statusBarLeft: destinationStatusBarLeft,
       statusBarTop: destinationStatusBarTop,
-      statusBarVisible: destinationStatusBarVisible,
       statusBarWidth: destinationStatusBarWidth,
-      titleBarHeight: destinationTitleBarHeight,
+      statusBarHeight: destinationStatusBarHeight,
+      statusBarVisible: destinationStatusBarVisible,
       titleBarLeft: compactTitleBar
         ? Math.min(destinationSideBarLeft, activityBarVisible ? destinationActivityBarLeft : destinationSideBarLeft)
         : destinationTitleBarLeft,
       titleBarTop: destinationTitleBarTop,
-      titleBarVisible: destinationTitleBarVisible,
       titleBarWidth: compactTitleBar ? destinationSideBarWidth + (activityBarVisible ? destinationActivityBarWidth : 0) : destinationTitleBarWidth,
+      titleBarHeight: destinationTitleBarHeight,
+      titleBarVisible: destinationTitleBarVisible,
+      previewLeft: destinationPreviewLeft,
+      previewTop: destinationPreviewTop,
+      previewWidth: destinationPreviewWidth,
+      previewHeight: destinationPreviewHeight,
+      previewVisible: destinationPreviewVisible,
+      secondaryPreviewLeft: destinationSecondaryPreviewLeft,
+      secondaryPreviewTop: destinationSecondaryPreviewTop,
+      secondaryPreviewWidth: destinationSecondaryPreviewWidth,
+      secondaryPreviewHeight: destinationSecondaryPreviewHeight,
+      secondaryPreviewVisible,
     }
   } else {
     const p1 = /* Top */ 0
@@ -395,7 +397,7 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const secondarySideBarLeft = availableWidth - adjustedSecondarySideBarWidth
 
     // For when preview is visible, constrain main area to left 50% of window
-    const mainWidth = Math.max(0, secondarySideBarLeft - p8)
+    let mainWidth = Math.max(0, secondarySideBarLeft - p8)
 
     const destinationMainLeft = p8
     const destinationMainTop = p2
@@ -448,53 +450,53 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const destinationSecondaryPreviewTop = previewsAreVertical ? destinationPreviewTop + destinationPreviewHeight : destinationPreviewTop
     return {
       ...source,
-      activityBarHeight: destinationActivityBarHeight,
-      activityBarLeft: destinationActivityBarLeft,
       activityBarTop: destinationActivityBarTop,
-      activityBarVisible: destinationActivityBarVisible,
+      activityBarLeft: destinationActivityBarLeft,
       activityBarWidth: destinationActivityBarWidth,
-      mainHeight: destinationMainHeight,
+      activityBarHeight: destinationActivityBarHeight,
+      activityBarVisible: destinationActivityBarVisible,
       mainLeft: destinationMainLeft,
       mainTop: destinationMainTop,
-      mainVisible: Boolean(destinationMainVisible),
       mainWidth: destinationMainWidth,
-      panelHeight: destinationPanelHeight,
+      mainHeight: destinationMainHeight,
+      mainVisible: Boolean(destinationMainVisible),
       panelLeft: destinationPanelLeft,
       panelTop: destinationpanelTop,
-      panelVisible: destinationPanelVisible,
       panelWidth: destinationPanelWidth,
-      previewHeight: destinationPreviewHeight,
-      previewLeft: destinationPreviewLeft,
-      previewTop: destinationPreviewTop,
-      previewVisible: destinationPreviewVisible,
-      previewWidth: destinationPreviewWidth,
-      secondaryPreviewHeight: destinationSecondaryPreviewHeight,
-      secondaryPreviewLeft: destinationSecondaryPreviewLeft,
-      secondaryPreviewTop: destinationSecondaryPreviewTop,
-      secondaryPreviewVisible,
-      secondaryPreviewWidth: destinationSecondaryPreviewWidth,
-      secondarySideBarHeight: destinationSecondarySideBarHeight,
-      secondarySideBarLeft: destinationSecondarySideBarLeft,
-      secondarySideBarTop: destinationSecondarySideBarTop,
-      secondarySideBarVisible: destinationSecondarySideBarVisible,
-      secondarySideBarWidth: destinationSecondarySideBarWidth,
-      sideBarHeight: destinationSideBarHeight,
+      panelHeight: destinationPanelHeight,
+      panelVisible: destinationPanelVisible,
       sideBarLeft: destinationSideBarLeft,
       sideBarTop: destinationSideBarTop,
-      sideBarVisible: destinationSideBarVisible,
       sideBarWidth: destinationSideBarWidth,
-      statusBarHeight: destinationStatusBarHeight,
+      sideBarHeight: destinationSideBarHeight,
+      sideBarVisible: destinationSideBarVisible,
+      secondarySideBarLeft: destinationSecondarySideBarLeft,
+      secondarySideBarTop: destinationSecondarySideBarTop,
+      secondarySideBarWidth: destinationSecondarySideBarWidth,
+      secondarySideBarHeight: destinationSecondarySideBarHeight,
+      secondarySideBarVisible: destinationSecondarySideBarVisible,
       statusBarLeft: destinationStatusBarLeft,
       statusBarTop: destinationStatusBarTop,
-      statusBarVisible: destinationStatusBarVisible,
       statusBarWidth: destinationStatusBarWidth,
-      titleBarHeight: destinationTitleBarHeight,
+      statusBarHeight: destinationStatusBarHeight,
+      statusBarVisible: destinationStatusBarVisible,
       titleBarLeft: compactTitleBar
         ? Math.min(destinationSideBarLeft, activityBarVisible ? destinationActivityBarLeft : destinationSideBarLeft)
         : destinationTitleBarLeft,
       titleBarTop: destinationTitleBarTop,
-      titleBarVisible: destinationTitleBarVisible,
       titleBarWidth: compactTitleBar ? destinationSideBarWidth + (activityBarVisible ? destinationActivityBarWidth : 0) : destinationTitleBarWidth,
+      titleBarHeight: destinationTitleBarHeight,
+      titleBarVisible: destinationTitleBarVisible,
+      previewLeft: destinationPreviewLeft,
+      previewTop: destinationPreviewTop,
+      previewWidth: destinationPreviewWidth,
+      previewHeight: destinationPreviewHeight,
+      previewVisible: destinationPreviewVisible,
+      secondaryPreviewLeft: destinationSecondaryPreviewLeft,
+      secondaryPreviewTop: destinationSecondaryPreviewTop,
+      secondaryPreviewWidth: destinationSecondaryPreviewWidth,
+      secondaryPreviewHeight: destinationSecondaryPreviewHeight,
+      secondaryPreviewVisible,
     }
   }
 }

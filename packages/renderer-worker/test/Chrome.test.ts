@@ -17,10 +17,10 @@ test('minimize - electron', async () => {
   jest.resetModules()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
+      platform: PlatformType.Electron,
       getPlatform: () => {
         return PlatformType.Electron
       },
-      platform: PlatformType.Electron,
     }
   })
   const Chrome = await import('../src/parts/Chrome/Chrome.js')
@@ -37,10 +37,10 @@ test('maximize - electron', async () => {
   jest.resetModules()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
+      platform: PlatformType.Electron,
       getPlatform: () => {
         return PlatformType.Electron
       },
-      platform: PlatformType.Electron,
     }
   })
   const Chrome = await import('../src/parts/Chrome/Chrome.js')
@@ -55,10 +55,10 @@ test('unmaximize - electron', async () => {
   jest.resetModules()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
+      platform: PlatformType.Electron,
       getPlatform: () => {
         return PlatformType.Electron
       },
-      platform: PlatformType.Electron,
     }
   })
   const Chrome = await import('../src/parts/Chrome/Chrome.js')
@@ -73,10 +73,10 @@ test('close - electron', async () => {
   jest.resetModules()
   jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
     return {
+      platform: PlatformType.Electron,
       getPlatform: () => {
         return PlatformType.Electron
       },
-      platform: PlatformType.Electron,
     }
   })
   const Chrome = await import('../src/parts/Chrome/Chrome.js')

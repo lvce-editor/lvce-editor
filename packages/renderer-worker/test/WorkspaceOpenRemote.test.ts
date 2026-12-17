@@ -92,9 +92,9 @@ test('opens the remote in a new Simple Browser preview', async () => {
 test('opens the remote in an existing Simple Browser preview', async () => {
   getInstance.mockReturnValue({
     state: {
-      secondaryPreviewId: 42,
-      secondaryPreviewViewletId: 'SimpleBrowser',
       secondaryPreviewVisible: true,
+      secondaryPreviewViewletId: 'SimpleBrowser',
+      secondaryPreviewId: 42,
     },
   })
 

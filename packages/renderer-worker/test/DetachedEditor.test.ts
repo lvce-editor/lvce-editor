@@ -30,8 +30,8 @@ test('non-text editor input passes through without attempting to read an editor 
   expect(invokeEditor).not.toHaveBeenCalled()
   expect(invokeShared).toHaveBeenCalledWith('ElectronWindow.openNewWithEditorInput', 1, {
     editorInput: input,
-    isDirty: false,
     workspaceUri: 'file:///workspace',
+    isDirty: false,
   })
 })
 
@@ -41,10 +41,10 @@ test('text editor input captures unsaved text and selections', async () => {
   await openNewWithEditorInput({ type: 'editor', uri: 'untitled://1' }, 12, true)
   expect(invokeShared).toHaveBeenCalledWith('ElectronWindow.openNewWithEditorInput', 1, {
     editorInput: { type: 'editor', uri: 'untitled://1' },
-    isDirty: true,
-    selections: [0, 1, 0, 4],
-    text: 'unsaved text',
     workspaceUri: 'file:///workspace',
+    isDirty: true,
+    text: 'unsaved text',
+    selections: [0, 1, 0, 4],
   })
 })
 
@@ -65,10 +65,10 @@ test('copies keep the destination when the source changes during the transfer', 
   expect(invokeShared).toHaveBeenCalledTimes(1)
   expect(invokeShared).toHaveBeenCalledWith('ElectronWindow.openNewWithEditorInput', 1, {
     editorInput: { type: 'editor', uri: 'file:///workspace/a.txt' },
-    isDirty: true,
-    selections: [0, 2, 0, 2],
-    text: 'before',
     workspaceUri: 'file:///workspace',
+    isDirty: true,
+    text: 'before',
+    selections: [0, 2, 0, 2],
   })
   expect(invokeEditor).toHaveBeenCalledTimes(2)
 })

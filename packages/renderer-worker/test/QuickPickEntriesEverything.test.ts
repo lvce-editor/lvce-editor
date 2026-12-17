@@ -25,6 +25,10 @@ const QuickPickEntriesEverything = await import('../src/parts/QuickPickEntriesEv
 const SharedProcess = await import('../src/parts/SharedProcess/SharedProcess.js')
 
 const mockProvider = {
+  name: 'mock',
+  getPlaceholder() {
+    return 'mock placeholder'
+  },
   getFilterValue(value) {
     return value
   },
@@ -51,10 +55,6 @@ const mockProvider = {
       },
     ]
   },
-  getPlaceholder() {
-    return 'mock placeholder'
-  },
-  name: 'mock',
   selectPick() {
     return {
       command: QuickPickReturnValue.Hide,

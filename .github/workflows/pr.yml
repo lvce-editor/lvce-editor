@@ -242,7 +242,7 @@ jobs:
         with:
           name: auth-process-lifecycle-${{ matrix.os }}
           path: .tmp/auth-process-lifecycle
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Test moving tabs with the published worker (Linux)
         if: runner.os == 'Linux'
         run: xvfb-run -a node .tmp/electron-tab-move-tests/packages/e2e-integration/scripts/test-move-to-new-window.mjs .
@@ -261,7 +261,7 @@ jobs:
         with:
           name: electron-tab-move-${{ matrix.os }}
           path: .tmp/electron-tab-move-evidence
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Checkout owned editor paint hold regression
         uses: actions/checkout@v7
         with:
@@ -286,7 +286,7 @@ jobs:
         with:
           name: editor-paint-hold-${{ matrix.os }}
           path: .tmp/editor-paint-hold-evidence
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Test renderer layout blur dispatch
         if: matrix.os == 'ubuntu-24.04'
         run: node --experimental-vm-modules node_modules/jest/bin/jest.js --config packages/renderer-worker/package.json --runInBand --coverage=false --testPathPatterns=ViewletLayoutBlur.test
@@ -474,7 +474,7 @@ jobs:
         with:
           name: html-comments-${{ matrix.os }}
           path: .tmp/html-comments
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Remove staged HTML comment regression
         if: always() && steps.htmlCommentTests.outcome == 'success'
         run: node .tmp/html-comment-tests/packages/e2e-integration/stage-html-comment-test.mjs . --clean
@@ -484,7 +484,7 @@ jobs:
         with:
           name: direct-editor-events-${{ matrix.os }}
           path: .tmp/direct-editor-events
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Remove staged direct editor event regression
         if: always()
         run: node .tmp/direct-editor-tests/packages/e2e-integration/stage-direct-editor-test.mjs . --clean

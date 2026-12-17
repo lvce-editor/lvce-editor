@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from '@jest/globals'
 import * as MenuEntries from '../src/parts/MenuEntries/MenuEntries.js'
-import * as MenuEntriesRegistryState from '../src/parts/MenuEntriesRegistryState/MenuEntriesRegistryState.js'
 import * as MenuEntryId from '../src/parts/MenuEntryId/MenuEntryId.js'
+import * as MenuEntriesRegistryState from '../src/parts/MenuEntriesRegistryState/MenuEntriesRegistryState.js'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
 
 const menuId = 9999

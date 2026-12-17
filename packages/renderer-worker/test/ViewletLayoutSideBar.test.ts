@@ -215,12 +215,12 @@ const mockActivityBarRender = () => {
   // @ts-ignore
   ActivityBarWorker.invoke.mockImplementation(async (method, ...args) => {
     switch (method) {
-      case 'ActivityBar.diff2':
-        expect(args).toEqual([7])
-        return 'diff-1'
       case 'ActivityBar.handleActiveViewStateChange':
       case 'ActivityBar.handleSideBarStateChange':
         return undefined
+      case 'ActivityBar.diff2':
+        expect(args).toEqual([7])
+        return 'diff-1'
       case 'ActivityBar.render2':
         expect(args).toEqual([7, 'diff-1'])
         return [['activity-bar.render2']]
@@ -486,7 +486,7 @@ test('loadSideBarIfVisible disables child restore when layout restore is disable
 test('createPanelViewlet creates a linked actions root for child-contributed actions', async () => {
   const state = ViewletLayout.create(1)
   const events = [{ name: 'handleClickAction', params: ['run'] }]
-  const actionsDom = [{ childCount: 0, type: 'Button' }]
+  const actionsDom = [{ type: 'Button', childCount: 0 }]
   // @ts-ignore
   ViewletManager.load.mockImplementation(async (viewlet) => [
     ['Viewlet.create', 'Output', 11],
@@ -501,10 +501,10 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
     22,
     33,
     {
-      height: 200,
-      width: 400,
       x: 0,
       y: 35,
+      width: 400,
+      height: 200,
     },
     '',
   )
@@ -518,6 +518,7 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
     true,
   )
   expect(result).toEqual({
+    newState: state,
     commands: [
       ['Viewlet.create', 'Output', 11],
       ['Viewlet.registerEventListeners', 11, events],
@@ -526,13 +527,12 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
       ['Viewlet.setDom2', 33, actionsDom],
       ['Viewlet.setUid', 33, 11],
     ],
-    newState: state,
   })
 })
 
 test('createPanelViewlet omits empty event listener registration for its new actions root', async () => {
   const state = ViewletLayout.create(1)
-  const actionsDom = [{ childCount: 0, type: 'Button' }]
+  const actionsDom = [{ type: 'Button', childCount: 0 }]
   // @ts-ignore
   ViewletManager.load.mockResolvedValue([
     ['Viewlet.create', 'Output', 11],
@@ -546,10 +546,10 @@ test('createPanelViewlet omits empty event listener registration for its new act
     22,
     33,
     {
-      height: 200,
-      width: 400,
       x: 0,
       y: 35,
+      width: 400,
+      height: 200,
     },
     '',
   )
@@ -564,7 +564,7 @@ test('createPanelViewlet omits empty event listener registration for its new act
 
 test('createPanelViewlet renders initial actions after creating their root', async () => {
   const state = ViewletLayout.create(1)
-  const actionsDom = [{ childCount: 0, type: 'Button' }]
+  const actionsDom = [{ type: 'Button', childCount: 0 }]
   // @ts-ignore
   ViewletManager.load.mockResolvedValue([
     ['Viewlet.create', 'Terminals', 11],
@@ -578,10 +578,10 @@ test('createPanelViewlet renders initial actions after creating their root', asy
     22,
     33,
     {
-      height: 200,
-      width: 400,
       x: 0,
       y: 35,
+      width: 400,
+      height: 200,
     },
     '',
   )
@@ -606,10 +606,10 @@ test('createPanelViewlet renders an empty actions root when the panel view has n
     22,
     33,
     {
-      height: 200,
-      width: 400,
       x: 0,
       y: 35,
+      width: 400,
+      height: 200,
     },
     '',
   )
@@ -645,10 +645,10 @@ test('createPanelViewlet forwards focus to the loaded panel view', async () => {
     22,
     33,
     {
-      height: 200,
-      width: 400,
       x: 0,
       y: 35,
+      width: 400,
+      height: 200,
     },
     '',
     true,
@@ -703,7 +703,7 @@ test('toggleSideBarView preserves resized preview width when showing the side ba
     previewMinWidth: 100,
     previewVisible: true,
     previewWidth: 320,
-    sideBarMaxWidth: 9_999_999,
+    sideBarMaxWidth: 9999999,
     sideBarMinWidth: 170,
     sideBarView: 'Explorer',
     sideBarVisible: false,
@@ -828,8 +828,8 @@ test('openChat focuses an already open chat when requested', async () => {
   const state = {
     ...ViewletLayout.create(1),
     secondarySideBarView: 'chat2.views.chat',
-    secondarySideBarViewlets: ['chat2.views.chat'],
     secondarySideBarVisible: true,
+    secondarySideBarViewlets: ['chat2.views.chat'],
   }
 
   const result = await ViewletLayout.openChat(state, true)
@@ -837,8 +837,8 @@ test('openChat focuses an already open chat when requested', async () => {
   expect(ViewletManager.waitForLoadContentLater).toHaveBeenCalledWith('chat2.views.chat')
   expect(Viewlet.focus).toHaveBeenCalledWith('chat2.views.chat')
   expect(result).toEqual({
-    commands: [],
     newState: state,
+    commands: [],
   })
 })
 
@@ -873,12 +873,12 @@ test('showSecondarySideBar preserves left side bar layout and resized preview wi
       previewMinWidth: 100,
       previewVisible: true,
       previewWidth: 400,
-      secondarySideBarMaxWidth: 9_999_999,
+      secondarySideBarMaxWidth: 9999999,
       secondarySideBarMinWidth: 220,
       secondarySideBarVisible: false,
       secondarySideBarWidth: 300,
       sideBarLocation: SideBarLocationType.Left,
-      sideBarMaxWidth: 9_999_999,
+      sideBarMaxWidth: 9999999,
       sideBarMinWidth: 170,
       sideBarVisible: true,
       sideBarWidth: 240,
@@ -909,15 +909,15 @@ test('openChat leaves an already open chat unfocused by default', async () => {
   const state = {
     ...ViewletLayout.create(1),
     secondarySideBarView: 'chat2.views.chat',
-    secondarySideBarViewlets: ['chat2.views.chat'],
     secondarySideBarVisible: true,
+    secondarySideBarViewlets: ['chat2.views.chat'],
   }
 
   const result = await ViewletLayout.openChat(state)
 
   expect(ViewletManager.waitForLoadContentLater).not.toHaveBeenCalled()
   expect(Viewlet.focus).not.toHaveBeenCalled()
-  expect(result).toEqual({ commands: [], newState: state })
+  expect(result).toEqual({ newState: state, commands: [] })
 })
 
 test('openChat is idempotent and records only one secondary chat view', async () => {
@@ -962,17 +962,17 @@ test('toggleSideBarView moves an already open chat 2 out of the primary side bar
   const state = {
     ...ViewletLayout.create(1),
     activityBarId: 7,
-    secondarySideBarVisible: false,
     sideBarView: 'chat2.views.chat',
     sideBarVisible: true,
+    secondarySideBarVisible: false,
   }
 
   const result = await ViewletLayout.toggleSideBarView(state, 'chat2.views.chat')
 
   expect(result.newState).toMatchObject({
+    sideBarView: 'Explorer',
     secondarySideBarView: 'chat2.views.chat',
     secondarySideBarVisible: true,
-    sideBarView: 'Explorer',
   })
 })
 
@@ -990,8 +990,6 @@ test('toggleSideBarView opens a preview-preferred extension view alongside the s
     activityBarId: 7,
     activityBarVisible: true,
     activityBarWidth: 48,
-    previewMinWidth: 100,
-    previewWidth: 320,
     sideBarId: 12,
     sideBarMaxWidth: 1200,
     sideBarMinWidth: 170,
@@ -1003,6 +1001,8 @@ test('toggleSideBarView opens a preview-preferred extension view alongside the s
     titleBarHeight: 0,
     windowHeight: 800,
     windowWidth: 1200,
+    previewMinWidth: 100,
+    previewWidth: 320,
   }
 
   const result = await ViewletLayout.toggleSideBarView(state, 'sample.views.preview')
@@ -1373,7 +1373,7 @@ test('getSideBarViewTitle returns the title of the created view', () => {
 
 test('createSideBarViewlet loads extension views with their side bar as parent and an actions root', async () => {
   const state = ViewletLayout.create(1)
-  const actionsDom = [{ childCount: 0, type: 'Button' }]
+  const actionsDom = [{ type: 'Button', childCount: 0 }]
   // @ts-ignore
   ViewletManager.load.mockResolvedValue([
     ['Viewlet.create', 'ExtensionView', 11],
@@ -1385,7 +1385,7 @@ test('createSideBarViewlet loads extension views with their side bar as parent a
     'sample.views.testing',
     11,
     33,
-    { height: 400, width: 300, x: 0, y: 35 },
+    { x: 0, y: 35, width: 300, height: 400 },
     false,
     ['file:///test.ts'],
     false,
@@ -1406,13 +1406,13 @@ test('createSideBarViewlet loads extension views with their side bar as parent a
     { restore: false },
   )
   expect(result).toEqual({
+    newState: state,
     commands: [
       ['Viewlet.create', 'ExtensionView', 11],
       ['Viewlet.createFunctionalRoot', 'sample.views.testing', 33, true],
       ['Viewlet.setDom2', 33, actionsDom],
       ['Viewlet.setUid', 33, 11],
     ],
-    newState: state,
   })
 })
 
@@ -1421,7 +1421,7 @@ test('createSideBarViewlet keeps built-in view ids', async () => {
   // @ts-ignore
   ViewletManager.load.mockResolvedValue([])
 
-  await ViewletLayout.createSideBarViewlet(state, 'Explorer', 11, 33, { height: 400, width: 300, x: 0, y: 35 })
+  await ViewletLayout.createSideBarViewlet(state, 'Explorer', 11, 33, { x: 0, y: 35, width: 300, height: 400 })
 
   expect(ViewletManager.load).toHaveBeenCalledWith(expect.objectContaining({ id: 'Explorer', parentUid: -1 }), false, true, undefined)
 })
@@ -1431,8 +1431,8 @@ test('createSideBarViewlet renders empty actions for views that report no action
   // @ts-ignore
   ViewletManager.load.mockResolvedValue([['Viewlet.send', 5, 'setActionsDom', null, 11]])
 
-  const result = await ViewletLayout.createSideBarViewlet(state, 'chat2.views.chat', 11, 33, { height: 400, width: 300, x: 0, y: 0 })
+  const result = await ViewletLayout.createSideBarViewlet(state, 'chat2.views.chat', 11, 33, { x: 0, y: 0, width: 300, height: 400 })
 
-  expect(result.commands).toContainEqual(['Viewlet.setDom2', 33, [{ childCount: 0, className: 'Actions', role: 'toolbar', type: 4 }]])
+  expect(result.commands).toContainEqual(['Viewlet.setDom2', 33, [{ type: 4, className: 'Actions', role: 'toolbar', childCount: 0 }]])
   expect(result.commands).not.toContainEqual(expect.arrayContaining(['setActionsDom']))
 })

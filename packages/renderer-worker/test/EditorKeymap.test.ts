@@ -14,7 +14,7 @@ afterEach(async () => {
 })
 
 test('registers in its own workbench and routes commands to that application', async () => {
-  ApplicationRegistry.create({ href: '', id: 'preview', layoutUid: 10, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: 'preview', layoutUid: 10, href: '', workspaceUri: '', workspacePath: '' })
   const keymap = { initialMode: 'normal', modes: { normal: { bindings: {} } } }
   const id = await EditorKeymap.register(keymap, 'preview')
   expect(invoke).toHaveBeenCalledWith('EditorKeymap.register', 'Workbench-10', id, keymap)
@@ -30,7 +30,7 @@ test('registers in its own workbench and routes commands to that application', a
 })
 
 test('closed applications do not execute queued key commands', async () => {
-  ApplicationRegistry.create({ href: '', id: 'preview', layoutUid: 10, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: 'preview', layoutUid: 10, href: '', workspaceUri: '', workspacePath: '' })
   const id = await EditorKeymap.register({}, 'preview')
   ApplicationRegistry.close('preview')
   await EditorKeymap.execute(id, 'Editor.cursorDown')
@@ -38,7 +38,7 @@ test('closed applications do not execute queued key commands', async () => {
 })
 
 test('extension commands use the application dispatcher with their arguments', async () => {
-  ApplicationRegistry.create({ href: '', id: 'preview', layoutUid: 10, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: 'preview', layoutUid: 10, href: '', workspaceUri: '', workspacePath: '' })
   const id = await EditorKeymap.register({}, 'preview')
   await EditorKeymap.execute(id, 'ExtensionHost.executeCommand', 'basicVim.deleteWord', 123)
   expect(executeCommand).toHaveBeenCalledWith('Application.execute', 'preview', 'ExtensionHost.executeCommand', 'basicVim.deleteWord', 123)

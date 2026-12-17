@@ -95,7 +95,6 @@ export const insertJavaScript = (id, code, userGesture = false) => {
 
 export const passwords = (id, action) => EmbedsWorker.invoke('ElectronWebContentsView.passwords', id, action)
 
-export const acceptLogin = (requestId, username, password) =>
-  EmbedsWorker.invoke('ElectronWebContentsView.acceptLogin', requestId, username, password)
+export const acceptLogin = (requestId, username, password) => EmbedsWorker.invoke('ElectronWebContentsView.acceptLogin', requestId, username, password)
 
 export const cancelLogin = (requestId) => EmbedsWorker.invoke('ElectronWebContentsView.cancelLogin', requestId)

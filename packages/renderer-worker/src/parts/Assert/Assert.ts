@@ -4,12 +4,12 @@ import { AssertionError } from '../AssertionError/AssertionError.ts'
 
 const getType = (value) => {
   switch (typeof value) {
-    case 'boolean':
-      return 'boolean'
-    case 'function':
-      return 'function'
     case 'number':
       return 'number'
+    case 'function':
+      return 'function'
+    case 'string':
+      return 'string'
     case 'object':
       if (value === null) {
         return 'null'
@@ -21,8 +21,8 @@ const getType = (value) => {
         return 'uint32array'
       }
       return 'object'
-    case 'string':
-      return 'string'
+    case 'boolean':
+      return 'boolean'
     default:
       return 'unknown'
   }

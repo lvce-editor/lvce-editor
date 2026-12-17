@@ -79,7 +79,7 @@ test('inline diff uses the external diff editor', async () => {
 
 test('file preview routing uses only the owning application views', async () => {
   const GetExtensionViews = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
-  const view = { extensionId: 'sample', icon: '', id: 'sample.counter', selector: ['.count'], title: 'Counter', type: 'preview' }
+  const view = { extensionId: 'sample', icon: '', id: 'sample.counter', title: 'Counter', type: 'preview', selector: ['.count'] }
   const getViews = jest.mocked(GetExtensionViews.getExtensionViews)
   const findView = jest.mocked(GetExtensionViews.findExtensionView)
   getViews.mockImplementationOnce(async (applicationId) => (applicationId === 'preview' ? [view] : []))
@@ -104,13 +104,13 @@ test('explicit preview opener is resolved in the owning application', async () =
 test('large-file limit follows the selected heap snapshot viewer', async () => {
   const GetExtensionViews = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
   const id = 'builtin.heap-snapshot-viewer'
-  const view = { extensionId: id, icon: '', id, selector: ['.heapsnapshot'], title: 'Heap Snapshot Viewer', type: 'preview' }
+  const view = { extensionId: id, icon: '', id, title: 'Heap Snapshot Viewer', type: 'preview', selector: ['.heapsnapshot'] }
   const uri = '/workspace/snapshot.heapsnapshot'
   jest.mocked(GetExtensionViews.findExtensionView).mockReturnValueOnce(view).mockReturnValueOnce(view)
 
   expect(await ViewletMap.getEditorViewlet(uri, undefined, 'preview')).toEqual({
-    largeFileLimit: 750 * 1024 * 1024,
     moduleId: ViewletModuleId.ExtensionView,
+    largeFileLimit: 750 * 1024 * 1024,
   })
   expect(await ViewletMap.getModuleId(uri, undefined, 'preview')).toBe(ViewletModuleId.ExtensionView)
   expect(await ViewletMap.getEditorViewlet(uri, undefined, 'source')).toBe(ViewletModuleId.EditorText)

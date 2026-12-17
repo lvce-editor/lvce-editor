@@ -9,7 +9,7 @@ const getTitle = jest.fn((uri: string) => uri)
 const execute = jest.fn(async (..._args: any[]) => undefined)
 const invoke = jest.fn(async (..._args: any[]) => undefined)
 const requestRender = jest.fn(async (..._args: any[]) => undefined)
-const focusIndex = jest.fn(async (state: unknown, _index: number) => ({ commands: [], newState: state }))
+const focusIndex = jest.fn(async (state: unknown, _index: number) => ({ newState: state, commands: [] }))
 
 jest.unstable_mockModule('../src/parts/Assert/Assert.ts', () => ({
   object: jest.fn(),
@@ -24,7 +24,7 @@ jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({
 jest.unstable_mockModule('../src/parts/EditorWorker/EditorWorker.ts', () => ({ invoke }))
 jest.unstable_mockModule('../src/parts/Id/Id.js', () => ({ create: jest.fn(() => 123) }))
 jest.unstable_mockModule('../src/parts/MeasureTabWidth/MeasureTabWidth.js', () => ({ measureTabWidth: jest.fn(() => 100) }))
-jest.unstable_mockModule('../src/parts/PathDisplay/PathDisplay.js', () => ({ getFileIcon: jest.fn(async () => ''), getLabel, getTitle }))
+jest.unstable_mockModule('../src/parts/PathDisplay/PathDisplay.js', () => ({ getLabel, getTitle, getFileIcon: jest.fn(async () => '') }))
 jest.unstable_mockModule('../src/parts/ResolveInternalSourceUri/ResolveInternalSourceUri.ts', () => ({
   resolveInternalSourceUri: jest.fn(async (uri: string) => {
     events.push('resolve-uri')
@@ -86,10 +86,10 @@ test('applies a destination selection to the active editor', async () => {
   }
 
   await ViewletMainOpenUri.openUri(state, editor.uri, true, {
-    endColumnIndex: 8,
-    endRowIndex: 3,
-    startColumnIndex: 8,
     startRowIndex: 3,
+    startColumnIndex: 8,
+    endRowIndex: 3,
+    endColumnIndex: 8,
   })
 
   expect(invoke).toHaveBeenCalledWith('Editor.setSelections2', 456, new Uint32Array([3, 8, 3, 8]), true)
@@ -113,10 +113,10 @@ test('applies a destination selection after focusing an existing tab', async () 
   focusIndex.mockClear()
 
   await ViewletMainOpenUri.openUri(state, editor.uri, true, {
-    endColumnIndex: 8,
-    endRowIndex: 3,
-    startColumnIndex: 8,
     startRowIndex: 3,
+    startColumnIndex: 8,
+    endRowIndex: 3,
+    endColumnIndex: 8,
   })
 
   expect(focusIndex).toHaveBeenCalledWith(state, 0)

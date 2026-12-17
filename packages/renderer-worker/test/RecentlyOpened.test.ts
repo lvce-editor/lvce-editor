@@ -7,11 +7,11 @@ beforeEach(() => {
 
 jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
   return {
-    assetDir: '',
+    platform: PlatformType.Web,
     getPlatform: () => {
       return PlatformType.Web
     },
-    platform: PlatformType.Web,
+    assetDir: '',
   }
 })
 

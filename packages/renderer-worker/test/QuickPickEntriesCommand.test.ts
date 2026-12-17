@@ -21,10 +21,10 @@ jest.unstable_mockModule('../src/parts/ExtensionHost/ExtensionHostCommands.js', 
 })
 jest.unstable_mockModule('../src/parts/ErrorHandling/ErrorHandling.js', () => {
   return {
-    handleError: jest.fn(() => {
+    showErrorDialog: jest.fn(() => {
       throw new Error('not implemented')
     }),
-    showErrorDialog: jest.fn(() => {
+    handleError: jest.fn(() => {
       throw new Error('not implemented')
     }),
   }

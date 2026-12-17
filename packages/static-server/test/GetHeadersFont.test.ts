@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals'
-import { getAbsolutePath } from '../src/parts/GetAbsolutePath/GetAbsolutePath.ts'
 import { getHeaders } from '../src/parts/GetHeaders/GetHeaders.ts'
+import { getAbsolutePath } from '../src/parts/GetAbsolutePath/GetAbsolutePath.ts'
 
 test.each([
   '/repo/static/fonts/FiraCode-VariableFont.ttf',
@@ -17,9 +17,7 @@ test.each([
 })
 
 test('development font paths resolve to the installed npm package', () => {
-  expect(getAbsolutePath('/fonts/files/fira-code-latin-wght-normal.woff2')).toMatch(
-    /@fontsource-variable[/\\]fira-code[/\\]files[/\\]fira-code-latin-wght-normal\.woff2$/,
-  )
+  expect(getAbsolutePath('/fonts/files/fira-code-latin-wght-normal.woff2')).toMatch(/@fontsource-variable[/\\]fira-code[/\\]files[/\\]fira-code-latin-wght-normal\.woff2$/)
 })
 
 test('text measurement worker permits WebKit font requests while retaining isolation', () => {

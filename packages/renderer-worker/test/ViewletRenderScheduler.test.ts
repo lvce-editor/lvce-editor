@@ -61,7 +61,7 @@ test('one failing worker does not prevent other views or later frames from rende
   const failed = Scheduler.schedule(view, async () => {
     throw new Error('worker failed')
   })
-  const rejected = await expect(failed).rejects.toThrow('worker failed')
+  const rejected = expect(failed).rejects.toThrow('worker failed')
   const other = Scheduler.schedule({}, async () => 'rendered')
   await nextFrame()
   await rejected

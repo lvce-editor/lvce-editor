@@ -33,7 +33,7 @@ const adapters = {
   processExplorer: WorkerViewletAdapters.processExplorer,
   quickPickWorker: WorkerViewletAdapters.quickPick,
   sourceControl: WorkerViewletAdapters.sourceControl,
-  settingsView: { ...clearItemsOnHotReload, ...WorkerViewletAdapters.settings },
+  settingsView: Object.assign({}, clearItemsOnHotReload, WorkerViewletAdapters.settings),
   simpleBrowser: SimpleBrowserWorkerViewletAdapter,
   textSearchView: WorkerViewletAdapters.textSearch,
   titleBar: WorkerViewletAdapters.titleBar,
@@ -70,5 +70,5 @@ const emptyAdapter = {
 }
 
 export const getWorkerViewletAdapter = (workerId) => {
-  return { ...emptyAdapter, ...adapters[workerId] }
+  return Object.assign({}, emptyAdapter, adapters[workerId])
 }

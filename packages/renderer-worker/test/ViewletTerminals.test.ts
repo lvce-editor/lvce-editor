@@ -147,7 +147,7 @@ test('workspace change disposes existing terminal splits and opens a terminal in
   }
   viewletStatesGetInstance.mockImplementation((moduleId) => {
     if (moduleId === ViewletModuleId.Layout) {
-      return { state: { panelView: ViewletModuleId.Terminals, panelVisible: true } }
+      return { state: { panelVisible: true, panelView: ViewletModuleId.Terminals } }
     }
     return undefined
   })
@@ -175,8 +175,8 @@ test('workspace change disposes existing terminal splits and opens a terminal in
 })
 
 test.each([
-  ['hidden panel', { panelView: ViewletModuleId.Terminals, panelVisible: false }],
-  ['another panel selected', { panelView: 'Output', panelVisible: true }],
+  ['hidden panel', { panelVisible: false, panelView: ViewletModuleId.Terminals }],
+  ['another panel selected', { panelVisible: true, panelView: 'Output' }],
 ])('workspace change keeps the panel state for %s', async (_label, layoutState) => {
   const state = { ...createLoadedState(), applicationId: 1 }
   viewletStatesGetInstance.mockImplementation((moduleId) => (moduleId === ViewletModuleId.Layout ? { state: layoutState } : undefined))
@@ -200,12 +200,12 @@ test('same workspace notification does not replace its terminal', async () => {
 test('late exit from a previous workspace does not remove its replacement terminal', async () => {
   const state = {
     ...createLoadedState(),
-    activeTerminalUids: [42],
     applicationId: 1,
-    childUid: 42,
-    childUids: [42],
     cwd: 'file:///workspace/b',
     tabs: [{ icon: 'terminal-bash', label: 'bash', terminalUids: [42], uid: 42 }],
+    activeTerminalUids: [42],
+    childUid: 42,
+    childUids: [42],
   }
 
   const newState = await ViewletTerminals.handleTerminalExit(state, 41)
@@ -978,30 +978,30 @@ test('afterRender does not hide the panel for a terminal exit', async () => {
 test('detaching a split preserves the running viewlet and leaves the other split active', async () => {
   const state = {
     ...ViewletTerminals.create(1, '', 10, 20, 800, 400),
+    terminalTabsEnabled: true,
+    tabs: [{ uid: 41, terminalUids: [41, 42], label: 'bash', icon: 'terminal-bash' }],
+    selectedIndex: 0,
     activeTerminalUids: [41],
     childUid: 41,
     childUids: [41, 42],
-    selectedIndex: 0,
-    tabs: [{ icon: 'terminal-bash', label: 'bash', terminalUids: [41, 42], uid: 41 }],
-    terminalTabsEnabled: true,
   }
   const detached = await ViewletTerminals.detachTerminal(state, 41)
   expect(detached.childUids).toEqual([42])
   expect(viewletDisposeFunctional).not.toHaveBeenCalled()
-  const restored = await ViewletTerminals.attachTerminal(detached, { groupUid: 41, icon: 'terminal-bash', label: 'bash', uid: 41 }, 0, 0)
+  const restored = await ViewletTerminals.attachTerminal(detached, { uid: 41, groupUid: 41, label: 'bash', icon: 'terminal-bash' }, 0, 0)
   expect(restored.tabs).toEqual(state.tabs)
   expect(restored.childUids).toEqual([41, 42])
   expect(commandExecute).not.toHaveBeenCalled()
 })
 
 test('terminal drag data contains no file or plain text fallback', async () => {
-  const state = { ...ViewletTerminals.create(1, '', 0, 0, 800, 400), tabs: [{ icon: 'terminal-bash', label: 'bash', uid: 41 }] }
+  const state = { ...ViewletTerminals.create(1, '', 0, 0, 800, 400), tabs: [{ uid: 41, label: 'bash', icon: 'terminal-bash' }] }
   await ViewletTerminals.handleTabPointerDown(state, '41')
   expect(rendererProcessInvoke).toHaveBeenCalledWith('Viewlet.sendMultiple', [
     [
       'Viewlet.setDragData',
       1,
-      { items: [{ data: 'lvce-terminal:{"sourceUid":1,"terminalUid":41}', type: 'application/x-lvce-terminal' }], label: 'bash' },
+      { items: [{ type: 'application/x-lvce-terminal', data: 'lvce-terminal:{"sourceUid":1,"terminalUid":41}' }], label: 'bash' },
     ],
   ])
   await ViewletTerminals.handleDragEnd(state)
@@ -1009,7 +1009,7 @@ test('terminal drag data contains no file or plain text fallback', async () => {
 })
 
 test('file execution uses its explicit process without starting a shell command string', async () => {
-  const execution = { args: ['--', '/workspace/a ; $(touch nope).js'], command: 'node', cwd: '/workspace', keepOpen: true }
+  const execution = { command: 'node', args: ['--', '/workspace/a ; $(touch nope).js'], cwd: '/workspace', keepOpen: true }
   const state = createLoadedState()
   const result = await ViewletTerminals.addTerminal(state, execution.cwd, execution)
   expect(commandExecute).toHaveBeenCalledWith('Layout.createViewlet', ViewletModuleId.Terminal2, 42, 0, expect.any(Object), execution.cwd, [

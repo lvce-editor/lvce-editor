@@ -2,10 +2,11 @@ import { createWorkerViewlet } from '../CreateWorkerViewlet/CreateWorkerViewlet.
 
 export const {
   Commands,
-  create,
   Css,
-  dispose,
   Events,
+  Variables,
+  create,
+  dispose,
   getCommands,
   getKeyBindings,
   getMenus,
@@ -25,5 +26,4 @@ export const {
   renderTitle,
   resize,
   saveState,
-  Variables,
 } = createWorkerViewlet({ workerId: 'iframeInspector' })

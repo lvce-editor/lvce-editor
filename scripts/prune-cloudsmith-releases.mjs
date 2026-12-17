@@ -25,11 +25,11 @@ const isReleasePackage = (pkg) =>
 export const planPrune = (packages, releases) => {
   const packagesByVersion = Map.groupBy(packages.filter(isReleasePackage), (pkg) => pkg.version)
   const versions = [...packagesByVersion.keys()].sort(compareVersions).reverse()
-  const kept = versions
-    .filter((version) =>
-      architectures.every((arch) => packagesByVersion.get(version).some((pkg) => pkg.is_sync_completed && pkg.filename === filename(version, arch))),
-    )
-    .slice(0, keepCount)
+  const kept = versions.filter((version) =>
+    architectures.every((arch) =>
+      packagesByVersion.get(version).some((pkg) => pkg.is_sync_completed && pkg.filename === filename(version, arch)),
+    ),
+  ).slice(0, keepCount)
   const candidates = []
   const skipped = []
   if (kept.length < keepCount) return { kept, candidates, skipped }
@@ -42,19 +42,17 @@ export const planPrune = (packages, releases) => {
     const hasBothAssets = architectures.every((arch) =>
       assets.some((asset) => asset.name === filename(version, arch) && archiveDigest.test(asset.digest)),
     )
-    const safeToPrune = packagesForVersion.every(
-      (pkg) =>
-        pkg.is_sync_completed &&
-        !pkg.tags?.version?.includes('latest') &&
-        typeof pkg.slug_perm === 'string' &&
-        packageId.test(pkg.slug_perm) &&
-        assets.some(
-          (asset) =>
-            asset.name === pkg.filename &&
-            asset.size === pkg.size &&
-            archiveDigest.test(asset.digest) &&
-            asset.digest === `sha256:${pkg.checksum_sha256}`,
-        ),
+    const safeToPrune = packagesForVersion.every((pkg) =>
+      pkg.is_sync_completed &&
+      !pkg.tags?.version?.includes('latest') &&
+      typeof pkg.slug_perm === 'string' &&
+      packageId.test(pkg.slug_perm) &&
+      assets.some((asset) =>
+        asset.name === pkg.filename &&
+        asset.size === pkg.size &&
+        archiveDigest.test(asset.digest) &&
+        asset.digest === `sha256:${pkg.checksum_sha256}`,
+      ),
     )
     if (hasBothAssets && safeToPrune) {
       candidates.push(...packagesForVersion)
@@ -71,21 +69,15 @@ const runCommand = async (command, args) => {
 }
 
 export const pruneReleases = async ({ apply, run = runCommand, log = console.log }) => {
-  const { data: packages } = JSON.parse(
-    await run('cloudsmith', ['list', 'packages', cloudsmithRepo, '--page-all', '--output-format', 'json', '--query', 'name:^lvce$ AND format:deb']),
-  )
+  const { data: packages } = JSON.parse(await run('cloudsmith', [
+    'list', 'packages', cloudsmithRepo, '--page-all', '--output-format', 'json',
+    '--query', 'name:^lvce$ AND format:deb',
+  ]))
   const releasesOutput = await run('gh', [
-    'api',
-    '--paginate',
-    `repos/${githubRepo}/releases?per_page=100`,
-    '--jq',
+    'api', '--paginate', `repos/${githubRepo}/releases?per_page=100`, '--jq',
     '.[] | select(.draft == false and .prerelease == false) | {tag: .tag_name, assets: [.assets[] | select(.state == "uploaded" and (.name | endswith(".deb"))) | {name, size, digest}]}',
   ])
-  const releases = releasesOutput
-    .trim()
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
+  const releases = releasesOutput.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
   const { kept, candidates, skipped } = planPrune(packages, releases)
   log(`Keeping the latest complete Cloudsmith releases: ${kept.join(', ')}`)
   if (skipped.length) log(`Keeping other protected or unverified releases: ${skipped.join(', ')}`)

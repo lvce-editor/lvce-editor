@@ -6,15 +6,15 @@ const addInstance = (uid: number, moduleId: string, applicationId: string): void
   ViewletStates.set(uid, {
     factory: {},
     moduleId,
-    renderedState: { applicationId, uid },
-    state: { applicationId, uid },
+    renderedState: { uid, applicationId },
+    state: { uid, applicationId },
   })
 }
 
 beforeEach(() => {
   ViewletStates.reset()
-  ApplicationRegistry.create({ href: '', id: 'source', layoutUid: 1, workspacePath: '', workspaceUri: '' })
-  ApplicationRegistry.create({ href: '', id: 'preview', layoutUid: 2, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: 'source', layoutUid: 1, workspacePath: '', workspaceUri: '', href: '' })
+  ApplicationRegistry.create({ id: 'preview', layoutUid: 2, workspacePath: '', workspaceUri: '', href: '' })
 })
 
 afterEach(() => {

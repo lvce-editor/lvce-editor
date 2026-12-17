@@ -1,6 +1,6 @@
 /**
-@jest-environment jsdom
-*/
+ * @jest-environment jsdom
+ */
 import { afterEach, expect, jest, test } from '@jest/globals'
 import * as CacheStorage from '../src/parts/CacheStorage/CacheStorage.js'
 

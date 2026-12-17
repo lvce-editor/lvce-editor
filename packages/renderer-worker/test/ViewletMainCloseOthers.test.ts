@@ -1,5 +1,5 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
-import type { MainState } from '../src/parts/ViewletMain/ViewletMainTypes.ts'
+import { MainState } from '../src/parts/ViewletMain/ViewletMainTypes.ts'
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -37,9 +37,9 @@ jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => {
 
 jest.unstable_mockModule('../src/parts/Css/Css.js', () => {
   return {
-    addDynamicCss: jest.fn(() => {}),
     loadCssStyleSheet: jest.fn(() => {}),
     loadCssStyleSheets: jest.fn(() => {}),
+    addDynamicCss: jest.fn(() => {}),
   }
 })
 
@@ -48,10 +48,10 @@ jest.unstable_mockModule('../src/parts/ViewletEditorText/ViewletEditorText.js', 
     create() {
       return {}
     },
-    hasFunctionalRender: true,
     loadContent(state) {
       return state
     },
+    hasFunctionalRender: true,
     render: [],
   }
 })
@@ -67,7 +67,6 @@ test.skip('closeOthers - 0 0 - first tab is selected and first tab is focused', 
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 0,
         editors: [
           {
             uid: 1,
@@ -82,12 +81,13 @@ test.skip('closeOthers - 0 0 - first tab is selected and first tab is focused', 
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 0,
         focusedIndex: 0,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -96,8 +96,8 @@ test.skip('closeOthers - 0 0 - first tab is selected and first tab is focused', 
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -116,7 +116,6 @@ test.skip('closeOthers - 0 1 - first tab is focused and second tab is selected',
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uid: 1,
@@ -131,12 +130,13 @@ test.skip('closeOthers - 0 1 - first tab is focused and second tab is selected',
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 0,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -145,8 +145,8 @@ test.skip('closeOthers - 0 1 - first tab is focused and second tab is selected',
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -165,7 +165,6 @@ test.skip('closeOthers - 0 2 - first tab is focused and third tab is selected', 
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 2,
         editors: [
           {
             uid: 1,
@@ -180,12 +179,13 @@ test.skip('closeOthers - 0 2 - first tab is focused and third tab is selected', 
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 2,
         focusedIndex: 0,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -194,8 +194,8 @@ test.skip('closeOthers - 0 2 - first tab is focused and third tab is selected', 
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -214,7 +214,6 @@ test.skip('closeOthers - 1 0 - second tab is focused and first tab is selected',
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 0,
         editors: [
           {
             uid: 1,
@@ -229,12 +228,13 @@ test.skip('closeOthers - 1 0 - second tab is focused and first tab is selected',
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 0,
         focusedIndex: 1,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -243,8 +243,8 @@ test.skip('closeOthers - 1 0 - second tab is focused and first tab is selected',
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -263,7 +263,6 @@ test.skip('closeOthers - 1 1 - second tab is focused and second tab is selected'
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uid: 1,
@@ -278,12 +277,13 @@ test.skip('closeOthers - 1 1 - second tab is focused and second tab is selected'
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 1,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -292,8 +292,8 @@ test.skip('closeOthers - 1 1 - second tab is focused and second tab is selected'
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -312,7 +312,6 @@ test.skip('closeOthers - 1 2 - second tab is focused and third tab is selected',
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 2,
         editors: [
           {
             uid: 1,
@@ -327,12 +326,13 @@ test.skip('closeOthers - 1 2 - second tab is focused and third tab is selected',
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 2,
         focusedIndex: 1,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -341,8 +341,8 @@ test.skip('closeOthers - 1 2 - second tab is focused and third tab is selected',
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -361,7 +361,6 @@ test.skip('closeOthers - 2 0 - third tab is focused and first tab is selected', 
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 0,
         editors: [
           {
             uid: 1,
@@ -376,12 +375,13 @@ test.skip('closeOthers - 2 0 - third tab is focused and first tab is selected', 
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 0,
         focusedIndex: 2,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -390,8 +390,8 @@ test.skip('closeOthers - 2 0 - third tab is focused and first tab is selected', 
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -410,7 +410,6 @@ test.skip('closeOthers - 2 1 - third tab is focused and second tab is selected',
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uid: 1,
@@ -425,12 +424,13 @@ test.skip('closeOthers - 2 1 - third tab is focused and second tab is selected',
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 2,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -439,8 +439,8 @@ test.skip('closeOthers - 2 1 - third tab is focused and second tab is selected',
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
   const { newState } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
@@ -459,7 +459,6 @@ test.skip('closeOthers - 2 2 - third tab is focused and third tab is selected', 
     focusedIndex: 0,
     groups: [
       {
-        activeIndex: 1,
         editors: [
           {
             uid: 1,
@@ -474,12 +473,13 @@ test.skip('closeOthers - 2 2 - third tab is focused and third tab is selected', 
             uri: '/test/file-3.txt',
           },
         ],
+        activeIndex: 1,
         focusedIndex: 2,
-        height: 0,
-        tabsUid: 0,
-        width: 0,
         x: 0,
         y: 0,
+        width: 0,
+        height: 0,
+        tabsUid: 0,
       },
     ],
   }
@@ -488,10 +488,10 @@ test.skip('closeOthers - 2 2 - third tab is focused and third tab is selected', 
       loadContent() {},
       refresh() {},
     },
-    renderedState: {},
     state: {},
+    renderedState: {},
   })
-  const { commands, newState } = await ViewletMainCloseOthers.closeOthers(state)
+  const { newState, commands } = await ViewletMainCloseOthers.closeOthers(state)
   const newGroup = newState.groups[0]
   expect(newGroup.editors).toEqual([
     {
@@ -510,10 +510,10 @@ test.skip('resize', () => {
   const state = ViewletMain.create(1)
   // @ts-ignore
   const { newState } = ViewletMain.resize(state, {
-    height: 200,
-    width: 200,
     x: 200,
     y: 200,
+    width: 200,
+    height: 200,
   })
   expect(newState).toEqual({
     activeIndex: -1,
@@ -521,8 +521,8 @@ test.skip('resize', () => {
     editors: [],
     focusedIndex: -1,
     height: 200,
-    width: 200,
     x: 200,
     y: 200,
+    width: 200,
   })
 })

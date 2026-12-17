@@ -1,4 +1,3 @@
-import type { E2eState } from './ViewletE2eTestsTypes.ts'
 import * as ContextMenu from '../ContextMenu/ContextMenu.js'
 import * as FileSystem from '../FileSystem/FileSystem.js'
 import * as GetE2eTestsSandbox from '../GetE2eTestsSandbox/GetE2eTestsSandbox.ts'
@@ -9,19 +8,20 @@ import * as Open from '../Open/Open.js'
 import * as OpenUri from '../OpenUri/OpenUri.js'
 import * as SharedProcess from '../SharedProcess/SharedProcess.js'
 import * as Transferrable from '../Transferrable/Transferrable.js'
+import type { E2eState } from './ViewletE2eTestsTypes.ts'
 
 export const create = (id, uri, x, y, width, height): E2eState => {
   return {
-    height,
-    iframeOrigin: '',
-    iframeSrc: '',
-    index: -1,
-    portId: -1,
-    sandbox: [],
-    tests: [],
-    width,
     x,
     y,
+    width,
+    height,
+    tests: [],
+    index: -1,
+    iframeSrc: '',
+    iframeOrigin: '',
+    sandbox: [],
+    portId: -1,
   }
 }
 
@@ -46,8 +46,8 @@ export const loadContent = async (state: E2eState): Promise<E2eState> => {
 
   return {
     ...state,
-    sandbox,
     tests,
+    sandbox,
   }
 }
 
@@ -58,8 +58,8 @@ export const executeTest = async (state: E2eState, index: number): Promise<E2eSt
   const iframeSrc = `/tests/${htmlFileName}`
   return {
     ...state,
-    iframeSrc,
     index,
+    iframeSrc,
   }
 }
 
@@ -73,8 +73,8 @@ export const handleLoad = async (state: E2eState): Promise<E2eState> => {
   const iframeOrigin = Location.getOrigin()
   return {
     ...state,
-    iframeOrigin,
     portId: messagePortId,
+    iframeOrigin,
   }
 }
 

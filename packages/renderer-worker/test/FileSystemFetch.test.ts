@@ -10,7 +10,7 @@ jest.unstable_mockModule('../src/parts/FileSystemWorker/FileSystemWorker.js', ()
 const FileSystemFetch = await import('../src/parts/FileSystem/FileSystemFetch.js')
 
 const createJsonResponse = (value: unknown): Response => {
-  return Response.json(value, {
+  return new Response(JSON.stringify(value), {
     headers: {
       'Content-Type': 'application/json',
     },

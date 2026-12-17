@@ -9,13 +9,13 @@ const RendererProcess = await import('../src/parts/RendererProcess/RendererProce
 const Command = await import('../src/parts/Command/Command.js')
 
 const addLayout = (applicationId: string, uid: number, commands: object): void => {
-  ApplicationRegistry.create({ href: '', id: applicationId, layoutUid: uid, workspacePath: '', workspaceUri: '' })
-  const state = { applicationId, uid, value: 'initial' }
+  ApplicationRegistry.create({ id: applicationId, layoutUid: uid, workspacePath: '', workspaceUri: '', href: '' })
+  const state = { uid, applicationId, value: 'initial' }
   ViewletStates.set(uid, {
-    factory: { Commands: commands, hasFunctionalRender: true, render: [] },
-    moduleId: 'Layout',
-    renderedState: state,
     state,
+    renderedState: state,
+    moduleId: 'Layout',
+    factory: { hasFunctionalRender: true, render: [], Commands: commands },
   })
 }
 
@@ -75,20 +75,20 @@ test('a command finishing after its view is removed cannot render into another a
 test('an ordinary editor command cannot overwrite the newly focused editor after await', async () => {
   const pending = Promise.withResolvers<void>()
   const module = {
+    create: (uid: number) => ({ uid, value: 'initial' }),
+    loadContent: async (state) => state,
+    hasFunctionalRender: true,
+    render: [],
     Commands: {
-      selectAll: (state) => ({ ...state, value: 'selected' }),
       async update(state) {
         await pending.promise
         return { ...state, value: 'finished' }
       },
+      selectAll: (state) => ({ ...state, value: 'selected' }),
     },
-    create: (uid: number) => ({ uid, value: 'initial' }),
-    hasFunctionalRender: true,
-    loadContent: async (state) => state,
-    render: [],
   }
   for (const uid of [11, 12]) {
-    await ViewletManager.load({ getModule: async () => module, id: 'TestFocusedEditor', show: false, type: 0, uid })
+    await ViewletManager.load({ uid, id: 'TestFocusedEditor', type: 0, show: false, getModule: async () => module })
   }
   const closingUpdate = Command.execute('TestFocusedEditor.update')
   ViewletStates.setFocusedInstanceByType(11, 'TestFocusedEditor')
@@ -101,22 +101,22 @@ test('an ordinary editor command cannot overwrite the newly focused editor after
 })
 
 test('concurrent loads cannot claim the same uid even inside one application', async () => {
-  ApplicationRegistry.create({ href: '', id: 'source', layoutUid: 1, workspacePath: '', workspaceUri: '' })
+  ApplicationRegistry.create({ id: 'source', layoutUid: 1, workspacePath: '', workspaceUri: '', href: '' })
   const gate = Promise.withResolvers<void>()
   const entered = Promise.withResolvers<void>()
   const dispose = jest.fn(async () => {})
   const module = {
     create: (uid: number) => ({ uid }),
-    dispose,
-    hasFunctionalRender: true,
     loadContent: async (state) => {
       entered.resolve()
       await gate.promise
       return state
     },
+    dispose,
+    hasFunctionalRender: true,
     render: [],
   }
-  const viewlet = { applicationId: 'source', getModule: async () => module, id: 'TestApplicationView', show: false, type: 0, uid: 3 }
+  const viewlet = { applicationId: 'source', uid: 3, id: 'TestApplicationView', type: 0, show: false, getModule: async () => module }
   const first = ViewletManager.load({ ...viewlet })
   const result = Promise.allSettled([first])
   await entered.promise
@@ -124,7 +124,7 @@ test('concurrent loads cannot claim the same uid even inside one application', a
   ApplicationRegistry.close('source')
   gate.resolve()
   await ApplicationRegistry.waitForOperations('source')
-  expect(await result).toEqual([{ reason: expect.objectContaining({ message: 'Application is closing: source' }), status: 'rejected' }])
+  expect(await result).toEqual([{ status: 'rejected', reason: expect.objectContaining({ message: 'Application is closing: source' }) }])
   expect(dispose).toHaveBeenCalledTimes(1)
   expect(ViewletStates.getByUid(3)).toBeUndefined()
   expect(ApplicationRegistry.getOwner(3)).toBeUndefined()

@@ -103,13 +103,9 @@ test('install runs the file system process and the file watcher process in proce
   const error = console.error
   console.error = (): void => {}
   try {
-    const child = utilityProcess.fork(
-      '/missing/node_modules/@lvce-editor/file-watcher-process/dist/index.js',
-      ['--ipc-type=electron-utility-process'],
-      {
-        env: process.env,
-      },
-    )
+    const child = utilityProcess.fork('/missing/node_modules/@lvce-editor/file-watcher-process/dist/index.js', ['--ipc-type=electron-utility-process'], {
+      env: process.env,
+    })
     expect(child).not.toBe('utility-process')
     expect(child.pid).toBeUndefined()
     // The helper module doesn't exist, so it exits like a utility process which fails to start.
@@ -123,3 +119,4 @@ test('install runs the file system process and the file watcher process in proce
   worker.kill()
   expect(calls.length).toBe(0)
 })
+

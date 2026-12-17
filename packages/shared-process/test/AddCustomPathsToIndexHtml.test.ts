@@ -135,8 +135,7 @@ test('addCustomPathsToIndexHtml - auth worker CLI path is converted to an encode
   jest.mocked(Preferences.getUserPreferences).mockResolvedValue({})
   jest.mocked(Preferences.getOverrides).mockReturnValue({ 'develop.authWorkerPath': '/test/auth worker#1.js' })
   jest.mocked(LinkedWorkerPreferences.getLinkedWorkerPreferences).mockResolvedValue({})
-  const content =
-    '<title>Test</title><script id="Config" type="application/json">{"workerUrls":{"develop.authWorkerPath":"/packaged/auth-worker.js"}}</script>'
+  const content = '<title>Test</title><script id="Config" type="application/json">{"workerUrls":{"develop.authWorkerPath":"/packaged/auth-worker.js"}}</script>'
   const result = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(content)
   expect(getConfig(result).workerUrls['develop.authWorkerPath']).toBe(GetRemoteUrl.getRemoteUrl('/test/auth worker#1.js'))
   expect(result).toContain('auth%20worker%231.js')
@@ -146,8 +145,7 @@ test('addCustomPathsToIndexHtml - blob worker CLI path overrides configured path
   jest.mocked(Preferences.getUserPreferences).mockResolvedValue({ 'develop.blobWorkerPath': '/user/blob-worker.js' })
   jest.mocked(Preferences.getOverrides).mockReturnValue({ 'develop.blobWorkerPath': '/test/blob worker#1.js' })
   jest.mocked(LinkedWorkerPreferences.getLinkedWorkerPreferences).mockResolvedValue({})
-  const content =
-    '<title>Test</title><script id="Config" type="application/json">{"workerUrls":{"develop.blobWorkerPath":"/packaged/blob-worker.js"}}</script>'
+  const content = '<title>Test</title><script id="Config" type="application/json">{"workerUrls":{"develop.blobWorkerPath":"/packaged/blob-worker.js"}}</script>'
   const result = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(content)
   expect(getConfig(result).workerUrls['develop.blobWorkerPath']).toBe(GetRemoteUrl.getRemoteUrl('/test/blob worker#1.js'))
   expect(result).toContain('blob%20worker%231.js')
@@ -167,8 +165,7 @@ test('addCustomPathsToIndexHtml - absent or disabled CLI override keeps the pack
     '/packaged/worker.js',
   )
   jest.mocked(Preferences.getOverrides).mockReturnValue({ 'develop.blobWorkerPath': '/test/blob-worker.js' })
-  const blobContent =
-    '<title>Test</title><script id="Config" type="application/json">{"workerUrls":{"develop.blobWorkerPath":"/packaged/blob-worker.js"}}</script>'
+  const blobContent = '<title>Test</title><script id="Config" type="application/json">{"workerUrls":{"develop.blobWorkerPath":"/packaged/blob-worker.js"}}</script>'
   expect(getConfig(await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(blobContent)).workerUrls['develop.blobWorkerPath']).toBe(
     '/packaged/blob-worker.js',
   )

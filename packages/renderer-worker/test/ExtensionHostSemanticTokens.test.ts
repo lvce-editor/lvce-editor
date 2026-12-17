@@ -27,13 +27,13 @@ test('executeSemanticTokenProvider', async () => {
   expect(await ExtensionHostSemanticTokens.executeSemanticTokenProvider(editor)).toEqual([])
   expect(ExtensionHostEditor.execute).toHaveBeenCalledTimes(1)
   expect(ExtensionHostEditor.execute).toHaveBeenCalledWith({
-    args: [],
-    combineResults: expect.any(Function),
     editor,
+    combineResults: expect.any(Function),
     event: ExtensionHostActivationEvent.OnSemanticTokens,
     method: 'ExtensionHostSemanticTokens.executeSemanticTokenProvider',
     noProviderFoundMessage: 'No Semantic Token Provider found',
     noProviderFoundResult: [],
+    args: [],
   })
 })
 

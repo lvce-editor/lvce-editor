@@ -16,5 +16,9 @@ test.each([
   if (preference !== undefined) {
     PreferencesState.set('terminal.cursorBlink', preference)
   }
-  expect(ViewletTerminal2Render.render[0].apply(oldState, { ...oldState, xtermMounted: true })).toEqual(['setTerminal', 1, cursorBlink])
+  expect(ViewletTerminal2Render.render[0].apply(oldState, { ...oldState, xtermMounted: true })).toEqual([
+    'setTerminal',
+    1,
+    cursorBlink,
+  ])
 })

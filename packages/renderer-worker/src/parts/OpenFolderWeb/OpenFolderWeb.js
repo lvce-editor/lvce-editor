@@ -22,8 +22,12 @@ export const openFolder = async () => {
     }
     if (isDirectoryPickerNotSupportedError(error)) {
       const browserName = Browser.getBrowserName()
-      const message = browserName ? `${browserName} doesn't support opening local folders.` : "Your browser doesn't support opening local folders."
-      const title = browserName ? `Open folders is unsupported on ${browserName}` : 'Open folders is unsupported on this browser'
+      const message = browserName
+        ? `${browserName} doesn't support opening local folders.`
+        : "Your browser doesn't support opening local folders."
+      const title = browserName
+        ? `Open folders is unsupported on ${browserName}`
+        : 'Open folders is unsupported on this browser'
       await Command.execute('Dialog.showWarning', {
         message,
         title,

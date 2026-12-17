@@ -14,9 +14,7 @@ test('logWarning appends a message to the preview sandbox log', async () => {
 
   await PreviewSandboxOutput.logWarning('preview error: ReferenceError: dist is not defined')
 
-  expect(fileSystemRpc.invocations).toEqual([
-    ['FileSystem.appendFile', 'file:///logs/log-preview-sandbox.txt', 'preview error: ReferenceError: dist is not defined\n'],
-  ])
+  expect(fileSystemRpc.invocations).toEqual([['FileSystem.appendFile', 'file:///logs/log-preview-sandbox.txt', 'preview error: ReferenceError: dist is not defined\n']])
 })
 
 test('clearOutput empties the preview sandbox log', async () => {

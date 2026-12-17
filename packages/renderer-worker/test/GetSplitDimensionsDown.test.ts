@@ -13,7 +13,6 @@ test('getSplitDimensionsDown', () => {
   const sashVisibleSize = 1
   const tabHeight = 35
   expect(GetSplitDimensionsDown.getSplitDimensionsDown(x, y, width, height, halfWidth, halfHeight, sashSize, sashVisibleSize, tabHeight)).toEqual({
-    originalHeight: 15,
     originalTabs: 0,
     originalTabsHeight: 35,
     originalTabsWidth: 100,
@@ -21,6 +20,7 @@ test('getSplitDimensionsDown', () => {
     originalWidth: 100,
     originalX: 0,
     originalY: 35,
+    originalHeight: 15,
     overlayHeight: 15,
     overlayTabsHeight: 35,
     overlayTabsWidth: 100,
@@ -30,9 +30,9 @@ test('getSplitDimensionsDown', () => {
     overlayX: 0,
     overlayY: 85,
     sashHeight: 4,
-    sashOrientation: SashOrientation.Horizontal,
     sashWidth: 100,
     sashX: 0,
     sashY: 50,
+    sashOrientation: SashOrientation.Horizontal,
   })
 })

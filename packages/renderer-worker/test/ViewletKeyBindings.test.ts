@@ -25,8 +25,8 @@ test.skip('loadContent', async () => {
   KeyBindingsInitial.getKeyBindings.mockImplementation(() => {
     return [
       {
-        command: 'EditorCompletion.selectCurrent',
         key: KeyCode.Enter,
+        command: 'EditorCompletion.selectCurrent',
         when: 'focus.editorCompletions',
       },
     ]
@@ -35,11 +35,11 @@ test.skip('loadContent', async () => {
   expect(await ViewletKeyBindings.loadContent(state)).toMatchObject({
     parsedKeyBindings: [
       {
-        command: 'EditorCompletion.selectCurrent',
+        rawKey: KeyCode.Enter,
         isCtrl: false,
         isShift: false,
         key: 'Enter',
-        rawKey: KeyCode.Enter,
+        command: 'EditorCompletion.selectCurrent',
         when: 'focus.editorCompletions',
       },
     ],

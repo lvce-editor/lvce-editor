@@ -1,5 +1,5 @@
-import { expect, test } from '@jest/globals'
 import { readFile } from 'node:fs/promises'
+import { expect, test } from '@jest/globals'
 
 const rendererSettingsUrl = new URL('../settings.json', import.meta.url)
 const defaultSettingsUrl = new URL('../../../static/config/defaultSettings.json', import.meta.url)

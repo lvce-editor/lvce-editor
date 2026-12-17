@@ -22,13 +22,13 @@ beforeEach(() => {
 test('create - creates a Pi-inspired completed trace object', () => {
   const trace = PromptTrace.create({
     error: '',
+    finishedAt: '2026-07-14T00:01:00.000Z',
+    id: 'trace-id',
     fileSystemAccess: {
       allowRead: true,
       allowWrite: false,
       root: '.',
     },
-    finishedAt: '2026-07-14T00:01:00.000Z',
-    id: 'trace-id',
     prompt: 'Fix the tests',
     result: {
       sessionId: 'session-1',

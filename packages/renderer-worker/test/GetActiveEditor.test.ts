@@ -335,12 +335,12 @@ test('getTextDocument reads only the requested application even when another edi
     [41, 'source'],
     [42, 'preview'],
   ]) {
-    ApplicationRegistry.create({ href: '/samples', id: applicationId, layoutUid: id + 100, workspacePath: '/', workspaceUri: 'memfs:///' })
+    ApplicationRegistry.create({ id: applicationId, layoutUid: id + 100, workspaceUri: 'memfs:///', workspacePath: '/', href: '/samples' })
     ViewletStates.set(id, {
       factory: {},
       moduleId: 'EditorText',
       renderedState: { uid: id },
-      state: { applicationId, id, uid: id, uri: `memfs:///${applicationId}.js` },
+      state: { id, uid: id, applicationId, uri: `memfs:///${applicationId}.js` },
     })
   }
   ViewletStates.setFocusedInstanceByType(42, 'EditorText')
@@ -355,8 +355,8 @@ test('selection reads and writes stay in the requested application', async () =>
     [41, 'source'],
     [42, 'preview'],
   ]) {
-    ApplicationRegistry.create({ href: '/samples', id: applicationId, layoutUid: id + 100, workspacePath: '/', workspaceUri: 'memfs:///' })
-    ViewletStates.set(id, { factory: {}, moduleId: 'EditorText', renderedState: { uid: id }, state: { applicationId, id, uid: id } })
+    ApplicationRegistry.create({ id: applicationId, layoutUid: id + 100, workspaceUri: 'memfs:///', workspacePath: '/', href: '/samples' })
+    ViewletStates.set(id, { factory: {}, moduleId: 'EditorText', renderedState: { uid: id }, state: { id, uid: id, applicationId } })
   }
   ViewletStates.setFocusedInstanceByType(41, 'EditorText')
   const invoke = jest.fn(async () => new Uint32Array([0, 1, 0, 4]))
@@ -377,17 +377,17 @@ test('getActiveUri reads the main area owned by the requested application', asyn
     [41, 'source'],
     [42, 'preview'],
   ]) {
-    ApplicationRegistry.create({ href: '/samples', id: applicationId, layoutUid: uid + 100, workspacePath: '/', workspaceUri: 'memfs:///' })
+    ApplicationRegistry.create({ id: applicationId, layoutUid: uid + 100, workspaceUri: 'memfs:///', workspacePath: '/', href: '/samples' })
     ViewletStates.set(uid, {
       factory: {},
       moduleId: 'Main',
       renderedState: { uid },
-      state: { applicationId, uid },
+      state: { uid, applicationId },
     })
   }
   ViewletStates.setFocusedInstanceByType(41, 'Main')
   const invoke = jest.fn(async (_command, uid) => ({
-    layout: { activeGroupId: 1, groups: [{ activeTabId: 1, id: 1, tabs: [{ id: 1, uri: `memfs:///${uid}.txt` }] }] },
+    layout: { activeGroupId: 1, groups: [{ id: 1, activeTabId: 1, tabs: [{ id: 1, uri: `memfs:///${uid}.txt` }] }] },
   }))
   await expect(GetActiveEditor.getActiveUriWithInvoke(invoke, 'preview')).resolves.toBe('memfs:///42.txt')
   expect(invoke).toHaveBeenCalledWith('MainArea.saveState', 42)
@@ -398,18 +398,18 @@ test('active editor and visible URIs stay within their application while another
     [41, 'source'],
     [42, 'preview'],
   ]) {
-    ApplicationRegistry.create({ href: '/samples', id: applicationId, layoutUid: id + 100, workspacePath: '/', workspaceUri: 'memfs:///' })
+    ApplicationRegistry.create({ id: applicationId, layoutUid: id + 100, workspaceUri: 'memfs:///', workspacePath: '/', href: '/samples' })
     ViewletStates.set(id, {
       factory: {},
       moduleId: 'EditorText',
       renderedState: { uid: id },
-      state: { applicationId, id, uid: id },
+      state: { id, uid: id, applicationId },
     })
     ViewletStates.set(id + 100, {
       factory: {},
       moduleId: 'Main',
       renderedState: { uid: id + 100 },
-      state: { applicationId, uid: id + 100 },
+      state: { uid: id + 100, applicationId },
     })
   }
   ViewletStates.setFocusedInstanceByType(42, 'EditorText')
@@ -419,8 +419,8 @@ test('active editor and visible URIs stay within their application while another
       activeGroupId: 1,
       groups: [
         {
-          activeTabId: 2,
           id: 1,
+          activeTabId: 2,
           tabs: [
             { id: 2, uri: `memfs:///${uid}.txt` },
             { id: 3, uri: 'memfs:///hidden.txt' },
@@ -437,8 +437,8 @@ test('active editor and visible URIs stay within their application while another
 })
 
 const addApplicationEditor = (id, applicationId, uri = `memfs:///${id}.css`) => {
-  const state = { applicationId, id, uid: id, uri }
-  ViewletStates.set(id, { factory: {}, moduleId: 'EditorText', renderedState: state, state })
+  const state = { id, uid: id, applicationId, uri }
+  ViewletStates.set(id, { moduleId: 'EditorText', factory: {}, state, renderedState: state })
 }
 
 test('active editor info is a coherent application-scoped snapshot', () => {
@@ -501,7 +501,7 @@ test('open editor URIs include hidden tabs and remain scoped when a different ap
       factory: {},
       moduleId: 'Main',
       renderedState: { uid },
-      state: { applicationId, uid },
+      state: { uid, applicationId },
     })
   }
   ViewletStates.setFocusedInstanceByType(142, 'Main')

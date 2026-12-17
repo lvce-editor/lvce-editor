@@ -46,7 +46,7 @@ test('outline view worker is available in development and packaged builds', () =
   // The parent uid lets the side bar receive the outline header actions.
   expect(worker?.viewlet?.state?.fields).toContain('parentUid')
   expect(worker?.viewlet?.outputs).toEqual([
-    { method: { name: 'Outline.renderActions', parameters: [{ name: 'uid', source: 'state' }] }, stateField: 'actionsDom' },
+    { stateField: 'actionsDom', method: { name: 'Outline.renderActions', parameters: [{ source: 'state', name: 'uid' }] } },
   ])
 })
 

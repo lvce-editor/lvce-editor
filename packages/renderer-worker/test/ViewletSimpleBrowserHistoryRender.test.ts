@@ -9,14 +9,14 @@ const entries = [
 const state = {
   entries,
   loaded: true,
-  scrollTop: 0,
   searchValue: '',
-  uid: 42,
+  scrollTop: 0,
   viewportHeight: 300,
+  uid: 42,
 }
 
 test('renders the initial history dom in full', () => {
-  const oldState = { ...state, entries: [], loaded: false }
+  const oldState = { ...state, loaded: false, entries: [] }
 
   expect(ViewletSimpleBrowserHistoryRender.render[0].isEqual(oldState, state)).toBe(false)
   expect(ViewletSimpleBrowserHistoryRender.render[0].apply(oldState, state)[0]).toBe('Viewlet.setDom2')
@@ -49,7 +49,7 @@ test('updates filtering and empty state incrementally', () => {
 
 test('updates the rendered window when the history viewport scrolls', () => {
   const scrollState = { ...state, entries: Array.from({ length: 100 }, (_, index) => ({ date: 100 - index, url: `https://example.test/${index}` })) }
-  const newState = { ...scrollState, scrollTop: 2800 }
+  const newState = { ...scrollState, scrollTop: 2_800 }
 
   const command = ViewletSimpleBrowserHistoryRender.render[0].apply(scrollState, newState)
 

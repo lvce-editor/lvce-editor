@@ -21,7 +21,7 @@ export const execute = async (applicationId: string, method: string, uri: string
   }
   const fn = FileSystemComponentState[method]
   if (typeof fn !== 'function') {
-    throw new TypeError(`Unsupported component state filesystem operation: ${method}`)
+    throw new Error(`Unsupported component state filesystem operation: ${method}`)
   }
   return fn(uri, ...args)
 }
