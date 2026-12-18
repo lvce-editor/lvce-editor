@@ -58,7 +58,7 @@
     "@lvce-editor/completion-worker": "^4.28.0",
     "@lvce-editor/component-state-worker": "^0.24.0",
     "@lvce-editor/cookie-import-view": "^0.3.2",
-    "@lvce-editor/debug-worker": "^4.18.0",
+    "@lvce-editor/debug-worker": "^4.19.0",
     "@lvce-editor/dialog-worker": "^1.10.0",
     "@lvce-editor/diff-view": "^3.41.0",
     "@lvce-editor/diff-worker": "^3.4.0",
