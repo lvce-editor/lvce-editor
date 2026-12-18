@@ -20,6 +20,7 @@ jest.unstable_mockModule('../src/parts/ViewletManager/ViewletManager.js', () => 
       throw new Error('not implemented')
     }),
     waitForLoadContentLater: jest.fn(() => undefined),
+    waitForPendingLoad: jest.fn(() => undefined),
   }
 })
 
@@ -272,6 +273,37 @@ test('showSideBar shows hidden side bar with requested viewlet', async () => {
       sideBarVisible: true,
     }),
   })
+})
+
+test('showSideBar sends the view change to a side bar only after its pending load finished', async () => {
+  mockActivityBarRender()
+  const sideBarLoad = Promise.withResolvers<void>()
+  // @ts-ignore
+  ViewletManager.waitForPendingLoad.mockReturnValue(sideBarLoad.promise)
+  const handleSideBarViewletChange = jest.fn((state: any, ..._args: readonly unknown[]) => state)
+  // The side bar instance only exists once its load has finished.
+  let sideBarLoaded = false
+  // @ts-ignore
+  ViewletStates.getAllInstances.mockImplementation(() =>
+    sideBarLoaded ? { SideBar: { factory: { Commands: { handleSideBarViewletChange } }, moduleId: 'SideBar', state: { uid: 12 } } } : {},
+  )
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    sideBarId: 12,
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  }
+
+  const result = ViewletLayout.showSideBar(state, 'Outline')
+  await Promise.resolve()
+  expect(handleSideBarViewletChange).not.toHaveBeenCalled()
+  sideBarLoaded = true
+  sideBarLoad.resolve()
+
+  expect(await result).toMatchObject({ newState: { sideBarView: 'Outline' } })
+  expect(ViewletManager.waitForPendingLoad).toHaveBeenCalledWith('SideBar', undefined)
+  expect(handleSideBarViewletChange).toHaveBeenCalledWith({ uid: 12 }, 'Outline', true)
 })
 
 test('handleExtensionsChanged switches away from a view contributed by the disabled extension', async () => {
