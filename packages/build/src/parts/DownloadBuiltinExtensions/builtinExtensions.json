@@ -629,8 +629,8 @@
   {
     "name": "builtin.vscode-icons",
     "repository": "github.com/lvce-editor/vscode-icons",
-    "version": "2.13.0",
-    "sha256": "1a82b00324bfc7c6faba76eb108230a11d450e52117e4d9c47a7b71051898abf",
+    "version": "2.14.0",
+    "sha256": "428cda76cfa304840d8b52b818275aea78386dbe004cfae57173ba7234a63f0f",
     "created": "2022-06-16"
   }
 ]
