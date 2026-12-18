@@ -109,7 +109,7 @@
     "@lvce-editor/task-worker": "^0.2.0",
     "@lvce-editor/terminal-worker": "^2.16.2",
     "@lvce-editor/test-worker": "^17.35.0",
-    "@lvce-editor/text-measurement-worker": "^1.27.0",
+    "@lvce-editor/text-measurement-worker": "^1.28.0",
     "@lvce-editor/text-search-view": "^1.34.0",
     "@lvce-editor/text-search-worker": "^7.24.0",
     "@lvce-editor/title-bar-worker": "^4.32.1",
