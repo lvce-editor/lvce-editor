@@ -1036,6 +1036,9 @@ export const showSideBar = async (
     await Workspace.resumeDeferredWorkspace()
   }
   if (state.sideBarVisible) {
+    // The side bar receives the view change as a global event, which only reaches it once its initial load has
+    // finished. Sent earlier, the change would be lost while sideBarView already names the requested view.
+    await ViewletManager.waitForPendingLoad(ViewletModuleId.SideBar, state.applicationId)
     const switchResult =
       state.sideBarView === sideBarView && fileReferenceUri === undefined
         ? { newState: state, commands: [] }
