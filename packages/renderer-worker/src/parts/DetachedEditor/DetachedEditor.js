@@ -12,7 +12,16 @@ import * as Workspace from '../Workspace/Workspace.js'
 const LoadedState = 3
 const BinaryState = 4
 
-export const openNewWithEditorInput = async (editorInput, editorUid, isDirty) => {
+/**
+ * Opens the editor input in a detached editor window, transferring unsaved text and selections.
+ * A move (default) fails when the source changes during the transfer so that the caller keeps the
+ * source tab. A copy keeps the source tab open, so later source edits do not invalidate it.
+ * @param {any} editorInput
+ * @param {number} editorUid
+ * @param {boolean} isDirty
+ * @param {{ copy?: boolean }} [options]
+ */
+export const openNewWithEditorInput = async (editorInput, editorUid, isDirty, options = {}) => {
   const windowId = await GetWindowId.getWindowId()
   const payload = { editorInput, workspaceUri: Workspace.getWorkspaceUri(), isDirty }
   const instance = ViewletStates.getInstance(editorUid)
@@ -21,7 +30,7 @@ export const openNewWithEditorInput = async (editorInput, editorUid, isDirty) =>
     payload.selections = Array.from(await EditorWorker.invoke('Editor.getSelections2', editorUid))
   }
   const destinationWindowId = await SharedProcess.invoke('ElectronWindow.openNewWithEditorInput', windowId, payload)
-  if (payload.text !== undefined && payload.text !== (await EditorWorker.invoke('Editor.getText', editorUid))) {
+  if (!options.copy && payload.text !== undefined && payload.text !== (await EditorWorker.invoke('Editor.getText', editorUid))) {
     await SharedProcess.invoke('ElectronWindow.close', destinationWindowId)
     throw new Error('The source editor changed during transfer; its tab has been retained')
   }

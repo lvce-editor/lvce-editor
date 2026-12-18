@@ -63,6 +63,7 @@ import { getPoints } from './LayoutPoints.ts'
 import type { LayoutState, LayoutStateResult, SideBarFocusModeLayoutStateSnapshot } from './LayoutState.ts'
 
 const mainMinWidth = 100
+const defaultPanelHeight = 400
 const defaultSecondarySideBarViewletId = 'chat2.views.chat'
 
 const isChatRoute = (uid: number): boolean => {
@@ -409,7 +410,7 @@ const getSavedPoints = (savedState) => {
       secondaryPreviewWidth: 0,
       secondaryPreviewVisible: false,
       panelVisible: false,
-      panelHeight: 0,
+      panelHeight: defaultPanelHeight,
       panelAlignment: getConfiguredPanelAlignment('justify'),
     }
   }
@@ -441,7 +442,7 @@ const getSavedPoints = (savedState) => {
     secondaryPreviewWidth: secondaryPreviewWidth ?? 0,
     secondaryPreviewVisible: secondaryPreviewVisible ?? false,
     panelVisible: panelVisible ?? false,
-    panelHeight: panelHeight ?? 160,
+    panelHeight: panelHeight ?? defaultPanelHeight,
     panelAlignment: getConfiguredPanelAlignment(isPanelAlignment(savedPanelAlignment) ? savedPanelAlignment : 'justify'),
   }
 }
@@ -740,6 +741,8 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   const intermediateState: LayoutState = getPoints({
     ...state,
     [kVisible]: true,
+    // A hidden panel's computed height is 0, so reopening it needs the default height.
+    ...(module === LayoutModules.Panel && !state.panelHeight ? { panelHeight: defaultPanelHeight } : {}),
     ...(state.aiNativeLayout && module === LayoutModules.ActivityBar ? { aiNativeActivityBarVisible: true } : {}),
     ...(module === LayoutModules.Preview ? { previewSashVisible: true } : {}),
     ...(module === LayoutModules.SecondaryPreview ? { secondaryPreviewSashVisible: true } : {}),
@@ -2953,7 +2956,7 @@ const handleSashDoubleClickPanel = async (state: LayoutState) => {
     const newState = getPoints({
       ...state,
       panelVisible: true,
-      panelHeight: 200,
+      panelHeight: defaultPanelHeight,
     })
     const commands = await getResizeCommands(state, newState)
     return {

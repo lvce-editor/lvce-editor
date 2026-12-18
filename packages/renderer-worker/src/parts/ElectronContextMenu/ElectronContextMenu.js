@@ -1,5 +1,6 @@
 import * as Command from '../Command/Command.js'
 import * as ElectronMenuItemFlags from '../ElectronMenuItemFlags/ElectronMenuItemFlags.js'
+import * as ElectronMenuItemType from '../ElectronMenuItemType/ElectronMenuItemType.js'
 import * as MenuEntries from '../MenuEntries/MenuEntries.js'
 import * as MenuItemFlags from '../MenuItemFlags/MenuItemFlags.js'
 import * as SharedProcess from '../SharedProcess/SharedProcess.js'
@@ -16,6 +17,18 @@ const convertMenuItem = (menuItem) => {
         enabled: false,
         label,
         ...(role ? { role } : {}),
+      }
+    case MenuItemFlags.Checked:
+      return {
+        checked: true,
+        label,
+        type: ElectronMenuItemType.Checkbox,
+      }
+    case MenuItemFlags.Unchecked:
+      return {
+        checked: false,
+        label,
+        type: ElectronMenuItemType.Checkbox,
       }
     default:
       return {

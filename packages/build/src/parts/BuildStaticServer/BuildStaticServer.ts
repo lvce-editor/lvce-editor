@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'fs/promises'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
 import * as BundleWorkers from '../BundleWorkers/BundleWorkers.ts'
+import * as BundledDependenciesSbom from '../BundledDependenciesSbom/BundledDependenciesSbom.ts'
 import { applicationPagePreloadWorkers, applicationPageRoutes } from '../../../../shared-process/src/parts/PageWorkerPreloads/PageWorkerPreloads.js'
 import * as AddRuntimeConfigToIndexHtml from '../AddRuntimeConfigToIndexHtml/AddRuntimeConfigToIndexHtml.ts'
 import * as CodiconsPath from '../CodiconsPath/CodiconsPath.ts'
@@ -524,6 +525,16 @@ const copyExtensions = async ({ commitHash }) => {
   // })
 }
 
+const writeBundledDependenciesSbom = async ({ version }) => {
+  const workers = await JsonFile.readJson(BundleWorkers.workersJsonPath)
+  await BundledDependenciesSbom.writeStaticServerSbom({
+    to: `packages/build/.tmp/server/static-server/${BundledDependenciesSbom.staticServerSbomFileName}`,
+    version,
+    workers,
+    getWorkerSourcePath: (worker) => BundleWorkers.getWorkerSourcePath(worker.defaultPath),
+  })
+}
+
 export const buildStaticServer = async ({ product, commitHash, version, date }) => {
   const iconThemeEtag = await GetIconThemeEtag.getIconThemeEtag()
   console.time('bundleRendererWorkerAndRendererProcessJs')
@@ -549,4 +560,8 @@ export const buildStaticServer = async ({ product, commitHash, version, date }) 
   console.time('bundleStaticServer')
   await bundleStaticServer({ commitHash })
   console.timeEnd('bundleStaticServer')
+
+  console.time('writeBundledDependenciesSbom')
+  await writeBundledDependenciesSbom({ version })
+  console.timeEnd('writeBundledDependenciesSbom')
 }

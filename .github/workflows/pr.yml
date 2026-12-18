@@ -162,6 +162,10 @@ jobs:
         run: node --test scripts/test/outline-view.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test external folder renames with the workspace file watcher
+        run: node --test scripts/test/workspace-watcher-rename.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Checkout owned HTML filesystem regressions
         uses: actions/checkout@v7
         with:
@@ -203,7 +207,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/main-area-worker
-          ref: 58e6c499dbd55f289a429ef287ef7e9842de31fa
+          ref: 6a9f7245287871f42e5e2d9b96ed7acd37c06cca
           path: .tmp/electron-tab-move-tests
       - name: Install Electron for tab move regressions
         run: node node_modules/electron/install.js
@@ -266,7 +270,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/main-area-worker
-          ref: 99839d1a6eecce996154f8254d822a59c9be0eb8
+          ref: 38997611cbd55f107ec39205e21612640568a678
           path: .tmp/editor-paint-hold-tests
       - name: Test editor paint holding with the published worker (Linux)
         if: runner.os == 'Linux'
