@@ -1300,6 +1300,44 @@ test('loading an unfocused preview does not redirect source editor keyboard comm
   }
 })
 
+test('loading a deferred-focus editor tab does not take the keyboard focus context', async () => {
+  const FocusState = await import('../src/parts/FocusState/FocusState.js')
+  const Focus = await import('../src/parts/Focus/Focus.js')
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  Focus.setFocus(7)
+  const module = {
+    create: jest.fn(() => ({})),
+    loadContent: jest.fn(async (state) => state),
+    hasFunctionalRender: true,
+    render: () => [
+      ['Viewlet.setFocusContext', 1, 12],
+      ['Viewlet.focusSelector', 1, '.EditorInput textarea'],
+      ['Viewlet.setDom2', 1, []],
+    ],
+  }
+  const viewlet = ViewletManager.create(async () => module, 'Editor', 0, 'test', 0, 0, 600, 800)
+  const commands = await ViewletManager.load({ ...viewlet, deferFocus: true, show: false }, false, false)
+  expect(FocusState.get()).toBe(7)
+  expect(commands).not.toEqual(expect.arrayContaining([['Viewlet.focusSelector', 1, '.EditorInput textarea']]))
+  expect(commands).toEqual(expect.arrayContaining([['Viewlet.setDom2', 1, []]]))
+})
+
+test('loading an unfocused view without deferred focus keeps its focus context', async () => {
+  const FocusState = await import('../src/parts/FocusState/FocusState.js')
+  const Focus = await import('../src/parts/Focus/Focus.js')
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  Focus.setFocus(7)
+  const module = {
+    create: jest.fn(() => ({})),
+    loadContent: jest.fn(async (state) => state),
+    hasFunctionalRender: true,
+    render: () => [['Viewlet.setFocusContext', 1, 12]],
+  }
+  const viewlet = ViewletManager.create(async () => module, 'Editor', 0, 'test', 0, 0, 600, 800)
+  await ViewletManager.load({ ...viewlet, show: false }, false, false)
+  expect(FocusState.get()).toBe(12)
+})
+
 test('load - custom error renderer preserves the original error and does not append a detached viewlet', async () => {
   // @ts-ignore
   RendererProcess.invoke.mockResolvedValue(undefined)

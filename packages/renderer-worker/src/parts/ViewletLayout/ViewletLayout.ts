@@ -2011,6 +2011,8 @@ export const createViewlet = async (
       deferLoadContentLater: args[0]?.deferLoadContentLater === true,
       show: false,
       focus: false,
+      // The main area focuses the editor after creation when requested.
+      deferFocus: true,
       setBounds: false,
       x: bounds.x,
       y: bounds.y,

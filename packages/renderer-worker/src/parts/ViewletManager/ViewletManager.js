@@ -769,6 +769,9 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
   // @ts-ignore
   const viewletUid = viewlet.uid || Id.create()
   const applicationId = viewlet.applicationId ?? ApplicationRegistry.getOwner(viewlet.parentUid)
+  // Background views must not take keyboard focus context. Callers that set
+  // deferFocus (editor tabs) apply focus later through the DOM focus event.
+  const shouldFilterFocusCommands = !focus && (applicationId !== undefined || viewlet.deferFocus === true)
   if (applicationId !== undefined) {
     if (ViewletStates.getByUid(viewletUid)) {
       throw new Error(`Component uid is already in use: ${viewletUid}`)
@@ -999,12 +1002,12 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
         // TODO avoid side effect here
         // instead, let component send commands to renderer process and renderer worker
         // so that those commands are not mixed together
-        const finalCommands = applicationId !== undefined && !focus ? FilterFocusCommands.filterFocusCommands(allCommands) : allCommands
+        const finalCommands = shouldFilterFocusCommands ? FilterFocusCommands.filterFocusCommands(allCommands) : allCommands
         updateDynamicFocusContext(finalCommands)
         return finalCommands
       }
       commands.push(...extraCommands)
-      const finalCommands = applicationId !== undefined && !focus ? FilterFocusCommands.filterFocusCommands(commands) : commands
+      const finalCommands = shouldFilterFocusCommands ? FilterFocusCommands.filterFocusCommands(commands) : commands
       updateDynamicFocusContext(finalCommands)
       await RendererProcess.invoke(/* Viewlet.sendMultiple */ kSendMultiple, /* commands */ finalCommands)
       runLoadContentLaterForCreatedViewlets(commands)

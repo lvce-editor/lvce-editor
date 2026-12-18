@@ -25,6 +25,7 @@ test('passes editor context to the created viewlet', async () => {
   expect(ViewletManager.load).toHaveBeenCalledWith(
     expect.objectContaining({
       args: [editorContext],
+      deferFocus: true,
       deferLoadContentLater: true,
       id: 'EditorText',
       uri: 'file:///definition.ts',
