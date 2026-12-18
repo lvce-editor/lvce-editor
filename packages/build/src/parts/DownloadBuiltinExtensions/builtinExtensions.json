@@ -407,8 +407,8 @@
   {
     "name": "builtin.language-basics-python",
     "repository": "github.com/lvce-editor/language-basics-python",
-    "version": "0.16.2",
-    "sha256": "e74b6837cbdd39e59aa23e900ee191bed631c6511cb75d808b95c5eaead1c1cf",
+    "version": "0.20.0",
+    "sha256": "e86afb6c45e6244e5e7bb018bce1c8561ef957085e28ad1b9908bd3cc0ba414d",
     "created": "2022-06-16"
   },
   {
@@ -456,8 +456,8 @@
   {
     "name": "builtin.language-basics-shellscript",
     "repository": "github.com/lvce-editor/language-basics-shellscript",
-    "version": "1.16.0",
-    "sha256": "71a3ed81877ac7c6a102d864e1ae60775578087ec34eb0c58b51d03ecf9af682",
+    "version": "1.17.0",
+    "sha256": "8f90c0d415f6180dd71c307b23930d68d58ddd266fdeb79eec6d9b833dc75b88",
     "created": "2022-06-16"
   },
   {
@@ -470,8 +470,8 @@
   {
     "name": "builtin.language-basics-toml",
     "repository": "github.com/lvce-editor/language-basics-toml",
-    "version": "2.13.0",
-    "sha256": "c3dad0409eb71bd71b8dcd2e808f0f217fae737c240953367e0fed92be0b99d1",
+    "version": "2.14.0",
+    "sha256": "02029bb8ffc4b1f2ecd9c7a2dc6d30cf5c9a80894a7f30fa494e5367f1cde6dd",
     "created": "2022-08-20"
   },
   {
@@ -573,8 +573,8 @@
   {
     "name": "builtin.theme-cobalt2",
     "repository": "github.com/lvce-editor/theme-cobalt2",
-    "version": "1.16.0",
-    "sha256": "3f119ca883fde3b4fb566c8d0bb558fec124dfa7e260c78483fb8b5a84cb926a",
+    "version": "1.17.0",
+    "sha256": "f1f97812d0e354c9ebf87cf9f1a4b31fc60bd50547a0e406ce086df5ad2e278c",
     "created": "2022-06-16"
   },
   {
@@ -594,15 +594,15 @@
   {
     "name": "builtin.theme-material",
     "repository": "github.com/lvce-editor/theme-material",
-    "version": "0.13.0",
-    "sha256": "bcc79257abc4050bc59380e0fe970c5712bc761db98c7c4eaf9bc2491c66971b",
+    "version": "0.15.0",
+    "sha256": "71d13d6b3cc530880bbfccd0ad3b3599dc6c6cd4b1236fe684570b68fc1ca035",
     "created": "2022-06-16"
   },
   {
     "name": "builtin.theme-monokai",
     "repository": "github.com/lvce-editor/theme-monokai",
-    "version": "0.22.0",
-    "sha256": "332231f3d45d8c7c84b6fa9e43f7d899a7fe62dcbe220bbb437a8fc1de346f9d",
+    "version": "0.23.0",
+    "sha256": "73d2182a26fbae87e84ae816e7043f288f2b6774e2ff3619a6713045d89f6cbb",
     "created": "2022-06-16"
   },
   {
@@ -629,8 +629,8 @@
   {
     "name": "builtin.vscode-icons",
     "repository": "github.com/lvce-editor/vscode-icons",
-    "version": "2.13.0",
-    "sha256": "1a82b00324bfc7c6faba76eb108230a11d450e52117e4d9c47a7b71051898abf",
+    "version": "2.14.0",
+    "sha256": "428cda76cfa304840d8b52b818275aea78386dbe004cfae57173ba7234a63f0f",
     "created": "2022-06-16"
   }
 ]
