@@ -1,0 +1,76 @@
+name: Bundled dependencies audit
+
+# Prebuilt workers inline third-party npm packages, so npm audit cannot see them.
+# Each worker publishes dist/bundled-dependencies.cdx.json; this scans the combined
+# SBOM that static-server ships. Advisories are published independently of commits,
+# so this runs on a schedule.
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OSV_SCANNER_VERSION: v2.8.0
+      OSV_SCANNER_SHA256: 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+      # Only the published worker packages are needed, so skip install scripts (electron, extensions).
+      - name: npm ci
+        run: npm ci --ignore-scripts
+      - name: Install osv-scanner
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/osv-scanner"
+          curl --fail --silent --show-error --location \
+            --output "$RUNNER_TEMP/osv-scanner/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/$OSV_SCANNER_VERSION/osv-scanner_linux_amd64"
+          echo "$OSV_SCANNER_SHA256  $RUNNER_TEMP/osv-scanner/osv-scanner" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/osv-scanner/osv-scanner"
+          echo "$RUNNER_TEMP/osv-scanner" >> "$GITHUB_PATH"
+      - name: Generate combined SBOM from main
+        run: node packages/build/bin/bundled-dependencies-sbom.ts .tmp/sbom/main/static-server.cdx.json
+      - name: Download SBOM of the latest published static-server
+        shell: bash
+        run: |
+          mkdir -p .tmp/sbom/published
+          cd .tmp/sbom/published
+          tarball=$(npm pack @lvce-editor/static-server@latest --silent)
+          if tar -xzf "$tarball" package/static-server.cdx.json 2>/dev/null; then
+            mv package/static-server.cdx.json static-server.cdx.json
+          else
+            echo "::notice::$tarball does not contain static-server.cdx.json yet"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundled-dependencies-sbom
+          path: .tmp/sbom/*/static-server.cdx.json
+      - name: Scan bundled dependencies
+        shell: bash
+        run: |
+          status=0
+          echo '## Bundled dependency advisories' >> "$GITHUB_STEP_SUMMARY"
+          for sbom in .tmp/sbom/*/static-server.cdx.json; do
+            scan_status=0
+            osv-scanner scan source --format markdown --lockfile "$sbom" > osv-report.md || scan_status=$?
+            {
+              echo
+              echo "### $sbom"
+              echo
+              cat osv-report.md
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat osv-report.md
+            if [ "$scan_status" -ne 0 ]; then
+              status=$scan_status
+            fi
+          done
+          exit $status
