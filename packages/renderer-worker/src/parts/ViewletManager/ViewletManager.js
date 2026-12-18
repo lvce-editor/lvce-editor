@@ -29,12 +29,25 @@ import * as ViewletManagerVisitor from '../ViewletManagerVisitor/ViewletManagerV
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
-const pendingMainLoads = new Set()
+// Viewlets that other components address before their first load completes. A viewlet joins ViewletStates only
+// once its content is loaded, so commands and global events sent while it loads would otherwise find no instance.
+const trackedPendingLoadIds = new Set(['Main', ViewletModuleId.SideBar])
+
+const pendingTrackedLoads = new Set()
+
+/**
+ * Resolves once the pending load of the given viewlet, if any, has finished.
+ * @param {string} id
+ * @param {string|undefined} applicationId
+ */
+export const waitForPendingLoad = async (id, applicationId) => {
+  const pending = [...pendingTrackedLoads].find((load) => load.id === id && (applicationId === undefined || load.applicationId === applicationId))
+  await pending?.ready
+}
 
 const waitForMainShell = async (id, applicationId) => {
   if (id !== 'Main') return
-  const pending = [...pendingMainLoads].find((load) => applicationId === undefined || load.applicationId === applicationId)
-  await pending?.ready
+  await waitForPendingLoad(id, applicationId)
 }
 
 export const state = {
@@ -710,19 +723,20 @@ const pendingLoads = new Set()
  * @param {any} restoreState
  */
 export const load = async (viewlet, focus = false, restore = false, restoreState = undefined) => {
-  if (viewlet.id !== 'Main') {
+  if (!trackedPendingLoadIds.has(viewlet.id)) {
     return loadTracked(viewlet, focus, restore, restoreState)
   }
   const deferred = Promise.withResolvers()
   const pending = {
     applicationId: viewlet.applicationId ?? ApplicationRegistry.getOwner(viewlet.parentUid),
+    id: viewlet.id,
     ready: deferred.promise,
   }
-  pendingMainLoads.add(pending)
+  pendingTrackedLoads.add(pending)
   try {
     return await loadTracked(viewlet, focus, restore, restoreState)
   } finally {
-    pendingMainLoads.delete(pending)
+    pendingTrackedLoads.delete(pending)
     deferred.resolve()
   }
 }
