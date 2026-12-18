@@ -82,7 +82,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: lvce-editor/panel-worker
-          ref: fix/side-bar-load-yields-to-view-change
+          ref: 64a0b959c291a1d4fd45ed9ae37edb6c2f7a4246
           path: .tmp/panel-worker-fix
       - name: Build and use panel-worker fix
         shell: bash
