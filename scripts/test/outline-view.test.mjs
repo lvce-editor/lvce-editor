@@ -76,6 +76,7 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
     page.on('worker', (worker) => {
       consoleMessages.push(`worker-start: ${worker.url()}`)
       worker.on('close', () => consoleMessages.push(`worker-close: ${worker.url()}`))
+      worker.on('console', (message) => consoleMessages.push(`worker-console ${message.type()}: ${message.text().slice(0, 400)}`))
     })
     const attempts = []
     await page.goto(`${url}/#workspace=${encodeURIComponent(pathToFileURL(workspace).href)}`)
@@ -117,6 +118,24 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
             },
           )
         await Promise.race([invocation, new Promise((resolve) => setTimeout(resolve, 8_000))])
+        attempt.after = await page
+          .evaluate(async (rendererEntry) => {
+            const renderer = await import(rendererEntry)
+            const safe = async (id) => {
+              try {
+                return await renderer.executeCommand(id)
+              } catch (error) {
+                return `error: ${error?.message || error}`
+              }
+            }
+            return {
+              href: location.href,
+              sideBarView: await safe('Layout.getActiveSideBarView'),
+              sideBarVisible: await safe('Layout.getSideBarVisible'),
+              explorerHead: document.querySelector('.SideBar')?.textContent?.slice(0, 80) ?? null,
+            }
+          }, rendererEntry)
+          .catch((error) => `eval error: ${error.message}`)
         await expect(outline).toBeVisible({ timeout: 3_000 })
       }).toPass({ timeout: 40_000 })
     } catch (error) {
@@ -126,9 +145,10 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
         outlineNodes: document.querySelectorAll('.Outline').length,
       }))
       throw new Error(
-        `Outline did not mount: ${JSON.stringify(sideBar)}\nAttempts: ${JSON.stringify(attempts)}\nConsole: ${JSON.stringify(consoleMessages.slice(-60))}\n${error.message}`,
+        `Outline did not mount: ${JSON.stringify(sideBar)}\nAttempts: ${JSON.stringify(attempts)}\nConsole: ${JSON.stringify(consoleMessages.filter((m) => !m.startsWith('worker-start')).slice(-80))}\n${error.message}`,
       )
     }
+    console.log(`DIAG pass attempts: ${JSON.stringify(attempts)}`)
     const items = outline.locator('.OutlineItem')
     await expect(items).toHaveCount(3, { timeout: 60_000 })
     await expect(items.locator('.OutlineLabel')).toHaveText(['Greeter', 'greet', 'answer'])
