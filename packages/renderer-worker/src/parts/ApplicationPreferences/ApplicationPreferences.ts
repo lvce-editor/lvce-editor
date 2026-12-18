@@ -32,7 +32,10 @@ export const update = (applicationId: string, settings: Readonly<Record<string, 
     const scrollSpeed = GetScrollSpeed.getScrollSpeed(getAll(applicationId))
     for (const uid of ApplicationRegistry.getUids(applicationId)) {
       await RendererProcess.invoke('Viewlet.setScrollSpeed', uid, scrollSpeed)
-      if (ViewletStates.getByUid(uid)?.moduleId === ViewletModuleId.EditorText) {
+      const instance = ViewletStates.getByUid(uid)
+      // Diff views only expose this command when their worker version implements it; calling a missing command would fail the whole preference update.
+      const isDiffEditorWithSettingsCommand = instance?.moduleId === ViewletModuleId.DiffEditor && Boolean(instance.factory?.Commands?.handleSettingsChanged)
+      if (instance?.moduleId === ViewletModuleId.EditorText || isDiffEditorWithSettingsCommand) {
         await Viewlet.executeViewletCommand(uid, 'handleSettingsChanged')
       }
     }

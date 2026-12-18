@@ -47,6 +47,26 @@ test('isolates overrides, falls back to global defaults and refreshes only owned
   expect(executeViewletCommand).toHaveBeenCalledWith(4, 'handleSettingsChanged')
 })
 
+test('notifies an owned diff editor whose worker implements handleSettingsChanged', async () => {
+  PreferencesState.set('editor.fontSize', 12)
+  create('source', 1)
+  ApplicationRegistry.own('source', 3)
+  const factory = { Commands: { handleSettingsChanged: async () => {} } }
+  ViewletStates.set(3, { moduleId: ViewletModuleId.DiffEditor, factory, renderedState: { uid: 3 }, state: { uid: 3 } })
+  await ApplicationPreferences.update('source', { 'editor.fontSize': 18 })
+  expect(executeViewletCommand).toHaveBeenCalledTimes(1)
+  expect(executeViewletCommand).toHaveBeenCalledWith(3, 'handleSettingsChanged')
+})
+
+test('skips a diff editor whose worker predates handleSettingsChanged instead of failing the update', async () => {
+  PreferencesState.set('editor.fontSize', 12)
+  create('source', 1)
+  ApplicationRegistry.own('source', 3)
+  ViewletStates.set(3, { moduleId: ViewletModuleId.DiffEditor, factory: { Commands: {} }, renderedState: { uid: 3 }, state: { uid: 3 } })
+  await expect(ApplicationPreferences.update('source', { 'editor.fontSize': 18 })).resolves.toBeUndefined()
+  expect(executeViewletCommand).not.toHaveBeenCalled()
+})
+
 test('removes overrides with the application and rejects updates after closing', async () => {
   PreferencesState.set('editor.fontSize', 15)
   create('preview', 2)

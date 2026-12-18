@@ -8,6 +8,13 @@ jest.unstable_mockModule('../src/parts/ActivityBarWorker/ActivityBarWorker.js', 
   }
 })
 
+jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => {
+  return {
+    invoke: jest.fn(() => Promise.resolve(undefined)),
+    isConnected: jest.fn(() => false),
+  }
+})
+
 jest.unstable_mockModule('../src/parts/GetExtensionViews/GetExtensionViews.ts', () => {
   return {
     getExtensionView: jest.fn(() => undefined),
@@ -1373,6 +1380,72 @@ test('double clicking the side bar sash resets the side bar width', async () => 
     mainWidth: 912,
     sideBarWidth: 240,
   })
+})
+
+test('dragging the side bar closed returns the activity bar render commands', async () => {
+  mockActivityBarRender()
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    sashId: 'SideBar',
+    sideBarId: 12,
+    sideBarLocation: SideBarLocationType.Left,
+    sideBarMaxWidth: 9_999_999,
+    sideBarMinWidth: 170,
+    sideBarView: 'SourceControl',
+    sideBarVisible: true,
+    sideBarWidth: 240,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+
+  const result = await ViewletLayout.handleSashPointerMove(state, 0, 400)
+
+  expect(activityBarInvokeMock.mock.calls).toEqual([
+    ['ActivityBar.handleSideBarStateChange', 7, 'SourceControl', false],
+    ['ActivityBar.diff2', 7],
+    ['ActivityBar.render2', 7, 'diff-1'],
+  ])
+  expect(result.newState).toMatchObject({
+    sideBarView: 'SourceControl',
+    sideBarVisible: false,
+  })
+  expect(result.commands).toContainEqual(['activity-bar.render2'])
+})
+
+test('dragging the side bar open returns the activity bar render commands', async () => {
+  mockActivityBarRender()
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    sashId: 'SideBar',
+    sideBarId: 12,
+    sideBarLocation: SideBarLocationType.Left,
+    sideBarMaxWidth: 9_999_999,
+    sideBarMinWidth: 170,
+    sideBarView: 'SourceControl',
+    sideBarVisible: false,
+    sideBarWidth: 240,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+
+  const result = await ViewletLayout.handleSashPointerMove(state, 400, 400)
+
+  expect(activityBarInvokeMock.mock.calls).toEqual([
+    ['ActivityBar.handleSideBarStateChange', 7, 'SourceControl', true],
+    ['ActivityBar.diff2', 7],
+    ['ActivityBar.render2', 7, 'diff-1'],
+  ])
+  expect(result.newState).toMatchObject({
+    sideBarView: 'SourceControl',
+    sideBarVisible: true,
+  })
+  expect(result.commands).toContainEqual(['activity-bar.render2'])
 })
 
 test('getSideBarViewInfo shows the header for built-in views without querying extensions', async () => {
