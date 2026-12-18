@@ -82,6 +82,13 @@ const main = async (): Promise<void> => {
     const config = JSON.parse(await readFile(join(staticServerRoot, 'config.json'), 'utf8'))
     const expectedHeaders = config.headers[config.files['/']]
     const expectedContent = await readFile(join(staticServerRoot, 'static', 'index.html'), 'utf8')
+    const sbom = JSON.parse(await readFile(join(staticServerRoot, 'static-server.cdx.json'), 'utf8'))
+    assert.equal(sbom.bomFormat, 'CycloneDX')
+    assert.equal(sbom.metadata.component.name, 'static-server')
+    assert.ok(
+      sbom.components.some((component) => component.purl?.startsWith('pkg:npm/%40lvce-editor/chat-math-worker@')),
+      'static-server.cdx.json lists the bundled chat-math-worker package',
+    )
     const port = await getFreePort()
     const serverProcess = spawn(process.execPath, [join(serverRoot, 'bin', 'server.js'), temporaryDirectory], {
       cwd: serverRoot,
