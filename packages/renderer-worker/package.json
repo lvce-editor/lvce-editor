@@ -65,7 +65,7 @@
     "@lvce-editor/drag-and-drop-worker": "^0.16.0",
     "@lvce-editor/editor-worker": "^19.83.0",
     "@lvce-editor/embeds-worker": "^4.21.0",
-    "@lvce-editor/error-worker": "^3.14.0",
+    "@lvce-editor/error-worker": "^3.15.0",
     "@lvce-editor/explorer-view": "^7.63.1",
     "@lvce-editor/extension-detail-view": "^7.62.1",
     "@lvce-editor/extension-host-sub-worker": "^3.14.0",
