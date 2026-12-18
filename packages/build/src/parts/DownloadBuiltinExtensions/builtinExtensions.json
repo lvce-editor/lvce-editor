@@ -456,8 +456,8 @@
   {
     "name": "builtin.language-basics-shellscript",
     "repository": "github.com/lvce-editor/language-basics-shellscript",
-    "version": "1.16.0",
-    "sha256": "71a3ed81877ac7c6a102d864e1ae60775578087ec34eb0c58b51d03ecf9af682",
+    "version": "1.17.0",
+    "sha256": "8f90c0d415f6180dd71c307b23930d68d58ddd266fdeb79eec6d9b833dc75b88",
     "created": "2022-06-16"
   },
   {
