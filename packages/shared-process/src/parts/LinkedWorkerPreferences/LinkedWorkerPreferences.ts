@@ -4,11 +4,10 @@ import * as TransientLinkedExtensions from '../TransientLinkedExtensions/Transie
 export const getLinkedWorkerPreferences = async (): Promise<Record<string, string>> => {
   const preferences: Record<string, string> = {}
   for (const link of TransientLinkedExtensions.getLinkedExtensions()) {
-    const preference = await LinkedWorkerManifest.getLinkedWorkerPreference(link.resolvedPath)
-    if (!preference) {
-      continue
+    const linkedPreferences = await LinkedWorkerManifest.getLinkedWorkerPreferences(link.resolvedPath)
+    for (const preference of linkedPreferences) {
+      preferences[preference.settingName] = preference.path
     }
-    preferences[preference.settingName] = preference.path
   }
   return preferences
 }

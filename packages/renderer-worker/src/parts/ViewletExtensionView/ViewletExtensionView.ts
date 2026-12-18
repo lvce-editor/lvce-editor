@@ -28,9 +28,16 @@ interface ViewRenderResult {
   readonly modified?: boolean
   readonly patches?: readonly unknown[]
   readonly scrollPosition?: readonly [selector: string, scrollTop: number]
+  readonly selections?: readonly ViewSelection[]
   readonly title?: string
   readonly workbenchLayout?: 'ide' | 'ai-native'
   readonly type: string
+}
+
+interface ViewSelection {
+  readonly end: number
+  readonly name: string
+  readonly start: number
 }
 
 interface CreateViewInstanceSuccess {
@@ -142,6 +149,20 @@ const getScrollPositionCommands = (state: ViewletExtensionViewState, result: Vie
   return [['Viewlet.setProperty', state.uid, selector, 'scrollTop', scrollTop]]
 }
 
+// Restore text selections after patches; assigning a textarea value moves its caret to the end.
+const getSelectionCommands = (state: ViewletExtensionViewState, result: ViewRenderResult): readonly (readonly unknown[])[] => {
+  if (!Array.isArray(result.selections)) {
+    return []
+  }
+  return result.selections.flatMap(({ end, name, start }) => {
+    const selector = `[name="${name.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"]`
+    return [
+      ['Viewlet.setProperty', state.uid, selector, 'selectionStart', start],
+      ['Viewlet.setProperty', state.uid, selector, 'selectionEnd', end],
+    ]
+  })
+}
+
 const getCssCommands = (state: ViewletExtensionViewState, result: ViewRenderResult): readonly (readonly unknown[])[] => {
   if (typeof result.css !== 'string') {
     return []
@@ -161,7 +182,7 @@ const renderVirtualDomResult = (state: ViewletExtensionViewState, result: ViewRe
   }
   return {
     ...state,
-    commands: [...getScrollPositionCommands(state, result), ...getCssCommands(state, result)],
+    commands: [...getSelectionCommands(state, result), ...getScrollPositionCommands(state, result), ...getCssCommands(state, result)],
     dom: result.type === 'setDom' ? result.dom || [] : state.dom,
     focusSelector: typeof result.focusSelector === 'string' ? result.focusSelector : '',
     patches: result.type === 'setPatches' ? result.patches || [] : [],

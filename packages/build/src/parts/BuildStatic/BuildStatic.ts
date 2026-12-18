@@ -24,6 +24,7 @@ import * as Platform from '../Platform/Platform.ts'
 import * as Process from '../Process/Process.ts'
 import * as ReadDir from '../ReadDir/ReadDir.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as StaticContentSecurityPolicy from '../StaticContentSecurityPolicy/StaticContentSecurityPolicy.ts'
 import * as TranspileFiles from '../TranspileFiles/TranspileFiles.ts'
@@ -632,6 +633,9 @@ export const build = async ({ product, memoryOptimized = false }) => {
   Console.time('copyWebOtherExtensions')
   await copyWebOtherExtensions({ commitHash, pathPrefix })
   Console.timeEnd('copyWebOtherExtensions')
+
+  // Builtin extension dist files can reference .map files that are not shipped; drop those references.
+  await RemoveSourceMaps.removeSourceMappingUrls(`packages/build/.tmp/dist/${commitHash}/extensions`)
 
   if (!ignoreIconTheme) {
     Console.time('copyIconThemes')

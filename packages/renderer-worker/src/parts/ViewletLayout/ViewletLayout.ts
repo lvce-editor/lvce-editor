@@ -62,6 +62,7 @@ import { getPoints } from './LayoutPoints.ts'
 import type { LayoutState, LayoutStateResult, SideBarFocusModeLayoutStateSnapshot } from './LayoutState.ts'
 
 const mainMinWidth = 100
+const defaultPanelHeight = 400
 const defaultSecondarySideBarViewletId = 'chat2.views.chat'
 
 const isChatRoute = (uid: number): boolean => {
@@ -408,7 +409,7 @@ const getSavedPoints = (savedState) => {
       secondaryPreviewWidth: 0,
       secondaryPreviewVisible: false,
       panelVisible: false,
-      panelHeight: 0,
+      panelHeight: defaultPanelHeight,
       panelAlignment: getConfiguredPanelAlignment('justify'),
     }
   }
@@ -440,7 +441,7 @@ const getSavedPoints = (savedState) => {
     secondaryPreviewWidth: secondaryPreviewWidth ?? 0,
     secondaryPreviewVisible: secondaryPreviewVisible ?? false,
     panelVisible: panelVisible ?? false,
-    panelHeight: panelHeight ?? 160,
+    panelHeight: panelHeight ?? defaultPanelHeight,
     panelAlignment: getConfiguredPanelAlignment(isPanelAlignment(savedPanelAlignment) ? savedPanelAlignment : 'justify'),
   }
 }
@@ -608,7 +609,9 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     sideBarWidth,
     secondarySideBarVisible,
     secondarySideBarWidth,
-    statusBarHeight: 20,
+    // Must match the .StatusBar height in static/css/parts/ViewletStatusBar.css,
+    // otherwise views next to the status bar are sized taller than their DOM box.
+    statusBarHeight: 23,
     statusBarVisible: true,
     previewVisible,
     previewHeight: previewHeight || 350,
@@ -737,6 +740,8 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   const intermediateState: LayoutState = getPoints({
     ...state,
     [kVisible]: true,
+    // A hidden panel's computed height is 0, so reopening it needs the default height.
+    ...(module === LayoutModules.Panel && !state.panelHeight ? { panelHeight: defaultPanelHeight } : {}),
     ...(state.aiNativeLayout && module === LayoutModules.ActivityBar ? { aiNativeActivityBarVisible: true } : {}),
     ...(module === LayoutModules.Preview ? { previewSashVisible: true } : {}),
     ...(module === LayoutModules.SecondaryPreview ? { secondaryPreviewSashVisible: true } : {}),
@@ -1031,6 +1036,9 @@ export const showSideBar = async (
     await Workspace.resumeDeferredWorkspace()
   }
   if (state.sideBarVisible) {
+    // The side bar receives the view change as a global event, which only reaches it once its initial load has
+    // finished. Sent earlier, the change would be lost while sideBarView already names the requested view.
+    await ViewletManager.waitForPendingLoad(ViewletModuleId.SideBar, state.applicationId)
     const switchResult =
       state.sideBarView === sideBarView && fileReferenceUri === undefined
         ? { newState: state, commands: [] }
@@ -1403,6 +1411,11 @@ export const openOutput = async (state: LayoutState, channelId?: string): Promis
     await Command.execute('Output.selectChannel', channelId)
   } else {
     await ViewletManager.executeForApplication(state.applicationId, 'Output.selectChannel', channelId)
+  }
+  // Like VS Code, showing a specific output channel moves keyboard focus into its content.
+  const outputInstance = ViewletStates.getInstance(ViewletModuleId.Output, state.applicationId)
+  if (outputInstance) {
+    await RendererProcess.invoke('Viewlet.focusSelector', outputInstance.state.uid, '.OutputContent')
   }
   return {
     newState: state,
@@ -2846,9 +2859,29 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
   }
 }
 
+const scaleWidth = (width: number, scale: number): number => {
+  return width > 0 ? width * scale : width
+}
+
+// Visible preview areas keep their share of the window when it is resized,
+// e.g. a browser using half of the window still uses half after maximizing.
+const getPreviewWidthsForWindowWidth = (state: LayoutState, windowWidth: number) => {
+  const oldWindowWidth = state.windowWidth
+  if (state.browserFullWidth || !(oldWindowWidth > 0) || !(windowWidth > 0) || oldWindowWidth === windowWidth) {
+    return {}
+  }
+  const scale = windowWidth / oldWindowWidth
+  const scaleSecondaryPreview = state.secondaryPreviewVisible && state.secondaryPreviewPlacement !== 'bottomLeft'
+  return {
+    ...(state.previewVisible ? { previewWidth: scaleWidth(state.previewWidth, scale) } : {}),
+    ...(scaleSecondaryPreview ? { secondaryPreviewWidth: scaleWidth(state.secondaryPreviewWidth, scale) } : {}),
+  }
+}
+
 export const handleResize = async (state: LayoutState, windowWidth: number, windowHeight: number) => {
   const newState = getPoints({
     ...state,
+    ...getPreviewWidthsForWindowWidth(state, windowWidth),
     windowWidth,
     windowHeight,
   })
@@ -2876,14 +2909,30 @@ export const setExplicitBounds = async (state: LayoutState, width: number, heigh
   }
 }
 
-const handleFocusChange = (state, isFocused) => {
+// The title bar dims while the window is blurred. Its worker owns the DOM, so focus has to be sent to it.
+const getTitleBarWindowFocusCommands = async (applicationId, isFocused) => {
+  const titleBar = ViewletStates.getInstance(LayoutModules.TitleBar.moduleId, applicationId)
+  if (!titleBar) {
+    return []
+  }
+  const uid = titleBar.state.uid
+  await TitleBarWorker.invoke('TitleBar.setWindowFocused', uid, isFocused)
+  const diffResult = await TitleBarWorker.invoke('TitleBar.diff3', uid)
+  if (diffResult.length === 0) {
+    return []
+  }
+  return TitleBarWorker.invoke('TitleBar.render3', uid, diffResult)
+}
+
+const handleFocusChange = async (state, isFocused) => {
   const commands = getFocusChangeCommands(isFocused)
+  const titleBarCommands = await getTitleBarWindowFocusCommands(state.applicationId, isFocused)
   return {
     newState: {
       ...state,
       focused: isFocused,
     },
-    commands,
+    commands: [...commands, ...titleBarCommands],
   }
 }
 
@@ -2909,7 +2958,7 @@ const handleSashDoubleClickPanel = async (state: LayoutState) => {
     const newState = getPoints({
       ...state,
       panelVisible: true,
-      panelHeight: 200,
+      panelHeight: defaultPanelHeight,
     })
     const commands = await getResizeCommands(state, newState)
     return {

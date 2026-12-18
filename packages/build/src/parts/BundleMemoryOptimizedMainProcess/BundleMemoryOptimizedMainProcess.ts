@@ -26,6 +26,10 @@ const inProcessSharedProcessPath = 'packages/shared-process/src/parts/InProcessS
 
 const sharedProcessMainPath = 'packages/shared-process/src/parts/Main/Main.js'
 
+const memoryOptimizedFlagsPath = 'packages/shared-process/src/parts/MemoryOptimizedFlags/MemoryOptimizedFlags.js'
+
+const mainProcessMemoryReducerPath = 'packages/shared-process/src/parts/MainProcessMemoryReducer/MainProcessMemoryReducer.js'
+
 const entryModuleId = 'lvce-memory-optimized-main-process'
 
 const installModuleId = 'lvce-install-in-process-shared-process'
@@ -45,15 +49,25 @@ import ${JSON.stringify(toImportPath(mainProcess))}
 export const getInstallCode = ({
   inProcessSharedProcess,
   sharedProcessMain,
+  memoryOptimizedFlags,
+  mainProcessMemoryReducer,
 }: {
   inProcessSharedProcess: string
   sharedProcessMain: string
+  memoryOptimizedFlags: string
+  mainProcessMemoryReducer: string
 }): string => {
-  return `import { utilityProcess } from 'electron'
+  return `import { app, MessageChannelMain, utilityProcess } from 'electron'
+import { getHeapStatistics, setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import * as InProcessSharedProcess from ${JSON.stringify(toImportPath(inProcessSharedProcess))}
+import * as MainProcessMemoryReducer from ${JSON.stringify(toImportPath(mainProcessMemoryReducer))}
+import * as MemoryOptimizedFlags from ${JSON.stringify(toImportPath(memoryOptimizedFlags))}
 import * as SharedProcessMain from ${JSON.stringify(toImportPath(sharedProcessMain))}
 
-InProcessSharedProcess.install(utilityProcess, (options) => SharedProcessMain.main(options))
+MemoryOptimizedFlags.apply({ commandLine: app.commandLine, setFlagsFromString })
+MainProcessMemoryReducer.install({ app, getHeapStatistics, runInNewContext, setFlagsFromString })
+InProcessSharedProcess.install(utilityProcess, (options) => SharedProcessMain.main(options), { MessageChannelMain })
 `
 }
 
@@ -109,6 +123,8 @@ export const bundleMemoryOptimizedMainProcess = async (appPath: string): Promise
               contents: getInstallCode({
                 inProcessSharedProcess: join(root, inProcessSharedProcessPath),
                 sharedProcessMain: join(root, sharedProcessMainPath),
+                memoryOptimizedFlags: join(root, memoryOptimizedFlagsPath),
+                mainProcessMemoryReducer: join(root, mainProcessMemoryReducerPath),
               }),
               resolveDir: outdir,
               loader: 'js',

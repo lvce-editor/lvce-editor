@@ -35,6 +35,7 @@ import * as PrepareElectronCss from '../PrepareElectronCss/PrepareElectronCss.ts
 import * as PrepareElectronHtmlExtension from '../PrepareElectronHtmlExtension/PrepareElectronHtmlExtension.ts'
 import * as ReadFile from '../ReadFile/ReadFile.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as RemoveUnusedLocales from '../RemoveUnusedLocales/RemoveUnusedLocales.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as Root from '../Root/Root.ts'
@@ -124,6 +125,7 @@ const copyExtensions = async ({ resourcesPath, commitHash }) => {
   })
 
   await PrepareElectronHtmlExtension.prepareElectronHtmlExtension({ extensionsPath })
+  await RemoveSourceMaps.removeSourceMappingUrls(extensionsPath)
   await CopyElectronFileIcons.copyElectronFileIcons({ resourcesPath, commitHash })
 }
 

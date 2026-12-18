@@ -96,6 +96,11 @@
   overflow: auto;
 }
 
+/* align the readme with the header and tabs; the changelog has its own padding */
+.ExtensionDetailPanel:not(.Changelog) > .Markdown {
+  padding-left: 20px;
+}
+
 .RuntimeStatusDefinitionList {
   align-items: baseline;
   column-gap: 12px;

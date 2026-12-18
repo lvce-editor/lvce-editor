@@ -156,3 +156,78 @@ test('disposing while a watcher is registering closes the late watcher', async (
   expect(FileWatcher.dispose).toHaveBeenCalledWith(lateWatcher)
   expect(lateWatcher.addEventListener).not.toHaveBeenCalled()
 })
+
+const getPreferencesChangeListener = () => {
+  return GlobalEventBus.state.listenerMap['preferences.changed'][0]
+}
+
+test('preferences change - starts watching when the workspace watcher gets enabled', async () => {
+  await WorkspaceFileWatcher.hydrate()
+  expect(FileWatcher.watch).not.toHaveBeenCalled()
+  getPreference.mockReturnValue(true)
+
+  await getPreferencesChangeListener()()
+  await jest.runAllTimersAsync()
+
+  expect(FileWatcher.watch).toHaveBeenCalledTimes(1)
+  expect(FileWatcher.watch).toHaveBeenCalledWith({
+    exclude: ['.git', 'node_modules'],
+    roots: ['file:///workspace'],
+  })
+  expect(addEventListener).toHaveBeenCalledWith('watcher-event', expect.any(Function))
+  expect(Command.execute).toHaveBeenCalledWith('Layout.handleWorkspaceRefresh', {})
+  expect(Command.execute).toHaveBeenCalledWith('Layout.refreshSourceControlBadgeCount')
+})
+
+test('preferences change - keeps the existing watcher when other preferences change', async () => {
+  getPreference.mockReturnValue(true)
+  await WorkspaceFileWatcher.hydrate()
+
+  await getPreferencesChangeListener()()
+  await jest.runAllTimersAsync()
+
+  expect(FileWatcher.watch).toHaveBeenCalledTimes(1)
+  expect(FileWatcher.dispose).not.toHaveBeenCalled()
+  expect(Command.execute).not.toHaveBeenCalled()
+})
+
+test('preferences change - stops watching when the workspace watcher gets disabled', async () => {
+  getPreference.mockReturnValue(true)
+  await WorkspaceFileWatcher.hydrate()
+  getPreference.mockReturnValue(false)
+
+  await getPreferencesChangeListener()()
+
+  expect(removeEventListener).toHaveBeenCalledWith('watcher-event', expect.any(Function))
+  expect(FileWatcher.dispose).toHaveBeenCalledWith(watcher)
+})
+
+test('preferences change - does nothing while the workspace watcher stays disabled', async () => {
+  await WorkspaceFileWatcher.hydrate()
+
+  await getPreferencesChangeListener()()
+  await jest.runAllTimersAsync()
+
+  expect(FileWatcher.watch).not.toHaveBeenCalled()
+  expect(FileWatcher.dispose).not.toHaveBeenCalled()
+  expect(Command.execute).not.toHaveBeenCalled()
+})
+
+test('preferences change - does not reject when the watcher cannot start', async () => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+  const error = new Error('watch failed')
+  await WorkspaceFileWatcher.hydrate()
+  getPreference.mockReturnValue(true)
+  jest.mocked(FileWatcher.watch).mockImplementationOnce(() => Promise.reject(error))
+
+  await getPreferencesChangeListener()()
+  await jest.runAllTimersAsync()
+
+  expect(consoleError).toHaveBeenCalledWith(error)
+  expect(Command.execute).not.toHaveBeenCalled()
+  consoleError.mockRestore()
+
+  await getPreferencesChangeListener()()
+  await jest.runAllTimersAsync()
+  expect(FileWatcher.watch).toHaveBeenCalledTimes(2)
+})

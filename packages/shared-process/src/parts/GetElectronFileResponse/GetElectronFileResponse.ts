@@ -52,7 +52,7 @@ export const getElectronFileResponse = async (url: any, request: any): Promise<a
       }
       if (request.headers[HttpHeader.IfNotMatch] === etag) {
         const headers = await GetHeaders.getHeaders(absolutePath, pathName, etag, url, size)
-        return GetNotModifiedResponse.getNotModifiedResponse(headers)
+        return await GetNotModifiedResponse.getNotModifiedResponse(headers)
       }
     }
     const rangeHeader = request?.headers?.[HttpHeader.Range]
@@ -62,20 +62,20 @@ export const getElectronFileResponse = async (url: any, request: any): Promise<a
         const headers = await GetHeaders.getHeaders(absolutePath, pathName, etag, url, 0)
         headers[HttpHeader.CacheControl] = 'public, max-age=0, must-revalidate'
         headers[HttpHeader.ContentRange] = `bytes */${totalSize}`
-        return GetContentResponse.getContentResponse(Buffer.alloc(0), headers, HttpStatusCode.RangeNotSatisfiable)
+        return await GetContentResponse.getContentResponse(Buffer.alloc(0), headers, HttpStatusCode.RangeNotSatisfiable)
       }
       const content = await GetElectronFileResponseContent.getElectronFileResponseContent(request, absolutePath, url, range)
       const headers = await GetHeaders.getHeaders(absolutePath, pathName, etag, url, content.byteLength)
       headers[HttpHeader.CacheControl] = 'public, max-age=0, must-revalidate'
       headers[HttpHeader.ContentRange] = `bytes ${range.start}-${range.end}/${totalSize}`
-      return GetContentResponse.getContentResponse(content, headers, HttpStatusCode.PartialContent)
+      return await GetContentResponse.getContentResponse(content, headers, HttpStatusCode.PartialContent)
     }
     const content = preparedContent || (await GetElectronFileResponseContent.getElectronFileResponseContent(request, absolutePath, url))
     const size = content.byteLength
     const headers = await GetHeaders.getHeaders(absolutePath, pathName, etag, url, size)
 
     headers[HttpHeader.CacheControl] = 'public, max-age=0, must-revalidate'
-    return GetContentResponse.getContentResponse(content, headers)
+    return await GetContentResponse.getContentResponse(content, headers)
   } catch (error) {
     if (GetElectronFileResponseAbsolutePath.isInvalidRemotePathError(error)) {
       return GetBadRequestResponse.getBadRequestResponse()

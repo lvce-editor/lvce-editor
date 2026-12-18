@@ -1,6 +1,7 @@
 import * as ContentSecurityPolicy from '../ContentSecurityPolicy/ContentSecurityPolicy.js'
 import * as GetExtensionWorkerMemoryUsage from '../GetExtensionWorkerMemoryUsage/GetExtensionWorkerMemoryUsage.js'
 import * as Id from '../Id/Id.js'
+import * as InProcessWorker from '../InProcessWorker/InProcessWorker.ts'
 import * as IpcTrace from '../IpcTrace/IpcTrace.js'
 import * as Platform from '../Platform/Platform.js'
 import * as PlatformType from '../PlatformType/PlatformType.js'
@@ -23,7 +24,8 @@ export const launchIsolatedExtensionHostWorker = async (port, extensionId, url, 
   const fallbackName = Platform.getPlatform() === PlatformType.Electron ? `Extension API (Electron)${suffix}` : `Extension API${suffix}`
   const name = workerName || fallbackName
   const id = Id.create()
-  const worker = { id, url, starting: false }
+  /** @type {{ id: number, url: string, starting: boolean, inProcess: boolean, port: any }} */
+  const worker = { id, url, starting: false, inProcess: false, port: undefined }
   workers.set(extensionId, worker)
   try {
     if (contentSecurityPolicy) {
@@ -40,6 +42,16 @@ export const launchIsolatedExtensionHostWorker = async (port, extensionId, url, 
     if (workers.get(extensionId) !== worker) {
       workerPort.close?.()
       assertCurrent(extensionId, worker)
+    }
+    // Only defined in the experimental memory optimized build, for selected
+    // builtin extensions. They run in this realm instead of a separate worker.
+    const inProcessWorker = InProcessWorker.getEntry(url)
+    if (inProcessWorker) {
+      worker.inProcess = true
+      worker.port = workerPort
+      await InProcessWorker.launch({ entry: inProcessWorker, name, port: workerPort })
+      assertCurrent(extensionId, worker)
+      return
     }
     worker.starting = true
     await RendererProcess.invokeAndTransfer('IpcParent.create', {
@@ -67,8 +79,10 @@ export const launchIsolatedExtensionHostWorker = async (port, extensionId, url, 
 }
 
 export const getMemoryUsage = async (extensionId) => {
-  const workerUrl = workers.get(extensionId)?.url
-  if (typeof workerUrl !== 'string') {
+  const worker = workers.get(extensionId)
+  const workerUrl = worker?.url
+  // An extension in this realm has no memory measurement of its own.
+  if (typeof workerUrl !== 'string' || worker.inProcess) {
     return 0
   }
   const measurement = await RendererProcess.invoke('Performance.measureUserAgentSpecificMemory')
@@ -81,6 +95,12 @@ export const disposeIsolatedExtensionHostWorker = async (extensionId) => {
     return
   }
   workers.delete(extensionId)
+  if (worker.inProcess) {
+    // The code of an extension in this realm can't be terminated, closing its
+    // port disconnects it.
+    worker.port?.close?.()
+    return
+  }
   if (worker.starting) {
     await RendererProcess.invoke('IpcParent.dispose', worker.id)
   }

@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'fs/promises'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
 import * as BundleWorkers from '../BundleWorkers/BundleWorkers.ts'
+import * as BundledDependenciesSbom from '../BundledDependenciesSbom/BundledDependenciesSbom.ts'
 import { applicationPagePreloadWorkers, applicationPageRoutes } from '../../../../shared-process/src/parts/PageWorkerPreloads/PageWorkerPreloads.js'
 import * as AddRuntimeConfigToIndexHtml from '../AddRuntimeConfigToIndexHtml/AddRuntimeConfigToIndexHtml.ts'
 import * as CodiconsPath from '../CodiconsPath/CodiconsPath.ts'
@@ -8,6 +9,7 @@ import * as Copy from '../Copy/Copy.ts'
 import * as CopyFiraCode from '../CopyFiraCode/CopyFiraCode.ts'
 import * as Path from '../Path/Path.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as BundleJs from '../BundleJsRollup/BundleJsRollup.ts'
 import * as GetStaticFiles from '../GetStaticFiles/GetStaticFiles.ts'
@@ -489,6 +491,7 @@ const copyPlaygroundFiles = async ({ commitHash }) => {
 export const shouldBeCopied = (extensionName) => {
   return (
     extensionName === 'builtin.codex' ||
+    extensionName === 'builtin.claude' ||
     extensionName === 'builtin.media-preview' ||
     extensionName === 'builtin.video-preview' ||
     extensionName === 'builtin.vscode-icons' ||
@@ -509,6 +512,7 @@ const copyExtensions = async ({ commitHash }) => {
       })
     }
   }
+  await RemoveSourceMaps.removeSourceMappingUrls(`packages/build/.tmp/server/static-server/static/${commitHash}/extensions`)
   // await Copy.copy({
   //   from: `packages/build/.tmp/server/static-server/static/${commitHash}/extensions/builtin.vscode-icons/icons`,
   //   to: `packages/build/.tmp/server/static-server/static/${commitHash}/file-icons`,
@@ -519,6 +523,16 @@ const copyExtensions = async ({ commitHash }) => {
   //   occurrence: '/icons',
   //   replacement: '/file-icons',
   // })
+}
+
+const writeBundledDependenciesSbom = async ({ version }) => {
+  const workers = await JsonFile.readJson(BundleWorkers.workersJsonPath)
+  await BundledDependenciesSbom.writeStaticServerSbom({
+    to: `packages/build/.tmp/server/static-server/${BundledDependenciesSbom.staticServerSbomFileName}`,
+    version,
+    workers,
+    getWorkerSourcePath: (worker) => BundleWorkers.getWorkerSourcePath(worker.defaultPath),
+  })
 }
 
 export const buildStaticServer = async ({ product, commitHash, version, date }) => {
@@ -546,4 +560,8 @@ export const buildStaticServer = async ({ product, commitHash, version, date }) 
   console.time('bundleStaticServer')
   await bundleStaticServer({ commitHash })
   console.timeEnd('bundleStaticServer')
+
+  console.time('writeBundledDependenciesSbom')
+  await writeBundledDependenciesSbom({ version })
+  console.timeEnd('writeBundledDependenciesSbom')
 }

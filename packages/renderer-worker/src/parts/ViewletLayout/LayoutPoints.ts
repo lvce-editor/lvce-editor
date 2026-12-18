@@ -278,7 +278,7 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const destinationStatusBarLeft = p1
     const destinationStatusBarTop = p4
     const destinationStatusBarWidth = availableWidth
-    const destinationStatusBarHeight = 20
+    const destinationStatusBarHeight = statusBarHeight
     const destinationStatusBarVisible = statusBarVisible
 
     const destinationTitleBarLeft = p6
@@ -430,7 +430,7 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const destinationStatusBarLeft = p1
     const destinationStatusBarTop = p4
     const destinationStatusBarWidth = availableWidth
-    const destinationStatusBarHeight = 20
+    const destinationStatusBarHeight = statusBarHeight
     const destinationStatusBarVisible = statusBarVisible
 
     const destinationTitleBarLeft = p6

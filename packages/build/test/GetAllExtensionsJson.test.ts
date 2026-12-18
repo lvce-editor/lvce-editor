@@ -124,3 +124,21 @@ test('includes the built-in Notebook extension disabled by default', async () =>
     path: '/test-prefix/test-commit/extensions/builtin.notebook',
   })
 })
+
+test('includes the built-in Codex extension disabled by default', async () => {
+  const extensions = await getAllExtensionsJson({ commitHash: 'test-commit', pathPrefix: '/test-prefix' })
+  expect(extensions.find((item) => item.id === 'builtin.codex')).toMatchObject({
+    builtin: true,
+    disabled: true,
+    path: '/test-prefix/test-commit/extensions/builtin.codex',
+  })
+})
+
+test('includes the built-in Claude extension disabled by default', async () => {
+  const extensions = await getAllExtensionsJson({ commitHash: 'test-commit', pathPrefix: '/test-prefix' })
+  expect(extensions.find((item) => item.id === 'builtin.claude')).toMatchObject({
+    builtin: true,
+    disabled: true,
+    path: '/test-prefix/test-commit/extensions/builtin.claude',
+  })
+})
