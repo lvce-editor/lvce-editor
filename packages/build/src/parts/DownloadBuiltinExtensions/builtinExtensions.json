@@ -573,8 +573,8 @@
   {
     "name": "builtin.theme-cobalt2",
     "repository": "github.com/lvce-editor/theme-cobalt2",
-    "version": "1.16.0",
-    "sha256": "3f119ca883fde3b4fb566c8d0bb558fec124dfa7e260c78483fb8b5a84cb926a",
+    "version": "1.17.0",
+    "sha256": "f1f97812d0e354c9ebf87cf9f1a4b31fc60bd50547a0e406ce086df5ad2e278c",
     "created": "2022-06-16"
   },
   {
