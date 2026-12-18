@@ -82,6 +82,13 @@ const main = async (): Promise<void> => {
     const config = JSON.parse(await readFile(join(staticServerRoot, 'config.json'), 'utf8'))
     const expectedHeaders = config.headers[config.files['/']]
     const expectedContent = await readFile(join(staticServerRoot, 'static', 'index.html'), 'utf8')
+    const sbom = JSON.parse(await readFile(join(staticServerRoot, 'static-server.cdx.json'), 'utf8'))
+    assert.equal(sbom.bomFormat, 'CycloneDX')
+    assert.equal(sbom.metadata.component.name, 'static-server')
+    assert.ok(
+      sbom.components.some((component) => component.purl?.startsWith('pkg:npm/%40lvce-editor/chat-math-worker@')),
+      'static-server.cdx.json lists the bundled chat-math-worker package',
+    )
     const port = await getFreePort()
     const serverProcess = spawn(process.execPath, [join(serverRoot, 'bin', 'server.js'), temporaryDirectory], {
       cwd: serverRoot,
@@ -102,6 +109,14 @@ const main = async (): Promise<void> => {
       assert.equal(response.headers.get('cross-origin-embedder-policy'), expectedHeaders['Cross-Origin-Embedder-Policy'])
       assert.equal(response.headers.get('cross-origin-opener-policy'), expectedHeaders['Cross-Origin-Opener-Policy'])
       assert.equal(response.headers.get('cross-origin-resource-policy'), expectedHeaders['Cross-Origin-Resource-Policy'])
+    }
+    for (const route of ['chat', 'board', 'boards']) {
+      const pageHtml = await readFile(join(staticServerRoot, 'static', route, 'index.html'), 'utf8')
+      for (const path of [`/${route}`, `/${route}/?workspace=/test`]) {
+        const response = await fetch(`http://localhost:${port}${path}`)
+        assert.equal(response.status, 200, path)
+        assert.equal(await response.text(), pageHtml, path)
+      }
     }
   } finally {
     if (child) {

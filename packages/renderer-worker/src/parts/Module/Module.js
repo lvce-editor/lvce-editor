@@ -8,10 +8,14 @@ export const load = (moduleId) => {
       return import('../Ajax/Ajax.ipc.js')
     case ModuleId.SimpleBrowserWorkflow:
       return import('../SimpleBrowserWorkflow/SimpleBrowserWorkflow.ipc.js')
+    case ModuleId.SimpleBrowserHost:
+      return import('../SimpleBrowserHost/SimpleBrowserHost.ipc.js')
     case ModuleId.Audio:
       return import('../Audio/Audio.ipc.js')
     case ModuleId.AutoUpdater:
       return import('../AutoUpdater/AutoUpdater.ipc.js')
+    case ModuleId.Diagnostics:
+      return import('../Diagnostics/Diagnostics.ipc.ts')
     case ModuleId.GetActiveEditor:
       return import('../GetActiveEditor/GetActiveEditor.ipc.js')
     case ModuleId.Document:
@@ -32,6 +36,8 @@ export const load = (moduleId) => {
       return import('../CacheStorage/CacheStorage.ipc.js')
     case ModuleId.Callback:
       return import('../Callback/Callback.ipc.js')
+    case ModuleId.Authentication:
+      return import('../Authentication/Authentication.ipc.js')
     case ModuleId.Chrome:
       return import('../Chrome/Chrome.ipc.js')
     case ModuleId.ClipBoard:
@@ -154,6 +160,8 @@ export const load = (moduleId) => {
       return import('../Url/Url.ipc.js')
     case ModuleId.Viewlet:
       return import('../Viewlet/Viewlet.ipc.js')
+    case ModuleId.SideBar:
+      return import('../SideBarCommands/SideBarCommands.ipc.js')
     case ModuleId.Window:
       return import('../Window/Window.ipc.js')
     case ModuleId.Workspace:

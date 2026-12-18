@@ -1,11 +1,16 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 import * as ApplicationRegistry from '../src/parts/ApplicationRegistry/ApplicationRegistry.ts'
 import { CancelationError } from '../src/parts/Errors/CancelationError.js'
+import * as PreferencesState from '../src/parts/PreferencesState/PreferencesState.js'
 import * as VirtualDomElements from '../src/parts/VirtualDomElements/VirtualDomElements.js'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
 
+let browser = 'chromium'
+
 beforeEach(() => {
   jest.resetAllMocks()
+  browser = 'chromium'
+  PreferencesState.setAll({})
   ViewletStates.reset()
   ViewletManager.state.pendingModules = Object.create(null)
 })
@@ -24,6 +29,7 @@ jest.unstable_mockModule('../src/parts/Id/Id.js', () => {
     },
   }
 })
+jest.unstable_mockModule('../src/parts/Browser/Browser.js', () => ({ getBrowser: () => browser }))
 
 jest.unstable_mockModule('../src/parts/ErrorHandling/ErrorHandling.js', () => {
   return {
@@ -45,6 +51,26 @@ jest.unstable_mockModule('../src/parts/PrettyError/PrettyError.js', () => {
   }
 })
 
+const referencesStates = new Map<number, { newState: { focusedIndex: number } }>()
+const invokeReferences = async (command: string, uid: number) => {
+  switch (command) {
+    case 'References.create':
+      referencesStates.set(uid, { newState: { focusedIndex: 2 } })
+      return
+    case 'References.dispose':
+      referencesStates.delete(uid)
+      return
+    case 'References.saveState': {
+      const { newState } = referencesStates.get(uid)!
+      return newState
+    }
+    default:
+      return []
+  }
+}
+
+jest.unstable_mockModule('../src/parts/ReferencesWorker/ReferencesWorker.js', () => ({ invoke: invokeReferences }))
+
 const RendererProcess = await import('../src/parts/RendererProcess/RendererProcess.js')
 
 const Command = await import('../src/parts/Command/Command.js')
@@ -52,6 +78,20 @@ const ViewletManager = await import('../src/parts/ViewletManager/ViewletManager.
 const Viewlet = await import('../src/parts/Viewlet/Viewlet.js')
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ipc.js')
+
+test('workspace serialization saves live references and skips the view after disposal', async () => {
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  const References = await import('../src/parts/ViewletReferences/ViewletReferences.js')
+  const SerializeViewlet = await import('../src/parts/SerializeViewlet/SerializeViewlet.js')
+  const uid = 71
+  await ViewletManager.load({ getModule: async () => References, id: 'References', uid, type: 0 })
+  const live = await SerializeViewlet.serializeInstances(ViewletStates.getAllInstances())
+
+  Viewlet.disposeFunctional(uid)
+
+  await expect(SerializeViewlet.serializeInstances(ViewletStates.getAllInstances())).resolves.toEqual({})
+  expect(live).toEqual({ References: { focusedIndex: 2 } })
+})
 
 test('focus rerenders its commands when load already requested the same focus', async () => {
   jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
@@ -224,6 +264,26 @@ test('render adds uid to setPatches command', () => {
   expect(commands).toEqual([['Viewlet.setPatches', 42, patches]])
 })
 
+test('render inserts the uid into tree patch commands', () => {
+  const patches = [{ type: 1 }]
+  const mockModule = {
+    render: [
+      {
+        apply() {
+          return ['Viewlet.setTreePatches', patches]
+        },
+        isEqual() {
+          return false
+        },
+      },
+    ],
+  }
+
+  const commands = ViewletManager.render(mockModule, {}, {}, 42)
+
+  expect(commands).toEqual([['Viewlet.setTreePatches', 42, patches]])
+})
+
 test('render sends action updates to a linked actions root', () => {
   const oldState = {
     uid: 42,
@@ -345,7 +405,8 @@ test('load does not invoke the renderer for empty event listeners on a new root'
   expect(RendererProcess.invoke).not.toHaveBeenCalledWith('Viewlet.registerEventListeners', 10, [])
 })
 
-test('load retains non-empty event listener registration for a new root', async () => {
+test.each([1, 1.5, 3, 10])('load registers the current scroll speed %s for a new root', async (scrollSpeed) => {
+  PreferencesState.set('application.scrollspeed', scrollSpeed)
   // @ts-ignore
   RendererProcess.invoke.mockResolvedValue(undefined)
   const eventListeners = [{ name: 'click', params: ['handleClick'] }]
@@ -372,8 +433,42 @@ test('load retains non-empty event listener registration for a new root', async 
   const commands = await ViewletManager.load(viewlet)
 
   expect(commands).toEqual([
-    ['Viewlet.registerEventListeners', 11, eventListeners],
+    ['Viewlet.registerEventListeners', 11, eventListeners, scrollSpeed],
     ['Viewlet.createFunctionalRoot', 'NonEmptyListenerTest', 11, true],
+  ])
+})
+
+test('load registers the Firefox-specific default speed for a new root', async () => {
+  browser = 'firefox'
+  PreferencesState.set('application.scrollspeed', 2)
+  PreferencesState.set('application.scrollspeed.firefox', 5)
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  const eventListeners = [{ name: 'wheel', params: ['handleWheel', 'event.deltaY'] }]
+  const mockModule = {
+    create: jest.fn(() => ({ uid: 12 })),
+    hasFunctionalEvents: true,
+    hasFunctionalRender: true,
+    hasFunctionalRootRender: true,
+    loadContent: jest.fn((state) => state),
+    render: [],
+    renderEventListeners: jest.fn(() => eventListeners),
+  }
+  const viewlet = {
+    disposed: false,
+    getModule: async () => mockModule,
+    id: 'FirefoxScrollSpeedTest',
+    shouldRenderEvents: false,
+    show: false,
+    type: 0,
+    uid: 12,
+    uri: '',
+  }
+
+  const commands = await ViewletManager.load(viewlet)
+
+  expect(commands).toEqual([
+    ['Viewlet.registerEventListeners', 12, eventListeners, 5],
+    ['Viewlet.createFunctionalRoot', 'FirefoxScrollSpeedTest', 12, true],
   ])
 })
 
@@ -410,6 +505,47 @@ test('load restores state from a viewlet instance storage key', async () => {
   await ViewletManager.load(viewlet, false, true)
 
   expect(mockModule.loadContent).toHaveBeenCalledWith(expect.objectContaining({ uri: 'search-editor://1/Search' }), { value: 'needle' })
+})
+
+test.each([
+  ['document', { uri: 'file:///one.mp4', currentTime: 3 }],
+  ['legacy', { uri: 'file:///one.mp4' }],
+])('load restores %s extension editor state', async (source, savedState) => {
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation((command, _storageType, key) => {
+    if (command === 'WebStorage.getItem') {
+      const expectedKey = source === 'document' ? 'viewlet::ExtensionView:["file:///one.mp4",""]' : 'viewlet::ExtensionView'
+      if (key === expectedKey) {
+        return JSON.stringify(savedState)
+      }
+    }
+    return undefined
+  })
+  const mockModule = {
+    create: jest.fn(() => ({ uid: 12, uri: 'file:///one.mp4' })),
+    getLegacyStorageKey: () => 'ExtensionView',
+    getStorageKey: () => 'ExtensionView:["file:///one.mp4",""]',
+    hasFunctionalEvents: true,
+    hasFunctionalRender: true,
+    hasFunctionalRootRender: true,
+    loadContent: jest.fn((state, _savedState) => state),
+    render: [],
+    renderEventListeners: jest.fn(() => []),
+  }
+  const viewlet = {
+    disposed: false,
+    getModule: async () => mockModule,
+    id: 'ExtensionView',
+    shouldRenderEvents: false,
+    show: false,
+    type: 0,
+    uid: 12,
+    uri: 'file:///one.mp4',
+  }
+
+  await ViewletManager.load(viewlet, false, true)
+
+  expect(mockModule.loadContent).toHaveBeenCalledWith(expect.objectContaining({ uri: 'file:///one.mp4' }), savedState)
 })
 
 test('load reconciles widget declarations before returning initial render commands', async () => {
@@ -815,6 +951,44 @@ test('extension view render creates preview actions and adds them to the layout'
   expect(ViewletStates.getState(2).previewActionsUid).toBe(1)
 })
 
+test('repeated extension view action renders register preview action listeners only once', () => {
+  const eventListeners = [{ name: 'handleClick', params: ['handleClick', 'event.target.name'] }]
+  const parentState = {
+    ...ViewletLayout.create(2),
+    previewActionsEventListeners: eventListeners,
+    previewId: 7,
+    previewViewletId: 'ExtensionView',
+    previewVisible: true,
+  }
+  ViewletStates.set(2, {
+    factory: ViewletLayout,
+    renderedState: parentState,
+    state: parentState,
+  })
+
+  const commands = Array.from({ length: 20 }, (_, index) => {
+    const oldState = {
+      actionsDom: index === 0 ? [] : [`actions-${index - 1}`],
+      commands: [],
+      dom: [],
+      kind: 'virtualDom',
+      parentUid: 2,
+      patches: [],
+      title: 'Testing',
+    }
+    const newState = {
+      ...oldState,
+      actionsDom: [`actions-${index}`],
+    }
+    return ViewletManager.render(ViewletExtensionViewRender, oldState, newState, 7, 2)
+  }).flat()
+
+  const registerCommands = commands.filter((command) => command[0] === 'Viewlet.registerEventListeners')
+  expect(registerCommands).toEqual([['Viewlet.registerEventListeners', ViewletStates.getState(2).previewActionsUid, eventListeners]])
+  const actionsUid = ViewletStates.getState(2).previewActionsUid
+  expect(commands.filter((command) => command[0] === 'Viewlet.setDom2' && command[1] === actionsUid)).toHaveLength(20)
+})
+
 test('extension view render keeps the parent title state in sync', () => {
   const parentRenderedState = {
     childUid: 1,
@@ -876,6 +1050,40 @@ test('extension view render keeps the parent title state in sync', () => {
     title: 'Testing: Updated',
     uid: 2,
   })
+})
+
+test('preview title render updates the owning browser tab by child uid', () => {
+  const tab = { previewUid: 1, title: 'HTML Preview' }
+  const parentState = { selectedTabIndex: 0, tabs: [tab], title: 'HTML Preview', uid: 2 }
+  const factory = {
+    setChildTitle(state, childUid, title) {
+      const index = state.tabs.findIndex((candidate) => candidate.previewUid === childUid)
+      if (index === -1) return state
+      const tabs = state.tabs.with(index, { ...state.tabs[index], title: title || 'HTML Preview' })
+      return { ...state, tabs, title: index === state.selectedTabIndex ? tabs[index].title : state.title }
+    },
+  }
+  ViewletStates.set(2, { factory, renderedState: parentState, state: parentState })
+
+  ViewletManager.render(
+    {
+      renderTitle: {
+        isEqual(oldState, newState) {
+          return oldState.title === newState.title
+        },
+        apply(_oldState, newState) {
+          return newState.title
+        },
+      },
+    },
+    { title: 'HTML Preview' },
+    { title: 'First document' },
+    1,
+    2,
+  )
+
+  expect(ViewletStates.getState(2).tabs[0].title).toBe('First document')
+  expect(ViewletStates.getState(2).title).toBe('First document')
 })
 
 test('extension view render sends a title command while loading a new child', () => {
@@ -1716,4 +1924,51 @@ test('load - does not call Viewlet.loadModule for Editor', async () => {
   const commands = await ViewletManager.load(state)
   expect(commands).toEqual(expect.arrayContaining([['Viewlet.createFunctionalRoot', 'Editor', 1, true]]))
   expect(RendererProcess.invoke).not.toHaveBeenCalledWith('Viewlet.loadModule', 'Editor')
+})
+
+test('Main retains file-opening commands received before shell registration', async () => {
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  const content = Promise.withResolvers<void>()
+  const started = Promise.withResolvers<void>()
+  const openUri = jest.fn((state, _uri) => state)
+  const factory = {
+    Commands: { openUri },
+    create: () => ({ uid: 42 }),
+    hasFunctionalRender: true,
+    loadContent: async (state) => {
+      started.resolve()
+      await content.promise
+      return state
+    },
+    render: [],
+  }
+  const loading = ViewletManager.load({ getModule: async () => factory, id: 'Main', uid: 42, type: 0 })
+  await started.promise
+  const opening = Command.execute('Main.openUri', 'file:///new.txt')
+  expect(openUri).not.toHaveBeenCalled()
+  content.resolve()
+  await loading
+  await opening
+  expect(openUri).toHaveBeenCalledWith(expect.objectContaining({ uid: 42 }), 'file:///new.txt')
+})
+
+test('detached editors wait for the opener before starting optional providers', async () => {
+  const provider = Promise.withResolvers<void>()
+  const loadContentLater = jest.fn(() => provider.promise)
+  const viewletState = { uid: 42 }
+  ViewletStates.set(42, {
+    deferLoadContentLater: true,
+    factory: { Commands: { loadContentLater } },
+    renderedState: viewletState,
+    state: viewletState,
+  })
+  ViewletManager.runLoadContentLaterForCreatedViewlets([['Viewlet.createFunctionalRoot', 'EditorText', 42, true]])
+  expect(loadContentLater).not.toHaveBeenCalled()
+  const Viewlet = await import('../src/parts/Viewlet/Viewlet.js')
+  expect(Viewlet.runLoadContentLater(42)).toBeUndefined()
+  expect(loadContentLater).toHaveBeenCalledTimes(1)
+  Viewlet.runLoadContentLater(42)
+  expect(loadContentLater).toHaveBeenCalledTimes(1)
+  provider.resolve()
+  await ViewletManager.waitForLoadContentLater(42)
 })

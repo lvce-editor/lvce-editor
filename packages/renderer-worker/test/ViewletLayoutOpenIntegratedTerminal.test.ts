@@ -1,7 +1,9 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 
 const commandExecute = jest.fn()
+const executeForApplication = jest.fn()
 const executeViewletCommand = jest.fn()
+const rendererProcessInvoke = jest.fn()
 const panelWorkerInvocations: any[] = []
 
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
@@ -9,6 +11,8 @@ jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
     execute: commandExecute,
   }
 })
+
+jest.unstable_mockModule('../src/parts/ViewletManager/ViewletManager.js', () => ({ executeForApplication }))
 
 jest.unstable_mockModule('../src/parts/PanelWorker/PanelWorker.js', () => {
   return {
@@ -30,12 +34,16 @@ jest.unstable_mockModule('../src/parts/PanelWorker/PanelWorker.js', () => {
 
 jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ executeViewletCommand }))
 
+jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke: rendererProcessInvoke }))
+
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
 const ViewletStates = await import('../src/parts/ViewletStates/ViewletStates.js')
 
 beforeEach(() => {
   commandExecute.mockClear()
+  executeForApplication.mockClear()
   executeViewletCommand.mockReset()
+  rendererProcessInvoke.mockClear()
   panelWorkerInvocations.length = 0
   ViewletStates.reset()
   ViewletStates.set('Panel', {
@@ -150,4 +158,66 @@ test('renders the output panel before selecting the requested channel', async ()
 
   expect(commandExecute).toHaveBeenCalledWith('Output.selectChannel', 'Window')
   expect(result).toEqual({ newState: state, commands: [] })
+})
+
+test('focuses the output content after selecting the requested channel', async () => {
+  ViewletStates.set('Output', {
+    factory: {},
+    moduleId: 'Output',
+    renderedState: { uid: 88 },
+    state: { uid: 88 },
+  })
+  const state = ViewletLayout.create(1)
+
+  await ViewletLayout.openOutput(state, 'git')
+
+  expect(commandExecute).toHaveBeenCalledWith('Output.selectChannel', 'git')
+  expect(rendererProcessInvoke).toHaveBeenCalledWith('Viewlet.focusSelector', 88, '.OutputContent')
+  expect(commandExecute.mock.invocationCallOrder[0]).toBeLessThan(rendererProcessInvoke.mock.invocationCallOrder[0])
+})
+
+test('does not focus output content when no output channel is requested', async () => {
+  ViewletStates.set('Output', {
+    factory: {},
+    moduleId: 'Output',
+    renderedState: { uid: 88 },
+    state: { uid: 88 },
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    panelView: 'Terminals',
+    panelVisible: true,
+  }
+
+  await ViewletLayout.openOutput(state)
+
+  expect(rendererProcessInvoke).not.toHaveBeenCalledWith('Viewlet.focusSelector', 88, '.OutputContent')
+})
+
+test('selects the output channel in the application that opened the panel', async () => {
+  const state = { ...ViewletLayout.create(1), applicationId: 'preview' }
+  await ViewletLayout.openOutput(state, 'sample-build')
+  expect(executeViewletCommand).toHaveBeenCalledWith(state.uid, 'showPanel', 'Output', 'sample-build')
+  expect(executeForApplication).toHaveBeenCalledWith('preview', 'Output.selectChannel', 'sample-build')
+  expect(commandExecute).not.toHaveBeenCalled()
+})
+
+test('terminal execution waits for the panel and preserves process arguments', async () => {
+  const panelRendered = Promise.withResolvers<void>()
+  executeViewletCommand.mockImplementation(() => panelRendered.promise)
+  const state = ViewletLayout.create(1)
+  const execution = { command: 'node', args: ['/workspace/a ; $(touch nope).js'], cwd: '/workspace' }
+  const pending = ViewletLayout.runInTerminal(state, execution)
+  expect(commandExecute).not.toHaveBeenCalled()
+  panelRendered.resolve()
+  await pending
+  expect(commandExecute).toHaveBeenCalledWith('Terminals.addTerminal', execution.cwd, { ...execution, keepOpen: true })
+})
+
+test('terminal execution targets its owning application', async () => {
+  const state = { ...ViewletLayout.create(1), applicationId: 'preview' }
+  const execution = { command: 'bash', args: ['/workspace/test.sh'], cwd: '/workspace' }
+  await ViewletLayout.runInTerminal(state, execution)
+  expect(executeForApplication).toHaveBeenCalledWith('preview', 'Terminals.addTerminal', execution.cwd, { ...execution, keepOpen: true })
+  expect(commandExecute).not.toHaveBeenCalled()
 })

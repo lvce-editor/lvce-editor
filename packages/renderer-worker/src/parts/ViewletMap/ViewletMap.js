@@ -7,16 +7,20 @@ import * as GetWebViews from '../GetWebViews/GetWebViews.ts'
 
 const mapExtToEditorType = {
   '.mp3': ViewletModuleId.Audio,
+  '.oga': ViewletModuleId.Audio,
   '.ogg': ViewletModuleId.Audio,
   '.opus': ViewletModuleId.Audio,
   '.weba': ViewletModuleId.Audio,
 }
 
-const getModuleIdForOpener = async (opener) => {
+const heapSnapshotViewerId = 'builtin.heap-snapshot-viewer'
+const heapSnapshotLargeFileLimit = 750 * 1024 * 1024
+
+const getModuleIdForOpener = async (opener, applicationId) => {
   if (!opener) {
     return undefined
   }
-  const extensionViews = await GetExtensionViews.getExtensionViews()
+  const extensionViews = await GetExtensionViews.getExtensionViews(applicationId)
   if (GetExtensionViews.findExtensionView(extensionViews, opener)) {
     return ViewletModuleId.ExtensionView
   }
@@ -27,7 +31,7 @@ const getModuleIdForOpener = async (opener) => {
   return undefined
 }
 
-export const getModuleId = async (uri, opener) => {
+export const getEditorViewlet = async (uri, opener, applicationId) => {
   // TODO rename scheme to keybindings://
   if (uri === 'app://keybindings') {
     return ViewletModuleId.KeyBindings
@@ -43,6 +47,9 @@ export const getModuleId = async (uri, opener) => {
   }
   if (uri.startsWith('language-models://')) {
     return ViewletModuleId.LanguageModels
+  }
+  if (uri.startsWith('accounts:///')) {
+    return ViewletModuleId.Accounts
   }
   if (uri.startsWith('settings://')) {
     return ViewletModuleId.Settings
@@ -98,7 +105,7 @@ export const getModuleId = async (uri, opener) => {
   if (uri.startsWith('iframe-inspector://')) {
     return ViewletModuleId.IframeInspector
   }
-  const openerModuleId = await getModuleIdForOpener(opener)
+  const openerModuleId = await getModuleIdForOpener(opener, applicationId)
   if (openerModuleId) {
     return openerModuleId
   }
@@ -106,8 +113,12 @@ export const getModuleId = async (uri, opener) => {
     return ViewletModuleId.EditorText
   }
 
-  const extensionViews = await GetExtensionViews.getExtensionViews()
-  if (GetExtensionViews.findExtensionView(extensionViews, uri)) {
+  const extensionViews = await GetExtensionViews.getExtensionViews(applicationId)
+  const view = GetExtensionViews.findExtensionView(extensionViews, uri)
+  if (view) {
+    if (view.id === heapSnapshotViewerId && view.extensionId === heapSnapshotViewerId) {
+      return { moduleId: ViewletModuleId.ExtensionView, largeFileLimit: heapSnapshotLargeFileLimit }
+    }
     return ViewletModuleId.ExtensionView
   }
 
@@ -131,4 +142,9 @@ export const getModuleId = async (uri, opener) => {
     return type
   }
   return ViewletModuleId.EditorText
+}
+
+export const getModuleId = async (uri, opener, applicationId) => {
+  const viewlet = await getEditorViewlet(uri, opener, applicationId)
+  return typeof viewlet === 'string' ? viewlet : viewlet.moduleId
 }

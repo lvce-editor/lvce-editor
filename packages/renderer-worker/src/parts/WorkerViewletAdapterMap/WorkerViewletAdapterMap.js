@@ -1,3 +1,4 @@
+import * as SimpleBrowserWorkerViewletAdapter from '../SimpleBrowserWorkerViewletAdapter/SimpleBrowserWorkerViewletAdapter.js'
 import * as WorkerViewletAdapterMain from '../WorkerViewletAdapterMain/WorkerViewletAdapterMain.js'
 import * as WorkerViewletAdapters from '../WorkerViewletAdapters/WorkerViewletAdapters.js'
 
@@ -10,18 +11,6 @@ const clearItemsOnHotReload = {
 const adapters = {
   activityBar: WorkerViewletAdapters.activityBar,
   chatDebug: WorkerViewletAdapters.chatDebug,
-  chatView: {
-    extendModule() {
-      return {
-        focus(state) {
-          return {
-            ...state,
-            commands: [['Viewlet.focusSelector', '[name="composer"]']],
-          }
-        },
-      }
-    },
-  },
   componentState: WorkerViewletAdapters.componentState,
   diffView: WorkerViewletAdapters.diffView,
   explorer: WorkerViewletAdapters.explorer,
@@ -38,11 +27,14 @@ const adapters = {
   keyBindings: clearItemsOnHotReload,
   mainArea: WorkerViewletAdapterMain,
   output: clearItemsOnHotReload,
+  panelSideBar: WorkerViewletAdapters.panelSideBar,
   preview: WorkerViewletAdapters.preview,
   problemsViewWorker: WorkerViewletAdapters.problems,
   processExplorer: WorkerViewletAdapters.processExplorer,
   quickPickWorker: WorkerViewletAdapters.quickPick,
+  sourceControl: WorkerViewletAdapters.sourceControl,
   settingsView: Object.assign({}, clearItemsOnHotReload, WorkerViewletAdapters.settings),
+  simpleBrowser: SimpleBrowserWorkerViewletAdapter,
   textSearchView: WorkerViewletAdapters.textSearch,
   titleBar: WorkerViewletAdapters.titleBar,
   workersView: { serializeCommands: true },

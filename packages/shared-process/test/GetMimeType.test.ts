@@ -11,6 +11,8 @@ test('css', () => {
 
 test('ttf', () => {
   expect(GetMimeType.getMimeType('.ttf')).toBe('font/ttf')
+  expect(GetMimeType.getMimeType('.woff')).toBe('font/woff')
+  expect(GetMimeType.getMimeType('.woff2')).toBe('font/woff2')
 })
 
 test.each([
@@ -38,6 +40,17 @@ test.each([
 
 test('json', () => {
   expect(GetMimeType.getMimeType('.json')).toBe('application/json')
+})
+
+test('wasm', () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    expect(GetMimeType.getMimeType('.wasm')).toBe('application/wasm')
+    expect(GetMimeType.getMimeType('.WASM')).toBe('application/wasm')
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    warn.mockRestore()
+  }
 })
 
 test.each([

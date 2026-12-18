@@ -23,6 +23,26 @@ const ElectronContextMenu = await import('../src/parts/ElectronContextMenu/Elect
 const MenuEntries = await import('../src/parts/MenuEntries/MenuEntries.js')
 const SharedProcess = await import('../src/parts/SharedProcess/SharedProcess.js')
 
+test('converts checked and unchecked status bar toggles to native checkbox items', async () => {
+  jest.mocked(MenuEntries.getMenuEntries).mockResolvedValue([
+    { command: 'StatusBar.toggleItemVisibility', flags: MenuItemFlags.Checked, id: 'a', label: 'A' },
+    { command: 'StatusBar.toggleItemVisibility', flags: MenuItemFlags.Unchecked, id: 'b', label: 'B' },
+  ])
+  jest.mocked(SharedProcess.invoke).mockResolvedValue({ type: 'close' })
+
+  await ElectronContextMenu.openContextMenu(10, 20, 1)
+
+  expect(SharedProcess.invoke).toHaveBeenCalledWith(
+    'ElectronContextMenu.openContextMenu',
+    [
+      { checked: true, label: 'A', type: 'checkbox' },
+      { checked: false, label: 'B', type: 'checkbox' },
+    ],
+    10,
+    20,
+  )
+})
+
 test('converts disabled browser actions to disabled native menu items', async () => {
   jest
     .mocked(MenuEntries.getMenuEntries)

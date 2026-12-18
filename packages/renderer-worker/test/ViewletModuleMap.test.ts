@@ -95,8 +95,8 @@ test('simple browser history exposes the placeholder view', async () => {
 
 const genericWorkerViewlets = [
   ViewletModuleId.About,
+  ViewletModuleId.Accounts,
   ViewletModuleId.ActivityBar,
-  ViewletModuleId.Chat,
   ViewletModuleId.ChatDebug,
   ViewletModuleId.ComponentState,
   ViewletModuleId.Dialog,
@@ -109,6 +109,7 @@ const genericWorkerViewlets = [
   ViewletModuleId.LanguageModels,
   ViewletModuleId.Main,
   ViewletModuleId.NotificationCenter,
+  ViewletModuleId.Outline,
   ViewletModuleId.Output,
   ViewletModuleId.Panel,
   ViewletModuleId.Ports,

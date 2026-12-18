@@ -6,6 +6,7 @@ import * as DialogWorker from '../DialogWorker/DialogWorker.js'
 import * as Logger from '../Logger/Logger.js'
 import * as Platform from '../Platform/Platform.js'
 import * as PlatformType from '../PlatformType/PlatformType.js'
+import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import * as OpenUri from '../OpenUri/OpenUri.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
@@ -121,5 +122,12 @@ export const showWarning = async (options) => {
 // Public dialog entry point for isolated extensions. The host owns the window
 // and product identity; callers supply only the message and available choices.
 export const showMessageBox = async ({ buttons, defaultId, message, type = 'info' }) => {
-  return ElectronDialog.showMessageBox({ buttons, defaultId, message, type })
+  // Keys typed after choosing an option must reach the UI the caller opens next
+  // (for example a branch name input), not the element focused before the dialog.
+  await RendererProcess.invoke('TypeAhead.begin')
+  try {
+    return await ElectronDialog.showMessageBox({ buttons, defaultId, message, type })
+  } finally {
+    await RendererProcess.invoke('TypeAhead.end')
+  }
 }

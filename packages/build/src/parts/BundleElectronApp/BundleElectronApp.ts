@@ -1,13 +1,23 @@
+import { readFile, readdir, writeFile } from 'node:fs/promises'
+import {
+  electronLayouts,
+  getElectronLayoutHtml,
+  getElectronLayoutPage,
+} from '../../../../shared-process/src/parts/ElectronLayoutPage/ElectronLayoutPage.js'
 import { existsSync } from 'node:fs'
 import * as AddRootPackageJson from '../AddRootPackageJson/AddRootPackageJson.ts'
 import * as Assert from '../Assert/Assert.ts'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
+import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
 import * as BundleMainProcessCached from '../BundleMainProcessCached/BundleMainProcessCached.ts'
+import * as BundleMemoryOptimizedMainProcess from '../BundleMemoryOptimizedMainProcess/BundleMemoryOptimizedMainProcess.ts'
 import * as BundleOptions from '../BundleOptions/BundleOptions.ts'
 import * as BundleSharedProcessCached from '../BundleSharedProcessCached/BundleSharedProcessCached.ts'
+import * as BundleSharedProcessGraph from '../BundleSharedProcessGraph/BundleSharedProcessGraph.ts'
 import * as BundleWorkers from '../BundleWorkers/BundleWorkers.ts'
 import * as CommitHash from '../CommitHash/CommitHash.ts'
 import * as Copy from '../Copy/Copy.ts'
+import * as CopyFiraCode from '../CopyFiraCode/CopyFiraCode.ts'
 import * as CopyElectronFileIcons from '../CopyElectronFileIcons/CopyElectronFileIcons.ts'
 import * as CopyElectron from '../CopyElectron/CopyElectron.ts'
 import * as CopyElectronIcons from '../CopyElectronIcons/CopyElectronIcons.ts'
@@ -15,6 +25,7 @@ import * as CopyElectronLicense from '../CopyElectronLicense/CopyElectronLicense
 import * as GetCommitDate from '../GetCommitDate/GetCommitDate.ts'
 import * as GetElectronVersion from '../GetElectronVersion/GetElectronVersion.ts'
 import * as GetIconThemeEtag from '../GetIconThemeEtag/GetIconThemeEtag.ts'
+import * as GetNativeDependencyCachePath from '../GetNativeDependencyCachePath/GetNativeDependencyCachePath.ts'
 import * as Hash from '../Hash/Hash.ts'
 import * as Rename from '../Rename/Rename.ts'
 import * as Logger from '../Logger/Logger.ts'
@@ -24,6 +35,7 @@ import * as PrepareElectronCss from '../PrepareElectronCss/PrepareElectronCss.ts
 import * as PrepareElectronHtmlExtension from '../PrepareElectronHtmlExtension/PrepareElectronHtmlExtension.ts'
 import * as ReadFile from '../ReadFile/ReadFile.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as RemoveUnusedLocales from '../RemoveUnusedLocales/RemoveUnusedLocales.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as Root from '../Root/Root.ts'
@@ -32,13 +44,23 @@ import * as WriteFile from '../WriteFile/WriteFile.ts'
 import { generateConfigJson } from '../GenerateConfigJson/GenerateConfigJson.ts'
 import * as AddRuntimeConfigToIndexHtml from '../AddRuntimeConfigToIndexHtml/AddRuntimeConfigToIndexHtml.ts'
 
-const getDependencyCacheHash = async ({ electronVersion, arch, supportsAutoUpdate, isMacos, isArchLinux, isAppImage, bundleMainProcess }) => {
+const getDependencyCacheHash = async ({
+  electronVersion,
+  platform,
+  arch,
+  supportsAutoUpdate,
+  isMacos,
+  isArchLinux,
+  isAppImage,
+  bundleMainProcess,
+}) => {
   const files = [
     'packages/main-process/package-lock.json',
     'packages/shared-process/package-lock.json',
     'packages/build/src/parts/BundleElectronApp/BundleElectronApp.ts',
     'packages/build/src/parts/BundleElectronAppDependencies/BundleElectronAppDependencies.ts',
     'packages/build/src/parts/BundleSharedProcessDependencies/BundleSharedProcessDependencies.ts',
+    'packages/build/src/parts/BundleTypeScriptLanguageServer/BundleTypeScriptLanguageServer.ts',
     'packages/build/src/parts/FilterSharedProcessDependencies/FilterSharedProcessDependencies.ts',
     'packages/build/src/parts/CopyDependencies/CopyDependencies.ts',
     'packages/build/src/parts/BundleMainProcessDependencies/BundleMainProcessDependencies.ts',
@@ -47,12 +69,14 @@ const getDependencyCacheHash = async ({ electronVersion, arch, supportsAutoUpdat
     'packages/build/src/parts/NpmDependencies/NpmDependencies.ts',
     'packages/build/src/parts/WalkDependencies/WalkDependencies.ts',
     'packages/build/src/parts/Rebuild/Rebuild.ts',
+    'packages/build/src/parts/GetNativeDependencyCachePath/GetNativeDependencyCachePath.ts',
   ]
   const absolutePaths = files.map(Path.absolute)
   const contents = await Promise.all(absolutePaths.map(ReadFile.readFile))
   const hash = Hash.computeHash(
     contents +
       electronVersion +
+      platform +
       arch +
       String(supportsAutoUpdate) +
       String(isMacos) +
@@ -101,6 +125,7 @@ const copyExtensions = async ({ resourcesPath, commitHash }) => {
   })
 
   await PrepareElectronHtmlExtension.prepareElectronHtmlExtension({ extensionsPath })
+  await RemoveSourceMaps.removeSourceMappingUrls(extensionsPath)
   await CopyElectronFileIcons.copyElectronFileIcons({ resourcesPath, commitHash })
 }
 
@@ -115,6 +140,7 @@ const copyStaticFiles = async ({ resourcesPath, commitHash }) => {
     to: `${resourcesPath}/app/static/${commitHash}`,
     ignore: ['config.json', 'css'],
   })
+  await CopyFiraCode.copyFiraCode(`${resourcesPath}/app/static/${commitHash}/fonts`)
   await CopyElectronIcons.copyElectronIcons({ resourcesPath, commitHash })
   await Rename.rename({
     from: `${resourcesPath}/app/static/${commitHash}/index.html`,
@@ -155,6 +181,10 @@ const copyStaticFiles = async ({ resourcesPath, commitHash }) => {
     platform: 'electron',
     assetDir: `/${commitHash}`,
   })
+  // Each layout page is served with the worker preloads it needs, so no startup script has to adjust them.
+  const staticRoot = `${resourcesPath}/app/static`
+  const html = await readFile(`${staticRoot}/index.html`, 'utf8')
+  await Promise.all(electronLayouts.map((layout) => writeFile(`${staticRoot}/${getElectronLayoutPage(layout)}`, getElectronLayoutHtml(html, layout))))
   await Remove.remove(`${resourcesPath}/app/static/manifest.json`)
   await Remove.remove(`${resourcesPath}/app/static/favicon.ico`)
   await Remove.remove(`${resourcesPath}/app/static/images`)
@@ -184,6 +214,7 @@ export const build = async ({
   isArchLinux = false,
   isAppImage = false,
   target,
+  memoryOptimized = false,
 }) => {
   Assert.object(product)
   Assert.string(version)
@@ -191,6 +222,7 @@ export const build = async ({
   const bundleMainProcess = BundleOptions.bundleMainProcess
   const dependencyCacheHash = await getDependencyCacheHash({
     electronVersion,
+    platform,
     arch,
     supportsAutoUpdate,
     isMacos,
@@ -198,7 +230,7 @@ export const build = async ({
     isAppImage,
     bundleMainProcess,
   })
-  const dependencyCachePath = Path.join(Path.absolute('packages/build/.tmp/cachedDependencies'), dependencyCacheHash)
+  const dependencyCachePath = GetNativeDependencyCachePath.getNativeDependencyCachePath(Root.root, dependencyCacheHash)
   const dependencyCachePathFinished = Path.join(dependencyCachePath, 'finished')
   const commitHash = await CommitHash.getCommitHash()
   const date = await GetCommitDate.getCommitDate(commitHash)
@@ -225,7 +257,7 @@ export const build = async ({
     Logger.info('[build step skipped] bundleElectronAppDependencies')
   } else {
     console.time('bundleElectronAppDependencies')
-    await Remove.remove(Path.absolute('packages/build/.tmp/cachedDependencies'))
+    await Remove.remove(Path.dirname(dependencyCachePath))
     const BundleElectronAppDependencies = await import('../BundleElectronAppDependencies/BundleElectronAppDependencies.ts')
     await BundleElectronAppDependencies.bundleElectronAppDependencies({
       cachePath: dependencyCachePath,
@@ -311,6 +343,17 @@ export const build = async ({
   })
   console.timeEnd('copySharedProcessFiles')
 
+  await BundleSharedProcessGraph.bundleSharedProcessGraph(Path.absolute(`${resourcesPath}/app/packages/shared-process`))
+
+  // Remove output of a previous memory optimized build.
+  await Remove.remove(Path.absolute(`${resourcesPath}/app/${BundleMemoryOptimizedMainProcess.memoryOptimizedMainProcessDir}`))
+  let mainPath = ''
+  if (memoryOptimized) {
+    console.time('bundleMemoryOptimizedMainProcess')
+    mainPath = await BundleMemoryOptimizedMainProcess.bundleMemoryOptimizedMainProcess(Path.absolute(`${resourcesPath}/app`))
+    console.timeEnd('bundleMemoryOptimizedMainProcess')
+  }
+
   console.time('copyExtensions')
   await copyExtensions({ resourcesPath, commitHash })
   console.timeEnd('copyExtensions')
@@ -322,6 +365,12 @@ export const build = async ({
   console.time('copyStaticFiles')
   await copyStaticFiles({ resourcesPath, commitHash })
   console.timeEnd('copyStaticFiles')
+
+  if (memoryOptimized) {
+    const staticRoot = Path.absolute(`${resourcesPath}/app/static`)
+    const htmlFiles = (await readdir(staticRoot)).filter((file) => file.endsWith('.html')).map((file) => Path.join(staticRoot, file))
+    await BundleInProcessWorkers.removeInProcessPreloadWorkers(htmlFiles)
+  }
 
   console.time('copyCss')
   await copyCss({ resourcesPath, commitHash })
@@ -340,6 +389,7 @@ export const build = async ({
     toRoot,
     product,
     iconThemeEtag,
+    memoryOptimized,
   })
 
   const etag = `W/"${commitHash}"`
@@ -364,6 +414,7 @@ export const build = async ({
     cachePath: Path.absolute(`${resourcesPath}/app`),
     bundleMainProcess,
     version,
+    mainPath,
   })
   console.timeEnd('addRootPackageJson')
 

@@ -18,7 +18,8 @@ export const startRecording = async (authState, startup = false) => {
   if (Preferences.get('sessionReplay.allowAnonymousUploads') === true || new URL(href).searchParams.get('allowAnonymous') === 'true') {
     endpoint.searchParams.set('allowAnonymous', 'true')
   }
-  const options = { local, upload, endpoint: endpoint.href, token: authState?.token || authState?.accessToken || '' }
+  const recordPointerMovement = Preferences.get('sessionReplay.recordPointerMovement') !== false
+  const options = { local, upload, recordPointerMovement, endpoint: endpoint.href, token: authState?.token || authState?.accessToken || '' }
   const configuration = JSON.stringify(options)
   if (configuration === state.configuration) return
   if (startup && (local || upload)) {
@@ -52,6 +53,9 @@ export const replaySession = async (sessionId) => {
 export const replayCurrentSession = async () => {
   const sessionId = GetSessionId.state.sessionId
   if (!sessionId || !Preferences.get('sessionReplay.enabled')) throw new Error('Enable local session replay in settings first')
+  // The replay tab reads IndexedDB from its own worker; commit buffered events first.
+  // An upload failure must not block replaying the local recording.
+  await RendererProcess.invoke('SessionReplay.flush').catch(() => {})
   await replaySession(sessionId)
 }
 

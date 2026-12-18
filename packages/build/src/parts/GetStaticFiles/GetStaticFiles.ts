@@ -1,6 +1,7 @@
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { applicationPageRoutes } from '../../../../shared-process/src/parts/PageWorkerPreloads/PageWorkerPreloads.js'
 import * as Path from '../Path/Path.ts'
 import { root } from '../Root/Root.ts'
 import * as WriteFile from '../WriteFile/WriteFile.ts'
@@ -33,7 +34,7 @@ const generateHeadersCode = (ours, indexes, uris) => {
   return lines.join('\n')
 }
 
-const generateFilesCodeMap = (indexes, uris) => {
+export const generateFilesCodeMap = (indexes, uris) => {
   const map = Object.create(null)
   const length = indexes.length
   for (let i = 0; i < length; i++) {
@@ -43,6 +44,11 @@ const generateFilesCodeMap = (indexes, uris) => {
   }
   map['/'] = map['/index.html']
   map['/auth/callback'] = map['/auth/callback.html']
+  for (const route of applicationPageRoutes) {
+    const index = map[`/${route}/index.html`]
+    map[`/${route}`] = index
+    map[`/${route}/`] = index
+  }
   return map
 }
 

@@ -50,8 +50,10 @@ test('renderCss serializes valid layout bounds', () => {
       'Viewlet.setCss',
       1,
       `#Workbench {
+  --BrowserDropOpacity: 0;
   --BrowserDropWidth: 799.6px;
   --BrowserDropTop: 0px;
+  --BrowserReturnDropTop: 0px;
   --AppWidth: 100%;
   --AppHeight: 100%;
   --ActivityBarWidth: 48px;
@@ -64,7 +66,7 @@ test('renderCss serializes valid layout bounds', () => {
   --TitleBarWidth: 0px;
   --SashPreviewLeft: 800px;
   --NotificationRight: 30px;
-  --NotificationMaxWidth: min(250px, calc(100vw - 60px));
+  --NotificationMaxWidth: min(350px, calc(100vw - 60px));
   --PreviewAreasWidth: 400px;
   --PreviewHeight: 765px;
   --PreviewWidth: 400px;
@@ -114,8 +116,10 @@ test('renderCss serializes explicit application bounds', () => {
       'Viewlet.setCss',
       1,
       `#Workbench-1 {
+  --BrowserDropOpacity: 0;
   --BrowserDropWidth: 799.6px;
   --BrowserDropTop: 160px;
+  --BrowserReturnDropTop: 0px;
   --AppWidth: 480px;
   --AppHeight: 320px;
   --ActivityBarWidth: 48px;
@@ -128,7 +132,7 @@ test('renderCss serializes explicit application bounds', () => {
   --TitleBarWidth: 0px;
   --SashPreviewLeft: 800px;
   --NotificationRight: calc(100vw - 799.6px + 30px);
-  --NotificationMaxWidth: min(250px, calc(799.6px - 60px), calc(100vw - 60px));
+  --NotificationMaxWidth: min(350px, calc(799.6px - 60px), calc(100vw - 60px));
   --PreviewAreasWidth: 400px;
   --PreviewHeight: 285px;
   --PreviewWidth: 400px;

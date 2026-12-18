@@ -25,7 +25,7 @@ export const getMenuEntries = () => {
       id: 'find-all-references',
       label: EditorStrings.findAllReferences(),
       flags: MenuItemFlags.None,
-      command: /* ViewletSideBar.show */ 'SideBar.show',
+      command: 'Layout.openSideBarViewlet',
       args: [/* id */ 'References', /* focus */ true],
     },
     {

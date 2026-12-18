@@ -53,12 +53,18 @@ export const getMimeType = (fileExtension: string): string => {
       return MimeType.ImageTiff
     case '.ttf':
       return MimeType.FontTtf
+    case '.wasm':
+      return MimeType.ApplicationWasm
     case '.wav':
       return MimeType.AudioWav
     case '.webm':
       return MimeType.VideoWebm
     case '.webp':
       return MimeType.ImageWebp
+    case '.woff':
+      return MimeType.FontWoff
+    case '.woff2':
+      return MimeType.FontWoff2
     default:
       console.warn(`[shared-process] unsupported file extension: ${fileExtension}`)
       return ''

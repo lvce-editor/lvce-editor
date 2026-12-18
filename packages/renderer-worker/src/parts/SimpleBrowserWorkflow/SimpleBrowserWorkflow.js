@@ -22,14 +22,14 @@ export const executeWorkflow = async (id) => {
         await Command.execute('Layout.showPreview', 'simple-browser://')
         await Command.execute('SimpleBrowser.createNewTab', false, true)
         instance = ViewletStates.getInstance('SimpleBrowser')
-        browserViewId = instance?.state.browserViewId
+        browserViewId = instance?.state.hostState?.browserViewId
         if (!browserViewId) {
           throw new Error('Simple Browser requires an Electron browser tab')
         }
         await EmbedsWorker.invoke('ElectronWebContentsView.navigate', browserViewId, task.url)
         await waitForBrowserFrame(browserViewId)
       } else {
-        if (ViewletStates.getByUid(instance.state.uid) !== instance || instance.state.browserViewId !== browserViewId) {
+        if (ViewletStates.getByUid(instance.state.uid) !== instance || instance.state.hostState?.browserViewId !== browserViewId) {
           throw new Error('The workflow browser tab was closed or changed')
         }
         await EmbedsWorker.invoke('ElectronWebContentsView.pressKey', browserViewId, task.keyCode, task.modifiers)

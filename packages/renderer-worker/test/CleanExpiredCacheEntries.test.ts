@@ -30,12 +30,36 @@ test('shouldClean returns true when the cache has never been cleaned', () => {
   expect(CleanExpiredCacheEntries.shouldClean('', 100_000)).toBe(true)
 })
 
-test('shouldClean returns false when the cache was cleaned less than one day ago', () => {
-  expect(CleanExpiredCacheEntries.shouldClean('100000', 100_000 + 24 * 60 * 60 * 1000 - 1)).toBe(false)
+test.each(['100000', '1970-01-01T00:01:40.000Z'])('shouldClean returns false before the weekly interval for %s', (lastCleanup) => {
+  expect(CleanExpiredCacheEntries.shouldClean(lastCleanup, 100_000 + 7 * 24 * 60 * 60 * 1000 - 1)).toBe(false)
 })
 
-test('shouldClean returns true when the cache was cleaned one day ago', () => {
-  expect(CleanExpiredCacheEntries.shouldClean('100000', 100_000 + 24 * 60 * 60 * 1000)).toBe(true)
+test.each(['100000', '1970-01-01T00:01:40.000Z'])('shouldClean returns true at the weekly interval for %s', (lastCleanup) => {
+  expect(CleanExpiredCacheEntries.shouldClean(lastCleanup, 100_000 + 7 * 24 * 60 * 60 * 1000)).toBe(true)
+})
+
+test('shouldRunCleanup returns false for test runs', () => {
+  expect(CleanExpiredCacheEntries.shouldRunCleanup('lvce-oss://-/', true)).toBe(false)
+})
+
+test('shouldRunCleanup returns false when the cache cleanup flag is set', () => {
+  expect(CleanExpiredCacheEntries.shouldRunCleanup('lvce-oss://-/?noCacheCleanup=1', false)).toBe(false)
+})
+
+test('shouldRunCleanup returns false when cache cleanup is disabled in preferences', () => {
+  expect(CleanExpiredCacheEntries.shouldRunCleanup('lvce-oss://-/', false, false)).toBe(false)
+})
+
+test('shouldRunCleanup defaults cache cleanup to enabled', () => {
+  expect(CleanExpiredCacheEntries.shouldRunCleanup('lvce-oss://-/', false)).toBe(true)
+})
+
+test('shouldRunCleanup returns true for regular startup', () => {
+  expect(CleanExpiredCacheEntries.shouldRunCleanup('lvce-oss://-/', false)).toBe(true)
+})
+
+test('shouldClean returns true when the stored timestamp is invalid', () => {
+  expect(CleanExpiredCacheEntries.shouldClean('invalid', 100_000)).toBe(true)
 })
 
 test('shouldClean returns true when the stored timestamp is in the future', () => {
@@ -46,11 +70,11 @@ test('cleans expired entries and stores the successful cleanup time', async () =
   await CleanExpiredCacheEntries.cleanExpiredCacheEntries(100_000)
 
   expect(deleteExpiredEntries).toHaveBeenCalledWith(100_000)
-  expect(setText).toHaveBeenCalledWith(1, 'cacheStorage.lastCleanup', '100000')
+  expect(setText).toHaveBeenCalledWith(1, 'cacheStorage.lastCleanup', '1970-01-01T00:01:40.000Z')
 })
 
-test('skips cleanup when it ran less than one day ago', async () => {
-  getText.mockResolvedValue('90000')
+test.each(['90000', '1970-01-01T00:01:30.000Z'])('skips recent cleanup recorded as %s', async (lastCleanup) => {
+  getText.mockResolvedValue(lastCleanup)
 
   await CleanExpiredCacheEntries.cleanExpiredCacheEntries(100_000)
 

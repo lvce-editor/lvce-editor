@@ -13,6 +13,8 @@ export const getModule = (method: any): any => {
       return IpcChildWithElectronMessagePort
     case IpcChildType.ElectronUtilityProcess:
       return IpcChildWithElectronUtilityProcess
+    case IpcChildType.InProcess:
+      return import('../IpcChildWithInProcessParentPort/IpcChildWithInProcessParentPort.ts')
     case IpcChildType.NodeForkedProcess:
       return IpcChildWithNodeForkedProcess
     case IpcChildType.NodeMessagePort:

@@ -45,6 +45,12 @@ export const validateWorkerViewletConfig = (workerId, viewlet) => {
       throw new TypeError(`invalid ${workerId} viewlet ${option}`)
     }
   }
+  if (
+    viewlet.commandRenderWhenPending !== undefined &&
+    (!Array.isArray(viewlet.commandRenderWhenPending) || viewlet.commandRenderWhenPending.some((command) => typeof command !== 'string'))
+  ) {
+    throw new TypeError(`invalid ${workerId} viewlet commandRenderWhenPending`)
+  }
   if (viewlet.workspaceChangeEvent !== undefined && typeof viewlet.workspaceChangeEvent !== 'string') {
     throw new TypeError(`invalid ${workerId} viewlet workspaceChangeEvent`)
   }
@@ -77,10 +83,10 @@ export const validateWorkerViewletConfig = (workerId, viewlet) => {
   return viewlet
 }
 
-export const getWorkerViewletConfig = (workerId) => {
+export const getWorkerViewletConfig = (workerId, viewletKey = 'viewlet') => {
   const worker = workers.find((candidate) => candidate.id === workerId)
   if (!worker) {
     throw new Error(`worker not found: ${workerId}`)
   }
-  return validateWorkerViewletConfig(workerId, worker.viewlet)
+  return validateWorkerViewletConfig(workerId, worker[viewletKey])
 }

@@ -44,11 +44,22 @@ test('openNew with trusted app url', async () => {
   expect(ParentIpc.invoke).toHaveBeenCalledWith('AppWindow.createAppWindow', {}, [], '', [], 'lvce-oss://-/?test=1')
 })
 
-test('openNew with relative app url', async () => {
-  await AppWindow.openNew('/tests/example.html')
+test.each([
+  ['/board.html', '/board.html'],
+  ['/chat.html', '/chat.html'],
+  ['/boards/', '/board.html'],
+  ['/chat', '/chat.html'],
+  ['/tests/example.html', '/tests/example.html'],
+])('openNew accepts the relative app URL %s', async (path, entryPage) => {
+  await AppWindow.openNew(path)
 
   expect(ParentIpc.invoke).toHaveBeenCalledTimes(1)
-  expect(ParentIpc.invoke).toHaveBeenCalledWith('AppWindow.createAppWindow', {}, [], '', [], 'lvce-oss://-/tests/example.html')
+  expect(ParentIpc.invoke).toHaveBeenCalledWith('AppWindow.createAppWindow', {}, [], '', [], `lvce-oss://-${entryPage}`)
+})
+
+test('openNew rejects paths outside the app entry points', async () => {
+  await expect(AppWindow.openNew('/preview.html')).rejects.toThrow('Only layout pages can be opened in an app window')
+  expect(ParentIpc.invoke).not.toHaveBeenCalled()
 })
 
 test.each(['https://example.com', 'file:///tmp/index.html', 'javascript:alert(1)', 'lvce-oss://example.com/', 'lvce-oss://user@-/'])(
@@ -122,6 +133,17 @@ test('CPU profiling opens only the requested file in the requested project', asy
   expect(url.searchParams.get('workspace')).toBe(pathToFileURL(workspace).toString())
   expect(url.searchParams.get('openUri')).toBe(pathToFileURL(filePath).toString())
   expect(url.searchParams.get('cpuProfile')).toBe('1')
+})
+
+test('--no-cache-cleanup disables startup cleanup in the app window', async () => {
+  await AppWindow.createAppWindow({
+    parsedArgs: { _: [], 'no-cache-cleanup': true },
+    preferences: {},
+    preloadUrl: 'file:///preload.js',
+    workingDirectory: otherPath,
+  })
+  const call = (ParentIpc.invoke as any).mock.calls[0]
+  expect(new URL(call[5]).searchParams.get('noCacheCleanup')).toBe('1')
 })
 
 test('CPU profiling rejects a missing file before creating a window', async () => {

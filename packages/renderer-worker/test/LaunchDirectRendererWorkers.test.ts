@@ -14,6 +14,9 @@ jest.unstable_mockModule('../src/parts/GetPortTuple/GetPortTuple.js', () => ({
 jest.unstable_mockModule('../src/parts/HandleIpc/HandleIpc.js', () => ({
   handleIpc: jest.fn(),
 }))
+jest.unstable_mockModule('../src/parts/ShouldUsePreloadedWorker/ShouldUsePreloadedWorker.ts', () => ({
+  shouldUsePreloadedWorker: jest.fn(() => false),
+}))
 jest.unstable_mockModule('../src/parts/IpcParent/IpcParent.js', () => ({
   create: jest.fn(async () => ipc),
 }))
@@ -22,6 +25,7 @@ jest.unstable_mockModule('../src/parts/JsonRpc/JsonRpc.js', () => ({
   invokeAndTransfer: jest.fn(async () => undefined),
 }))
 jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({
+  handleQuickPickExtensionHostMessagePort: jest.fn(async () => undefined),
   invokeAndTransfer: jest.fn(async () => undefined),
 }))
 jest.unstable_mockModule('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js', () => ({
@@ -40,7 +44,6 @@ const JsonRpc = await import('../src/parts/JsonRpc/JsonRpc.js')
 const LaunchAboutViewWorker = await import('../src/parts/LaunchAboutViewWorker/LaunchAboutViewWorker.js')
 const LaunchActivityBarWorker = await import('../src/parts/LaunchActivityBarWorker/LaunchActivityBarWorker.ts')
 const LaunchChatDebugViewWorker = await import('../src/parts/LaunchChatDebugViewWorker/LaunchChatDebugViewWorker.js')
-const LaunchChatViewWorker = await import('../src/parts/LaunchChatViewWorker/LaunchChatViewWorker.js')
 const LaunchDiffViewWorker = await import('../src/parts/LaunchDiffViewWorker/LaunchDiffViewWorker.js')
 const LaunchExtensionSearchViewWorker = await import('../src/parts/LaunchExtensionSearchViewWorker/LaunchExtensionSearchViewWorker.js')
 const LaunchKeyBindingsViewWorker = await import('../src/parts/LaunchKeyBindingsViewWorker/LaunchKeyBindingsViewWorker.js')
@@ -60,14 +63,26 @@ const LaunchTextSearchViewWorker = await import('../src/parts/LaunchTextSearchVi
 const LaunchTitleBarWorker = await import('../src/parts/LaunchTitleBarWorker/LaunchTitleBarWorker.js')
 const RendererProcess = await import('../src/parts/RendererProcess/RendererProcess.js')
 
+const LaunchOutlineViewWorker = await import('../src/parts/LaunchOutlineViewWorker/LaunchOutlineViewWorker.ts')
+const LaunchPortsViewWorker = await import('../src/parts/LaunchPortsViewWorker/LaunchPortsViewWorker.ts')
+const LaunchPreviewWorker = await import('../src/parts/LaunchPreviewWorker/LaunchPreviewWorker.js')
+const LaunchComponentStateWorker = await import('../src/parts/LaunchComponentStateWorker/LaunchComponentStateWorker.js')
+const LaunchDialogWorker = await import('../src/parts/LaunchDialogWorker/LaunchDialogWorker.js')
+const LaunchIframeInspectorWorker = await import('../src/parts/LaunchIframeInspectorWorker/LaunchIframeInspectorWorker.js')
+
 beforeEach(() => {
   jest.clearAllMocks()
 })
 
 test.each([
+  ['Outline', LaunchOutlineViewWorker.launchOutlineViewWorker, 'Outline.handleMessagePort', 'Outline'],
+  ['Ports', LaunchPortsViewWorker.launchPortsViewWorker, 'Ports.handleMessagePort', 'Ports'],
+  ['Preview', LaunchPreviewWorker.launchPreviewWorker, 'Preview.handleMessagePort', 'Preview'],
+  ['ComponentState', LaunchComponentStateWorker.launchComponentStateWorker, 'ComponentState.handleMessagePort', 'ComponentState'],
+  ['Dialog', LaunchDialogWorker.launchDialogWorker, 'Dialog.handleMessagePort', 'Dialog'],
+
   ['about', LaunchAboutViewWorker.launchAboutViewWorker, 'About.handleMessagePort', 'About'],
   ['activity bar', LaunchActivityBarWorker.launchActivityBarWorker, 'ActivityBar.handleMessagePort', 'ActivityBar'],
-  ['chat', LaunchChatViewWorker.launchChatViewWorker, 'Chat.handleMessagePort', 'Chat'],
   ['chat debug', LaunchChatDebugViewWorker.launchChatDebugViewWorker, 'ChatDebug.handleMessagePort', 'ChatDebug'],
   ['diff', LaunchDiffViewWorker.launchDiffViewWorker, 'DiffView.handleMessagePort', 'DiffView'],
   ['extension search', LaunchExtensionSearchViewWorker.launchExtensionSearchViewWorker, 'SearchExtensions.handleMessagePort', 'SearchExtensions'],
@@ -93,15 +108,27 @@ test.each([
 ] as const)('%s worker connects directly to the renderer process', async (_name, launch, command, rpcId) => {
   await launch()
 
-  expect(GetPortTuple.getPortTuple).toHaveBeenCalledTimes(1)
+  expect(GetPortTuple.getPortTuple).toHaveBeenCalledTimes(launch === LaunchQuickPickWorker.launchQuickPickWorker ? 2 : 1)
   expect(JsonRpc.invokeAndTransfer).toHaveBeenCalledWith(ipc, command, 'worker-port')
   expect(RendererProcess.invokeAndTransfer).toHaveBeenCalledWith('HandleMessagePort.handleMessagePort', 'renderer-process-port', rpcId)
+  if (launch === LaunchQuickPickWorker.launchQuickPickWorker) {
+    expect(RendererProcess.handleQuickPickExtensionHostMessagePort).toHaveBeenCalledWith('renderer-process-port')
+  }
+})
+
+test('Iframe Inspector retains its legacy renderer connection', async () => {
+  await LaunchIframeInspectorWorker.launchIframeInspectorWorker()
+
+  expect(GetPortTuple.getPortTuple).not.toHaveBeenCalled()
+  expect(JsonRpc.invokeAndTransfer).not.toHaveBeenCalled()
+  expect(RendererProcess.invokeAndTransfer).not.toHaveBeenCalled()
 })
 
 test('main area worker connects directly to the renderer process', async () => {
   await LaunchMainAreaWorker.launchMainAreaWorker()
 
   expect(IpcParent.create).toHaveBeenCalledWith({
+    id: expect.any(Number),
     method: IpcParentType.ModuleWorkerAndWorkaroundForChromeDevtoolsBug,
     name: 'Main Area Worker',
     url: 'file:///worker.js',

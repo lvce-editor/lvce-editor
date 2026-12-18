@@ -147,6 +147,44 @@ test('bundles the application memory usage setting', async () => {
   }
 })
 
+test('bundles the Process Explorer update interval from its worker package', async () => {
+  const workersUrl = new URL('../../renderer-worker/src/parts/Workers/Workers.json', import.meta.url)
+  const workers = JSON.parse(await readFile(workersUrl, 'utf8'))
+  const toRoot = await mkdtemp(join(tmpdir(), 'lvce-process-explorer-settings-'))
+  try {
+    await bundleBuiltinSettings({ toRoot, workers })
+
+    const index = JSON.parse(await readFile(join(toRoot, 'builtin-settings', 'index.json'), 'utf8'))
+    const settings = await Promise.all(
+      index.map(async (fileName) => ({
+        fileName,
+        settings: JSON.parse(await readFile(join(toRoot, 'builtin-settings', fileName), 'utf8')),
+      })),
+    )
+    const matches = settings.flatMap(({ fileName, settings: contributions }) =>
+      contributions.filter(({ id }) => id === 'processExplorer.updateInterval').map((setting) => ({ fileName, setting })),
+    )
+
+    expect(matches).toEqual([
+      {
+        fileName: 'process-explorer-worker.json',
+        setting: {
+          category: 'workbench',
+          description: 'Controls how often the Process Explorer refreshes, in milliseconds',
+          heading: 'Process Explorer Update Interval',
+          id: 'processExplorer.updateInterval',
+          maximum: 5000,
+          minimum: 500,
+          type: 'number',
+          value: 1000,
+        },
+      },
+    ])
+  } finally {
+    await rm(toRoot, { force: true, recursive: true })
+  }
+})
+
 test('declares every default setting', async () => {
   const defaultSettingsUrl = new URL('../../../static/config/defaultSettings.json', import.meta.url)
   const workersUrl = new URL('../../renderer-worker/src/parts/Workers/Workers.json', import.meta.url)
@@ -201,7 +239,7 @@ test('rejects conflicting settings contributions', () => {
   ).toThrow('Conflicting builtin setting chat.enabled')
 })
 
-test('bundles session replay declarations from their owning worker with disabled defaults', async () => {
+test('bundles session replay defaults from their owning worker', async () => {
   const toRoot = await mkdtemp(join(tmpdir(), 'lvce-session-replay-settings-'))
   try {
     const workersUrl = new URL('../../renderer-worker/src/parts/Workers/Workers.json', import.meta.url)
@@ -215,7 +253,12 @@ test('bundles session replay declarations from their owning worker with disabled
         settings: JSON.parse(await readFile(join(toRoot, 'builtin-settings', fileName), 'utf8')),
       })),
     )
-    for (const id of ['sessionReplay.enabled', 'sessionReplay.uploadEnabled', 'sessionReplay.allowAnonymousUploads']) {
+    for (const [id, value] of Object.entries({
+      'sessionReplay.allowAnonymousUploads': false,
+      'sessionReplay.enabled': false,
+      'sessionReplay.recordPointerMovement': true,
+      'sessionReplay.uploadEnabled': false,
+    })) {
       const owners = contributions.filter(({ settings }) => settings.some((setting) => setting.id === id))
       expect(owners.map(({ fileName }) => fileName)).toEqual(['session-replay-worker.json'])
       expect(owners[0].settings.find((setting) => setting.id === id)).toMatchObject({
@@ -223,7 +266,7 @@ test('bundles session replay declarations from their owning worker with disabled
         description: expect.any(String),
         heading: expect.any(String),
         type: 'boolean',
-        value: false,
+        value,
       })
     }
   } finally {

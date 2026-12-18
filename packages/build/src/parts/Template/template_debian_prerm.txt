@@ -1,2 +1,19 @@
 #!/bin/bash
 set -e
+
+app_dir="${DPKG_ROOT:-}/usr/lib/@@NAME@@/resources/app"
+static_dir="$app_dir/static"
+previous_dir="$app_dir/.previous-static"
+commit_hash='@@COMMIT_HASH@@'
+
+if [ "$1" = remove ]; then
+  # Remove static files kept from previous versions so dpkg can remove the
+  # application directories.
+  rm -rf "$previous_dir"
+  for dir in "$static_dir"/*; do
+    name="${dir##*/}"
+    if [[ "$name" =~ ^[0-9a-f]{7}$ ]] && [ "$name" != "$commit_hash" ]; then
+      rm -rf "$dir"
+    fi
+  done
+fi

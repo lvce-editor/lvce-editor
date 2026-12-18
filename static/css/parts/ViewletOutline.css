@@ -1,0 +1,203 @@
+.Outline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  contain: strict;
+}
+
+.OutlineMessage {
+  padding: 4px 12px 4px 20px;
+  color: var(--TreeItemForeground, rgb(188, 190, 190));
+  user-select: text;
+}
+
+.OutlineTree {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  outline: none;
+  contain: strict;
+}
+
+.OutlineItems {
+  user-select: none;
+  contain: content;
+}
+
+.OutlineItem {
+  padding-right: 12px;
+  white-space: nowrap;
+}
+
+.OutlineTreeFocused .OutlineItemFocused {
+  outline: 1px solid var(--FocusOutlineColor, #1f8f8f);
+  outline-offset: -1px;
+  color: var(--TreeItemActiveForeground, white);
+}
+
+.OutlineToggle {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  contain: strict;
+  --MaskIconSize: 16px;
+}
+
+.OutlineToggle.MaskIcon {
+  pointer-events: auto;
+}
+
+.OutlineSymbolIcon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  contain: strict;
+  background: currentColor;
+  mask-repeat: no-repeat;
+  mask-size: 16px;
+  mask-position: 50% 50%;
+  mask-image: url(/icons/symbol-misc.svg);
+}
+
+.OutlineLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.OutlineDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+  min-width: 0;
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+
+.OutlineScrollBar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  contain: strict;
+}
+
+.OutlineScrollBarThumb {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  contain: strict;
+  background: var(--ScrollBarThumbBackground, rgba(57, 71, 71, 0.6));
+}
+
+.OutlineSymbolIconFile {
+  mask-image: url(/icons/symbol-file.svg);
+  color: var(--SymbolIconFileForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconNamespace {
+  mask-image: url(/icons/symbol-namespace.svg);
+  color: var(--SymbolIconNamespaceForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconClass {
+  mask-image: url(/icons/symbol-class.svg);
+  color: var(--SymbolIconClassForeground, #ee9d28);
+}
+
+.OutlineSymbolIconMethod,
+.OutlineSymbolIconFunction {
+  mask-image: url(/icons/symbol-method.svg);
+  color: var(--SymbolIconMethodForeground, #b180d7);
+}
+
+.OutlineSymbolIconProperty {
+  mask-image: url(/icons/symbol-property.svg);
+  color: var(--SymbolIconPropertyForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconField {
+  mask-image: url(/icons/symbol-field.svg);
+  color: var(--SymbolIconFieldForeground, #75beff);
+}
+
+.OutlineSymbolIconEnum {
+  mask-image: url(/icons/symbol-enum.svg);
+  color: var(--SymbolIconEnumForeground, #ee9d28);
+}
+
+.OutlineSymbolIconEnumMember {
+  mask-image: url(/icons/symbol-enum-member.svg);
+  color: var(--SymbolIconEnumMemberForeground, #75beff);
+}
+
+.OutlineSymbolIconInterface {
+  mask-image: url(/icons/symbol-interface.svg);
+  color: var(--SymbolIconInterfaceForeground, #75beff);
+}
+
+.OutlineSymbolIconVariable {
+  mask-image: url(/icons/symbol-variable.svg);
+  color: var(--SymbolIconVariableForeground, #75beff);
+}
+
+.OutlineSymbolIconConstant {
+  mask-image: url(/icons/symbol-constant.svg);
+  color: var(--SymbolIconConstantForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconString {
+  mask-image: url(/icons/symbol-string.svg);
+  color: var(--SymbolIconStringForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconNumber {
+  mask-image: url(/icons/symbol-numeric.svg);
+  color: var(--SymbolIconNumberForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconBoolean,
+.OutlineSymbolIconNull {
+  mask-image: url(/icons/symbol-boolean.svg);
+  color: var(--SymbolIconBooleanForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconArray {
+  mask-image: url(/icons/symbol-array.svg);
+  color: var(--SymbolIconArrayForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconObject {
+  mask-image: url(/icons/symbol-namespace.svg);
+  color: var(--SymbolIconObjectForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconKey {
+  mask-image: url(/icons/symbol-key.svg);
+  color: var(--SymbolIconKeyForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconStruct {
+  mask-image: url(/icons/symbol-structure.svg);
+  color: var(--SymbolIconStructForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconEvent {
+  mask-image: url(/icons/symbol-event.svg);
+  color: var(--SymbolIconEventForeground, #ee9d28);
+}
+
+.OutlineSymbolIconOperator {
+  mask-image: url(/icons/symbol-operator.svg);
+  color: var(--SymbolIconOperatorForeground, #c5c5c5);
+}
+
+.OutlineSymbolIconTypeParameter {
+  mask-image: url(/icons/symbol-parameter.svg);
+  color: var(--SymbolIconTypeParameterForeground, #c5c5c5);
+}

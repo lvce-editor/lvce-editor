@@ -104,6 +104,8 @@
   gap: 10px;
   contain: content;
   user-select: text;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .DialogButtonsRow {

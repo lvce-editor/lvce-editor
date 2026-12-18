@@ -310,7 +310,11 @@
 }
 
 .SimpleBrowserNewTabBrandMark {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--FocusBorder, #1769ba) 30%, var(--WidgetBackground, #fff)), var(--WidgetBackground, #fff));
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--FocusBorder, #1769ba) 30%, var(--WidgetBackground, #fff)),
+    var(--WidgetBackground, #fff)
+  );
   border: 1px solid color-mix(in srgb, var(--WorkbenchForeground) 8%, transparent);
   border-radius: 15px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 24%);
@@ -349,7 +353,9 @@
 
 .SimpleBrowserNewTabSearchBox:focus-within {
   border-color: var(--FocusBorder, var(--FocusOutline));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--FocusBorder, #1769ba) 18%, transparent), 0 10px 28px rgb(0 0 0 / 24%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--FocusBorder, #1769ba) 18%, transparent),
+    0 10px 28px rgb(0 0 0 / 24%);
 }
 
 .SimpleBrowserNewTabSearchIcon {
@@ -397,7 +403,7 @@
   filter: none;
 }
 
-.SimpleBrowserSnapshotSettingsMenu {
+.SimpleBrowserSnapshotUndimmed {
   filter: none;
 }
 
@@ -511,6 +517,16 @@
   --FocusBorder: #1769ba;
 }
 
+.Menu:has(> .SimpleBrowserMenuLight) {
+  --MenuBackground: #ffffff;
+  --MenuForeground: #24292f;
+  --MenuBoxShadow: 0 2px 8px rgb(36 41 47 / 30%);
+  --MenuItemHoverBackground: #e8edf2;
+  --MenuItemHoverForeground: #24292f;
+  --MenuItemDisabledForeground: #68717d;
+  --MenuItemSeparatorBackground: #d7dce1;
+}
+
 .SimpleBrowserLight .SimpleBrowserHeader,
 .SimpleBrowserLight .SimpleBrowserTabSelected {
   background: #ffffff;
@@ -601,4 +617,22 @@
 .SimpleBrowserFind [aria-pressed='true'] {
   background: var(--ListHoverBackground);
   outline: 1px solid var(--FocusBorder);
+}
+
+.SimpleBrowserHtmlPreview {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.SimpleBrowserHtmlPreview > div {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.SimpleBrowserHtmlPreview .ExtensionViewIframe {
+  border: 0;
+  width: 100%;
+  height: 100%;
 }

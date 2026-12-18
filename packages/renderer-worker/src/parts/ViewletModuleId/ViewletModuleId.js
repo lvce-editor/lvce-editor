@@ -66,6 +66,8 @@ export const None = ''
 
 export const Noop = 'Noop'
 
+export const Outline = 'Outline'
+
 export const Output = 'Output'
 
 export const Panel = 'Panel'
@@ -119,6 +121,8 @@ export const TitleBarMenuBar = 'TitleBarMenuBar'
 export const TodoList = 'TodoList'
 
 export const About = 'About'
+
+export const Accounts = 'Accounts'
 
 export const NotificationCenter = 'NotificationCenter'
 

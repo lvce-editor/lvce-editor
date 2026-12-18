@@ -1,0 +1,28 @@
+#!/bin/bash
+set -e
+
+# Windows that still run the version being replaced keep requesting workers,
+# css and other assets from static/<commit hash>. dpkg removes that directory
+# during the upgrade, so keep hard links to its files for postinst to restore.
+app_dir="${DPKG_ROOT:-}/usr/lib/@@NAME@@/resources/app"
+static_dir="$app_dir/static"
+previous_dir="$app_dir/.previous-static"
+new_commit_hash='@@COMMIT_HASH@@'
+
+keep_previous_static() {
+  local owned_dirs owned_dir commit_hash
+  owned_dirs=$(dpkg-query --listfiles '@@NAME@@' 2>/dev/null | grep -E '^/usr/lib/@@NAME@@/resources/app/static/[0-9a-f]{7}$' || true)
+  for owned_dir in $owned_dirs; do
+    commit_hash="${owned_dir##*/}"
+    if [ "$commit_hash" != "$new_commit_hash" ] && [ -d "$static_dir/$commit_hash" ]; then
+      mkdir -p "$previous_dir"
+      cp -al "$static_dir/$commit_hash" "$previous_dir/$commit_hash"
+    fi
+  done
+}
+
+if [ "$1" = upgrade ]; then
+  rm -rf "$previous_dir"
+  # Keeping old files is best effort and must not prevent the upgrade.
+  keep_previous_static || rm -rf "$previous_dir"
+fi

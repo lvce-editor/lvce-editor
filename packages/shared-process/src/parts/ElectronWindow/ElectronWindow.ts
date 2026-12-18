@@ -80,7 +80,7 @@ const getMinZoomLevel = (): any => {
 }
 
 const getMaxZoomLevel = (): any => {
-  return 3
+  return 6
 }
 
 const getZoomInDelta = (): any => {
@@ -116,6 +116,16 @@ export const focus = (windowId: any): any => {
   return ParentIpc.invoke('ElectronWindow.executeWebContentsFunction', windowId, 'focus')
 }
 
+export const startDrag = (windowId: number, paths: readonly string[]): Promise<void> => {
+  Assert.number(windowId)
+  Assert.array(paths)
+  return ParentIpc.invoke('ElectronWindow.startDrag', windowId, paths)
+}
+
+export const show = (windowId: number): Promise<void> => {
+  return ParentIpc.invoke('ElectronWindow.executeWindowFunction', windowId, 'show')
+}
+
 export const handleClose = (windowId: any): any => {
   // TODO
 }
@@ -131,3 +141,13 @@ export const setBrowserFullWidthGestureEnabled = (windowId: number, enabled: boo
     enabled ? 'enableBrowserFullWidthGesture' : 'disableBrowserFullWidthGesture',
   )
 }
+
+export const setAppearance = (windowId: number, appearance: string | null): Promise<void> => {
+  Assert.number(windowId)
+  if (appearance !== null) {
+    Assert.string(appearance)
+  }
+  return ParentIpc.invoke('ElectronWindow.setAppearance', windowId, appearance)
+}
+
+export { openNewWithEditorInput, takeEditorTransfer, completeEditorTransfer } from '../EditorTransfer/EditorTransfer.ts'

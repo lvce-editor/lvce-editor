@@ -4,6 +4,7 @@ export const ElectronUtilityProcess = 3
 export const ElectronMessagePort = 4
 export const NodeMessagePort = 5
 export const WebSocket = 6
+export const InProcess = 7
 
 export const Auto = (): any => {
   const { argv } = process

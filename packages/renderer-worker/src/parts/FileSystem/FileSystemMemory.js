@@ -21,4 +21,5 @@ export const chmod = () => {
 export const copy = (oldUri, newUri) => FileSystemWorker.invoke('FileSystem.copy', oldUri, newUri)
 export const rename = (oldUri, newUri) => FileSystemWorker.invoke('FileSystem.rename', oldUri, newUri)
 export const stat = (uri) => FileSystemWorker.invoke('FileSystem.stat', uri)
+export const getFileSize = async (uri) => (await stat(uri)).size
 export const getFiles = () => FileSystemWorker.invoke('FileSystemMemory.getFiles')

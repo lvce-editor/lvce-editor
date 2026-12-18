@@ -4,11 +4,11 @@ import * as MergeClassNames from '../MergeClassNames/MergeClassNames.js'
 import * as VirtualDomElements from '../VirtualDomElements/VirtualDomElements.js'
 
 const getTabsDom = (state) => {
-  const { y, width, height, tabsWidth, tabs, selectedIndex, terminalTabsEnabled, activeTerminalUids, renamingTabUid } = state
+  const { tabsWidth, tabs, selectedIndex, terminalTabsEnabled, activeTerminalUids, renamingTabUid } = state
   if (!terminalTabsEnabled || !GetTerminalTabsDom.hasVisibleTabs(tabs)) {
     return []
   }
-  return GetTerminalTabsDom.getTerminalTabsDom(tabs, width - tabsWidth, y, tabsWidth, height, selectedIndex, activeTerminalUids, renamingTabUid)
+  return GetTerminalTabsDom.getTerminalTabsDom(tabs, tabsWidth, selectedIndex, activeTerminalUids, renamingTabUid)
 }
 
 const getTabsSashDom = (state) => {
@@ -17,7 +17,7 @@ const getTabsSashDom = (state) => {
     {
       type: VirtualDomElements.Div,
       className: 'Sash SashVertical TerminalTabsSash',
-      left: width - tabsWidth - 2,
+      left: width - tabsWidth,
       onPointerDown: 'handleTerminalTabsSashPointerDown',
       childCount: 1,
     },
@@ -41,11 +41,11 @@ export const getTerminalsDom = (state) => {
       childCount: childUids.length + (terminalTabsVisible ? 2 : 0),
       onMouseDown: DomEventListenerFunctions.HandleMouseDown,
     },
-    ...getTabsDom(state),
-    ...(terminalTabsVisible ? getTabsSashDom(state) : []),
     ...childUids.map((uid) => ({
       type: VirtualDomElements.Reference,
       uid,
     })),
+    ...getTabsDom(state),
+    ...(terminalTabsVisible ? getTabsSashDom(state) : []),
   ]
 }

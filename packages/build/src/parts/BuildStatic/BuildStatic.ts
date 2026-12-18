@@ -1,12 +1,15 @@
 import { existsSync } from 'node:fs'
-import { readdir } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
 import * as BundleRendererProcess from '../BundleRendererProcess/BundleRendererProcess.ts'
+import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
 import * as BundleWorkers from '../BundleWorkers/BundleWorkers.ts'
+import { applicationPagePreloadWorkers, applicationPageRoutes } from '../../../../shared-process/src/parts/PageWorkerPreloads/PageWorkerPreloads.js'
 import * as AddRuntimeConfigToIndexHtml from '../AddRuntimeConfigToIndexHtml/AddRuntimeConfigToIndexHtml.ts'
 import * as CommitHash from '../CommitHash/CommitHash.ts'
 import * as Console from '../Console/Console.ts'
 import * as Copy from '../Copy/Copy.ts'
+import * as CopyFiraCode from '../CopyFiraCode/CopyFiraCode.ts'
 import * as CodiconsPath from '../CodiconsPath/CodiconsPath.ts'
 import * as CopySourceFiles from '../CopySourceFiles/CopySourceFiles.ts'
 import * as GetCommitDate from '../GetCommitDate/GetCommitDate.ts'
@@ -21,6 +24,7 @@ import * as Platform from '../Platform/Platform.ts'
 import * as Process from '../Process/Process.ts'
 import * as ReadDir from '../ReadDir/ReadDir.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as StaticContentSecurityPolicy from '../StaticContentSecurityPolicy/StaticContentSecurityPolicy.ts'
 import * as TranspileFiles from '../TranspileFiles/TranspileFiles.ts'
@@ -44,18 +48,16 @@ const copyTestWorkerFiles = async ({ commitHash }) => {
   // })
 }
 
-const copyAuthCallbackFile = async ({ pathPrefix }) => {
+const copyAuthCallbackFile = async () => {
   await Copy.copyFile({
     from: 'static/auth/callback.html',
     to: 'packages/build/.tmp/dist/auth/callback.html',
   })
-  if (pathPrefix) {
-    await Replace.replace({
-      path: 'packages/build/.tmp/dist/auth/callback.html',
-      occurrence: `window.location.replace('/')`,
-      replacement: `window.location.replace('${pathPrefix}/')`,
-    })
-  }
+  await Replace.replace({
+    path: 'packages/build/.tmp/dist/auth/callback.html',
+    occurrence: '/* CALLBACK_RETURN_URL_HELPER */',
+    replacement: await readFile('static/auth/callback.js', 'utf8'),
+  })
 }
 
 const copyStaticFiles = async ({ pathPrefix, ignoreIconTheme, commitHash }) => {
@@ -63,6 +65,10 @@ const copyStaticFiles = async ({ pathPrefix, ignoreIconTheme, commitHash }) => {
     from: 'packages/renderer-worker/node_modules/@lvce-editor/accounts-view',
     to: `packages/build/.tmp/dist/${commitHash}/packages/renderer-worker/node_modules/@lvce-editor/accounts-view`,
     dereference: true,
+  })
+  await Copy.copy({
+    from: 'static/lib-css',
+    to: `packages/build/.tmp/dist/${commitHash}/lib-css`,
   })
   await Copy.copy({
     from: 'static/config',
@@ -80,10 +86,7 @@ const copyStaticFiles = async ({ pathPrefix, ignoreIconTheme, commitHash }) => {
     from: 'static/favicon.ico',
     to: `packages/build/.tmp/dist/favicon.ico`,
   })
-  await Copy.copy({
-    from: 'static/fonts',
-    to: `packages/build/.tmp/dist/${commitHash}/fonts`,
-  })
+  await CopyFiraCode.copyFiraCode(`packages/build/.tmp/dist/${commitHash}/fonts`)
   await Copy.copy({
     from: 'static/sounds',
     to: `packages/build/.tmp/dist/sounds`,
@@ -103,12 +106,17 @@ const copyStaticFiles = async ({ pathPrefix, ignoreIconTheme, commitHash }) => {
       occurrence: '"start_url": "/"',
       replacement: `"start_url": "${pathPrefix}/"`,
     })
+    await Replace.replace({
+      path: `packages/build/.tmp/dist/${commitHash}/manifest.json`,
+      occurrence: '"scope": "/"',
+      replacement: `"scope": "${pathPrefix}/"`,
+    })
   }
   await Copy.copyFile({
     from: 'static/index.html',
     to: `packages/build/.tmp/dist/index.html`,
   })
-  await copyAuthCallbackFile({ pathPrefix })
+  await copyAuthCallbackFile()
   await Replace.replace({
     path: `packages/build/.tmp/dist/index.html`,
     occurrence: '282e2f" />',
@@ -148,6 +156,21 @@ const copyStaticFiles = async ({ pathPrefix, ignoreIconTheme, commitHash }) => {
     platform: 'web',
     assetDir: `${pathPrefix}/${commitHash}`,
   })
+  for (const route of applicationPageRoutes) {
+    const dir = `packages/build/.tmp/dist/${route}`
+    const path = `${dir}/index.html`
+    await Mkdir.mkdir(dir)
+    await Copy.copyFile({
+      from: 'packages/build/.tmp/dist/index.html',
+      to: path,
+    })
+    await AddRuntimeConfigToIndexHtml.addRuntimeConfigToIndexHtml({
+      path,
+      platform: 'web',
+      assetDir: `${pathPrefix}/${commitHash}`,
+      preloadWorkers: applicationPagePreloadWorkers,
+    })
+  }
   await BundleCss.bundleCss({
     outDir: `packages/build/.tmp/dist/${commitHash}/css`,
     assetDir: `${pathPrefix}/${commitHash}`,
@@ -396,7 +419,7 @@ const copyIconThemes = async ({ commitHash }) => {
   })
 }
 
-const bundleJs = async ({ commitHash, platform, assetDir, version, date, product, iconThemeEtag }) => {
+const bundleJs = async ({ commitHash, platform, assetDir, version, date, product, iconThemeEtag, memoryOptimized }) => {
   const toRoot = `packages/build/.tmp/dist/${commitHash}`
   await BundleWorkers.bundleWorkers({
     commitHash,
@@ -407,6 +430,7 @@ const bundleJs = async ({ commitHash, platform, assetDir, version, date, product
     date,
     toRoot,
     iconThemeEtag,
+    memoryOptimized,
   })
 }
 
@@ -553,7 +577,7 @@ const copyPlaygroundFiles = async ({ commitHash }) => {
   await generatePlaygroundFileMap({ commitHash })
 }
 
-export const build = async ({ product }) => {
+export const build = async ({ product, memoryOptimized = false }) => {
   const commitHash = await CommitHash.getCommitHash()
   const date = await GetCommitDate.getCommitDate(commitHash)
   const pathPrefix = Platform.getPathPrefix()
@@ -570,6 +594,13 @@ export const build = async ({ product }) => {
   Console.time('copyStaticFiles')
   await copyStaticFiles({ pathPrefix, ignoreIconTheme, commitHash })
   Console.timeEnd('copyStaticFiles')
+
+  if (memoryOptimized) {
+    await BundleInProcessWorkers.removeInProcessPreloadWorkers([
+      'packages/build/.tmp/dist/index.html',
+      ...applicationPageRoutes.map((route) => `packages/build/.tmp/dist/${route}/index.html`),
+    ])
+  }
 
   Console.time('copyRendererProcessFiles')
   await copyRendererProcessFiles({ commitHash })
@@ -588,7 +619,7 @@ export const build = async ({ product }) => {
   Console.timeEnd('applyJsOverrides')
 
   Console.time('bundleJs')
-  await bundleJs({ commitHash, platform, assetDir, version, date, product, iconThemeEtag })
+  await bundleJs({ commitHash, platform, assetDir, version, date, product, iconThemeEtag, memoryOptimized })
   Console.timeEnd('bundleJs')
 
   Console.time('copyColorThemes')
@@ -602,6 +633,9 @@ export const build = async ({ product }) => {
   Console.time('copyWebOtherExtensions')
   await copyWebOtherExtensions({ commitHash, pathPrefix })
   Console.timeEnd('copyWebOtherExtensions')
+
+  // Builtin extension dist files can reference .map files that are not shipped; drop those references.
+  await RemoveSourceMaps.removeSourceMappingUrls(`packages/build/.tmp/dist/${commitHash}/extensions`)
 
   if (!ignoreIconTheme) {
     Console.time('copyIconThemes')

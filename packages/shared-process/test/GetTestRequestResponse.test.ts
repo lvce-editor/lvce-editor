@@ -3,6 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+const configElementPattern = /<script id="Config" type="application\/json">([\s\S]*?)<\/script>/
+
 beforeEach(() => {
   jest.resetAllMocks()
 })
@@ -127,3 +129,42 @@ test('getTestRequestResponse - error in createTestOverview', async () => {
     },
   })
 })
+
+test('getTestRequestResponse - missing index html returns 404 with cross-origin isolation headers', async () => {
+  const request = {
+    url: '/tests/_all.html',
+  }
+  jest.spyOn(GetPathName, 'getPathName').mockReturnValue('/tests/_all.html')
+  expect(await GetTestRequestResponse.getTestRequestResponse(request, '/nonexistent-directory/index.html')).toEqual({
+    body: 'Not Found',
+    init: {
+      headers: {
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+      },
+      status: 404,
+    },
+  })
+})
+
+test.each(['/tests/_all.html', '/tests/status-bar.problems-diagnostic-counts.html'])(
+  'getTestRequestResponse - %s uses the development server runtime',
+  async (url) => {
+    const tmpDir = await mkdtemp(join(tmpdir(), 'lvce-test-runtime-'))
+    temporaryDirectories.push(tmpDir)
+    const indexHtmlPath = join(tmpDir, 'index.html')
+    await writeFile(
+      indexHtmlPath,
+      '<!doctype html><title>Tests</title><script id="Config" type="application/json">{"platform":"web","assetDir":"","workerUrls":{"editor":"/editor.js"}}</script>',
+    )
+    jest.spyOn(GetPathName, 'getPathName').mockReturnValue(url)
+
+    const result = await GetTestRequestResponse.getTestRequestResponse({ url }, indexHtmlPath)
+    const configText = result.body.match(configElementPattern)?.[1]
+    expect(JSON.parse(configText)).toMatchObject({
+      assetDir: '',
+      platform: 'remote',
+      workerUrls: { editor: '/editor.js' },
+    })
+  },
+)

@@ -21,14 +21,43 @@ const getRuntimeConfig = async ({ platform, assetDir }) => {
     platform,
     rendererWorkerUrl: `${assetDir}/packages/renderer-worker/dist/rendererWorkerMain.js`,
     workerUrls,
+    preloadWorkers: [
+      'rendererWorker',
+      'editorWorker',
+      'syntaxHighlightingWorker',
+      'extensionManagementWorker',
+      'fileSystemWorker',
+      'activityBarWorker',
+      'mainAreaWorker',
+      'statusBarWorker',
+      'iconThemeWorker',
+    ],
   }
 }
 
-const serializeConfig = (config: object): string => {
-  return JSON.stringify(config).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026')
+const getHtmlIndentation = (content: string, index: number): string => {
+  const lineStart = content.lastIndexOf('\n', index - 1) + 1
+  const indentation = content.slice(lineStart, index)
+  return /^\s*$/.test(indentation) ? indentation : ''
 }
 
-export const addRuntimeConfigToIndexHtml = async ({ path, platform, assetDir }) => {
+const serializeConfig = (config: object, indentation: string): string => {
+  const json = JSON.stringify(config, null, 2).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026')
+  const contentIndentation = `${indentation}  `
+  return json.replaceAll('\n', `\n${contentIndentation}`).replace(/^/, contentIndentation)
+}
+
+export const addRuntimeConfigToIndexHtml = async ({
+  path,
+  platform,
+  assetDir,
+  preloadWorkers,
+}: {
+  path: string
+  platform: string
+  assetDir: string
+  preloadWorkers?: readonly string[]
+}) => {
   const content = await readFile(path, 'utf8')
   const configElement = content.match(/<script id="Config" type="application\/json">([\s\S]*?)<\/script>/)
   const existingConfig = configElement?.[1] ? JSON.parse(configElement[1]) : {}
@@ -36,13 +65,17 @@ export const addRuntimeConfigToIndexHtml = async ({ path, platform, assetDir }) 
   const config = {
     ...existingConfig,
     ...runtimeConfig,
+    preloadWorkers: preloadWorkers ?? existingConfig.preloadWorkers ?? runtimeConfig.preloadWorkers,
     workerUrls: {
       ...runtimeConfig.workerUrls,
       ...existingConfig.workerUrls,
     },
   }
-  const script = `<script id="Config" type="application/json">${serializeConfig(config)}</script>`
-  const newContent = configElement ? content.replace(configElement[0], script) : content.replace('</head>', `    ${script}\n  </head>`)
+  const indentation = configElement ? getHtmlIndentation(content, configElement.index!) : '    '
+  const script = configElement
+    ? `<script id="Config" type="application/json">\n${serializeConfig(config, indentation)}\n${indentation}</script>`
+    : `    <script id="Config" type="application/json">\n${serializeConfig(config, indentation)}\n    </script>`
+  const newContent = configElement ? content.replace(configElement[0], () => script) : content.replace('</head>', `${script}\n  </head>`)
   if (newContent === content && !configElement) {
     throw new Error(`Could not add runtime configuration to ${path}`)
   }

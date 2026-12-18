@@ -1,5 +1,4 @@
 import * as ViewletLocations from '../ViewletLocations/ViewletLocations.js'
-import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
 import * as Implementation from '../Implementation/Implementation.js'
 
@@ -16,15 +15,6 @@ export const loadContent = async (state, savedState) => {
   const editor = GetActiveEditor.getActiveEditor()
   const implementations = await Implementation.getImplementations(editor)
   return ViewletLocations.loadContent(state, savedState, 'implementations', implementations)
-}
-
-export const contentLoaded = (state) => {
-  ViewletStates.set('Locations', {
-    factory: ViewletLocations,
-    state,
-    renderedState: state,
-  })
-  return []
 }
 
 export const dispose = ViewletLocations.dispose

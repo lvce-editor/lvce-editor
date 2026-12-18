@@ -1,8 +1,11 @@
 .TerminalTabs {
-  position: absolute;
-  z-index: 1;
+  flex-shrink: 0;
   background: var(--PanelBackground);
   contain: strict;
+}
+
+.SashVertical.TerminalTabsSash {
+  justify-content: flex-start;
 }
 
 .TerminalTab {

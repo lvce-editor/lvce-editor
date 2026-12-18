@@ -1,2 +1,11 @@
 #!/bin/bash
 set -e
+
+app_dir="${DPKG_ROOT:-}/usr/lib/@@NAME@@/resources/app"
+previous_dir="$app_dir/.previous-static"
+
+case "$1" in
+  abort-install | abort-upgrade)
+    rm -rf "$previous_dir"
+    ;;
+esac

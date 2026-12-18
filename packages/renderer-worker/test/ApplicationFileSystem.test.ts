@@ -19,6 +19,10 @@ const invokeFileSystem = jest.fn(async (command: string, id: string, method?: st
       if (!memory.has(key)) throw new Error('missing file')
       return memory.get(key)
     }
+    case 'stat': {
+      const content = memory.get(key)
+      return content === undefined ? { exists: false, size: 0 } : { exists: true, size: new Blob([content]).size }
+    }
     case 'remove':
       memory.delete(key)
       return
@@ -47,6 +51,8 @@ test('identical memory URIs belong to separate applications and disposal preserv
   await FileSystem.execute('preview', 'writeFile', 'memfs:///main.ts', 'preview')
   expect(await FileSystem.execute('source', 'readFile', 'memfs:///main.ts')).toBe('source')
   expect(await FileSystem.execute('preview', 'readFile', 'memfs:///main.ts')).toBe('preview')
+  expect(await FileSystem.execute('source', 'getFileSize', 'memfs:///main.ts')).toBe(6)
+  expect(await FileSystem.execute('preview', 'getFileSize', 'memfs:///main.ts')).toBe(7)
   await FileSystem.dispose('preview')
   expect(await FileSystem.execute('source', 'readFile', 'memfs:///main.ts')).toBe('source')
   expect(await FileSystem.execute('preview', 'exists', 'memfs:///main.ts')).toBe(false)
@@ -64,6 +70,51 @@ test('custom schemes use only the owning application runtime', async () => {
   )
   jest.mocked(Extensions.invoke).mockResolvedValueOnce({ found: false })
   await expect(FileSystem.execute('source', 'readFile', 'sample:///README.md')).rejects.toThrow('No sample filesystem provider in application source')
+})
+
+test('statWithMetadata routes to the owning application filesystem provider', async () => {
+  const stat = { mtime: 123, size: 42, type: 7 }
+  jest.mocked(Extensions.invoke).mockResolvedValueOnce({ found: true, result: stat })
+
+  await expect(FileSystem.execute('preview', 'statWithMetadata', 'remote-ssh:///workspace/file.txt')).resolves.toEqual(stat)
+  expect(Extensions.invoke).toHaveBeenCalledWith(
+    'Extensions.invokeForApplication',
+    'preview',
+    'Extensions.executeFileSystemProviderStat',
+    'remote-ssh',
+    'remote-ssh:///workspace/file.txt',
+  )
+})
+
+test('getFileSize reports provider content byte size for strings and blobs', async () => {
+  for (const content of ['', 'héllo 🌍', new Blob(['🌍']), new Blob([new Uint8Array([0, 255, 128])])]) {
+    jest.mocked(Extensions.invoke).mockResolvedValueOnce({ found: true, result: content })
+    const expectedSize = content instanceof Blob ? content.size : new Blob([content]).size
+    await expect(FileSystem.execute('preview', 'getFileSize', 'sample:///README.md')).resolves.toBe(expectedSize)
+  }
+  expect(Extensions.invoke).toHaveBeenLastCalledWith(
+    'Extensions.invokeForApplication',
+    'preview',
+    'Extensions.executeFileSystemProviderReadFile',
+    'sample',
+    'sample:///README.md',
+  )
+})
+
+test('getFileSize preserves provider failures and application ownership', async () => {
+  jest.mocked(Extensions.invoke).mockResolvedValueOnce({ found: false })
+  await expect(FileSystem.execute('source', 'getFileSize', 'sample:///README.md')).rejects.toThrow(
+    'No sample filesystem provider in application source',
+  )
+  jest.mocked(Extensions.invoke).mockRejectedValueOnce(new Error('provider failed'))
+  await expect(FileSystem.execute('preview', 'getFileSize', 'sample:///README.md')).rejects.toThrow('provider failed')
+  expect(Extensions.invoke).toHaveBeenLastCalledWith(
+    'Extensions.invokeForApplication',
+    'preview',
+    'Extensions.executeFileSystemProviderReadFile',
+    'sample',
+    'sample:///README.md',
+  )
 })
 
 const hash = (content: string): string => createHash('sha256').update(content).digest('hex')
@@ -139,4 +190,15 @@ test('large batches bound concurrent reads and retain the order when reads finis
     for (const deferred of pending) deferred.resolve('')
     jest.mocked(SharedFileSystem.readFile).mockImplementation(async () => 'http content')
   }
+})
+
+test('directory versions retain the application identity in provider routing', async () => {
+  await expect(FileSystem.execute('preview', 'getDirectoryVersion', 'remote-ssh://host/workspace')).resolves.toBe('provider content')
+  expect(Extensions.invoke).toHaveBeenLastCalledWith(
+    'Extensions.invokeForApplication',
+    'preview',
+    'Extensions.executeFileSystemProviderGetDirectoryVersion',
+    'remote-ssh',
+    'remote-ssh://host/workspace',
+  )
 })

@@ -1,6 +1,4 @@
 import * as ShellCommand from '../ShellCommand/ShellCommand.js'
-import * as AssetDir from '../AssetDir/AssetDir.js'
-import * as GetWebAssetUrl from '../GetWebAssetUrl/GetWebAssetUrl.js'
 
 export const getQuickPickMenuEntries = async () => {
   return [
@@ -31,7 +29,7 @@ export const getQuickPickMenuEntries = async () => {
     {
       id: 'Main.openUri',
       label: 'Accounts: Show Accounts',
-      args: [GetWebAssetUrl.getWebAssetUrl(AssetDir.assetDir, 'packages/renderer-worker/node_modules/@lvce-editor/accounts-view/index.html')],
+      args: ['accounts:///1'],
       aliases: ['Account', 'Accounts'],
     },
     {
@@ -214,6 +212,12 @@ export const getQuickPickMenuEntries = async () => {
     {
       id: 'Focus.Extensions',
       label: 'Focus: Extensions',
+    },
+    {
+      id: 'Layout.openSideBarViewlet',
+      label: 'View: Show Outline',
+      args: ['Outline', true],
+      aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
     },
     {
       id: 'Preferences.openKeyBindingsJson',
@@ -489,7 +493,7 @@ export const getQuickPickMenuEntries = async () => {
       label: 'Window: Reset Zoom',
     },
     { id: 'Workspace.openRemote', label: 'Git: Open Remote in Simple Browser' },
-    { id: 'Layout.toggleSimpleBrowserFullWidth', label: 'Simple Browser: Toggle Full Width' },
+    { id: 'Layout.toggleSimpleBrowserFullWidth', label: 'Simple Browser: Toggle Full Width (Hide Left Part)' },
     {
       id: 'Main.openUri',
       label: 'Simple Browser: Open',

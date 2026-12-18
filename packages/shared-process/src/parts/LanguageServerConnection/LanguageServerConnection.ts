@@ -1,8 +1,10 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { basename, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { LanguageServerFileWatcher } from '../LanguageServerFileWatcher/LanguageServerFileWatcher.ts'
 import { LanguageServerMessageParser } from '../LanguageServerMessageParser/LanguageServerMessageParser.ts'
 import { normalizeLanguageServerDocumentUri } from '../NormalizeLanguageServerDocumentUri/NormalizeLanguageServerDocumentUri.ts'
+import { typeScriptLanguageServerPath } from '../TypeScriptLanguageServerPath/TypeScriptLanguageServerPath.ts'
 
 interface JsonRpcMessage {
   readonly error?: {
@@ -21,12 +23,18 @@ interface PendingRequest {
 }
 
 interface PendingDiagnostics {
+  readonly publish: (value: readonly unknown[]) => void
   readonly reject: (error: Error) => void
   readonly resolve: (value: readonly unknown[]) => void
 }
 
 interface InitializeResult {
   readonly capabilities?: {
+    readonly hoverProvider?: unknown
+    readonly implementationProvider?: unknown
+    readonly renameProvider?: unknown
+    readonly signatureHelpProvider?: unknown
+    readonly typeDefinitionProvider?: unknown
     readonly codeActionProvider?: unknown
     readonly diagnosticProvider?: unknown
     readonly documentFormattingProvider?: unknown
@@ -54,6 +62,7 @@ interface DocumentState {
 
 export interface LanguageServerConnectionOptions {
   readonly argv: readonly string[]
+  readonly refreshDiagnostics?: () => void
   readonly rootUri: string
   readonly uri: string
 }
@@ -62,7 +71,7 @@ export const getSpawnOptions = (
   uri: string,
   argv: readonly string[],
 ): { readonly args: readonly string[]; readonly command: string; readonly env?: NodeJS.ProcessEnv } => {
-  const executablePath = fileURLToPath(uri)
+  const executablePath = uri === 'lvce-language-server:typescript' ? typeScriptLanguageServerPath : fileURLToPath(uri)
   const extension = extname(executablePath).toLowerCase()
   if (extension === '.js' || extension === '.mjs' || extension === '.cjs') {
     return {
@@ -124,13 +133,16 @@ const containsPosition = (value: unknown, position: Position): boolean => {
   )
 }
 
-const getWorkspaceName = (rootUri: string): string => {
+const getWorkspacePath = (rootUri: string): string | undefined => {
   try {
-    return basename(fileURLToPath(rootUri)) || 'workspace'
+    return fileURLToPath(rootUri)
   } catch {
-    return 'workspace'
+    // A language server can use roots that the local filesystem cannot watch.
+    return undefined
   }
 }
+
+const getWorkspaceName = (rootUri: string): string => basename(getWorkspacePath(rootUri) ?? '') || 'workspace'
 
 const createDeferred = (): Deferred => {
   let resolve = (): void => {}
@@ -147,6 +159,9 @@ const wait = (duration: number): Promise<void> => {
 }
 
 const PublishDiagnosticsTimeout = 1_000
+// Push servers can publish several diagnostic stages, including an unchanged
+// intermediate result after didChange. Collect the burst before returning it.
+const PublishDiagnosticsSettleTime = 300
 
 export class LanguageServerConnection {
   private readonly child: ChildProcessWithoutNullStreams
@@ -160,22 +175,37 @@ export class LanguageServerConnection {
   private readonly publishedDiagnostics = new Map<string, readonly unknown[]>()
   private readonly ready: Promise<void>
   private readonly rootUri: string
+  private readonly fileWatcher: LanguageServerFileWatcher | undefined
+  private readonly isBundledTypeScript: boolean
+  private readonly refreshDiagnostics: (() => void) | undefined
   private initializationProgressWasStarted = false
   private nextRequestId = 1
   private running = true
   private stderr = ''
+  private capabilities: NonNullable<InitializeResult['capabilities']> = {}
   private supportsCodeActions = false
   private supportsDocumentFormatting = false
   private supportsDocumentSymbols = false
   private supportsPullDiagnostics = false
   private supportsReferences = false
 
-  constructor({ argv, rootUri, uri }: LanguageServerConnectionOptions) {
+  constructor({ argv, refreshDiagnostics, rootUri, uri }: LanguageServerConnectionOptions) {
     this.rootUri = rootUri
+    this.isBundledTypeScript = uri === 'lvce-language-server:typescript'
+    this.refreshDiagnostics = refreshDiagnostics
+    const workspacePath = getWorkspacePath(rootUri)
+    if (workspacePath) {
+      this.fileWatcher = new LanguageServerFileWatcher(workspacePath, (changes) => {
+        this.sendNotification('workspace/didChangeWatchedFiles', { changes })
+      })
+    }
     const { args, command, env } = getSpawnOptions(uri, argv)
     this.child = spawn(command, [...args], {
       env,
       stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    this.child.stdin.on('error', () => {
+      this.dispose()
     })
     this.child.stdout.on('data', (chunk: Buffer) => {
       this.handleData(chunk)
@@ -203,11 +233,12 @@ export class LanguageServerConnection {
       return
     }
     this.running = false
+    this.fileWatcher?.dispose()
     this.child.kill()
     this.rejectPendingRequests(new Error('Language server was disposed'))
   }
 
-  async codeAction(textDocument: TextDocument, offset: number): Promise<readonly unknown[]> {
+  async codeAction(textDocument: TextDocument, offset: number, only?: string): Promise<readonly unknown[]> {
     await this.ready
     if (!this.supportsCodeActions) {
       return []
@@ -216,6 +247,7 @@ export class LanguageServerConnection {
     const position = getPosition(textDocument.text, offset)
     const result = await this.sendRequest('textDocument/codeAction', {
       context: {
+        ...(only && { only: [only] }),
         diagnostics: diagnostics.filter((diagnostic) => containsPosition(diagnostic, position)),
       },
       range: {
@@ -253,12 +285,20 @@ export class LanguageServerConnection {
   async diagnostic(textDocument: TextDocument): Promise<readonly unknown[]> {
     await this.ready
     if (this.supportsPullDiagnostics) {
+      // The bundled server can return its first diagnostics before registering
+      // file watches. Capture any intervening edits for that registration.
+      if (this.isBundledTypeScript) {
+        await this.fileWatcher?.prepare()
+      }
       this.syncDocument(textDocument)
       const result = await this.sendRequest('textDocument/diagnostic', {
         textDocument: {
           uri: textDocument.uri,
         },
       })
+      // The server can return diagnostics while the initial watch is scanning.
+      // Changes made in response to those diagnostics need an active watch.
+      await this.fileWatcher?.waitUntilReady()
       if (result && typeof result === 'object' && Array.isArray((result as { readonly items?: unknown }).items)) {
         return (result as { readonly items: readonly unknown[] }).items
       }
@@ -267,7 +307,7 @@ export class LanguageServerConnection {
     const previous = this.documents.get(textDocument.uri)
     const documentChanged = !previous || previous.languageId !== textDocument.languageId || previous.text !== textDocument.text
     const cached = this.publishedDiagnostics.get(textDocument.uri)
-    if (!documentChanged && cached) {
+    if (!documentChanged && cached && !this.diagnosticWaiters.has(textDocument.uri)) {
       return cached
     }
     const diagnostics = this.waitForPublishedDiagnostics(textDocument.uri)
@@ -320,6 +360,37 @@ export class LanguageServerConnection {
     return Array.isArray(result) ? result : []
   }
 
+  async feature(textDocument: TextDocument, method: string, offset: number, newName?: string): Promise<unknown> {
+    await this.ready
+    const capabilityByMethod: Readonly<Record<string, keyof NonNullable<InitializeResult['capabilities']>>> = {
+      hover: 'hoverProvider',
+      implementation: 'implementationProvider',
+      prepareRename: 'renameProvider',
+      rename: 'renameProvider',
+      signatureHelp: 'signatureHelpProvider',
+      typeDefinition: 'typeDefinitionProvider',
+    }
+    const capability = capabilityByMethod[method]
+    if (!capability) {
+      throw new Error(`Unsupported language server feature: ${method}`)
+    }
+    if (!this.capabilities[capability]) {
+      return undefined
+    }
+    if (method === 'prepareRename') {
+      const provider = this.capabilities.renameProvider
+      if (!provider || typeof provider !== 'object' || !('prepareProvider' in provider) || !provider.prepareProvider) {
+        return undefined
+      }
+    }
+    this.syncDocument(textDocument)
+    return this.sendRequest(`textDocument/${method}`, {
+      ...(method === 'rename' && { newName }),
+      position: getPosition(textDocument.text, offset),
+      textDocument: { uri: textDocument.uri },
+    })
+  }
+
   async references(textDocument: TextDocument, offset: number): Promise<readonly unknown[]> {
     await this.ready
     if (!this.supportsReferences) {
@@ -362,12 +433,15 @@ export class LanguageServerConnection {
             dynamicRegistration: false,
             hierarchicalDocumentSymbolSupport: true,
           },
+          hover: { contentFormat: ['markdown', 'plaintext'] },
           publishDiagnostics: {
             relatedInformation: true,
           },
           references: {
             dynamicRegistration: false,
           },
+          rename: { prepareSupport: true },
+          signatureHelp: { signatureInformation: { documentationFormat: ['plaintext'] } },
           synchronization: {
             didSave: true,
             dynamicRegistration: false,
@@ -378,6 +452,8 @@ export class LanguageServerConnection {
         },
         workspace: {
           configuration: true,
+          ...(this.fileWatcher && { didChangeWatchedFiles: { dynamicRegistration: true, relativePatternSupport: true } }),
+          ...(this.refreshDiagnostics && { diagnostics: { refreshSupport: true } }),
           workspaceFolders: true,
         },
       },
@@ -393,6 +469,7 @@ export class LanguageServerConnection {
         },
       ],
     })) as InitializeResult
+    this.capabilities = result?.capabilities || {}
     this.supportsCodeActions = Boolean(result?.capabilities?.codeActionProvider)
     this.supportsDocumentFormatting = Boolean(result?.capabilities?.documentFormattingProvider)
     this.supportsDocumentSymbols = Boolean(result?.capabilities?.documentSymbolProvider)
@@ -423,6 +500,7 @@ export class LanguageServerConnection {
         version: 1,
       }
       this.documents.set(textDocument.uri, next)
+      this.publishedDiagnostics.delete(textDocument.uri)
       this.sendNotification('textDocument/didOpen', {
         textDocument: {
           languageId: next.languageId,
@@ -442,6 +520,7 @@ export class LanguageServerConnection {
       version: previous.version + 1,
     }
     this.documents.set(textDocument.uri, next)
+    this.publishedDiagnostics.delete(textDocument.uri)
     this.sendNotification('textDocument/didChange', {
       contentChanges: [
         {
@@ -467,6 +546,9 @@ export class LanguageServerConnection {
   }
 
   private handleMessage(message: JsonRpcMessage): void {
+    if (!this.running) {
+      return
+    }
     if (message.method === 'textDocument/publishDiagnostics') {
       this.handlePublishedDiagnostics(message.params)
       return
@@ -476,7 +558,7 @@ export class LanguageServerConnection {
       return
     }
     if (message.method && message.id !== undefined && message.id !== null) {
-      this.handleServerRequest(message)
+      void this.handleServerRequest(message)
       return
     }
     if (message.id === undefined || message.id === null) {
@@ -508,9 +590,8 @@ export class LanguageServerConnection {
     if (!waiters) {
       return
     }
-    this.diagnosticWaiters.delete(normalizedUri)
     for (const waiter of waiters) {
-      waiter.resolve(diagnostics)
+      waiter.publish(diagnostics)
     }
   }
 
@@ -525,7 +606,7 @@ export class LanguageServerConnection {
     this.initializationProgressEnded.resolve()
   }
 
-  private handleServerRequest(message: JsonRpcMessage): void {
+  private async handleServerRequest(message: JsonRpcMessage): Promise<void> {
     try {
       let result: unknown = null
       if (message.method === 'workspace/configuration') {
@@ -534,6 +615,21 @@ export class LanguageServerConnection {
       } else if (message.method === 'window/workDoneProgress/create') {
         this.initializationProgressWasStarted = true
         this.initializationProgressStarted.resolve()
+      } else if (message.method === 'client/registerCapability') {
+        await Promise.all((message.params?.registrations ?? []).map(async (registration: any) => {
+          if (registration.method === 'workspace/didChangeWatchedFiles') {
+            await this.fileWatcher?.register(registration.id, registration.registerOptions.watchers)
+          }
+        }))
+      } else if (message.method === 'client/unregisterCapability') {
+        // The field is spelled this way in the LSP specification.
+        for (const registration of message.params?.unregisterations ?? []) {
+          if (registration.method === 'workspace/didChangeWatchedFiles') {
+            this.fileWatcher?.unregister(registration.id)
+          }
+        }
+      } else if (message.method === 'workspace/diagnostic/refresh') {
+        this.refreshDiagnostics?.()
       } else if (message.method === 'workspace/workspaceFolders') {
         result = [
           {
@@ -567,6 +663,7 @@ export class LanguageServerConnection {
       return
     }
     this.running = false
+    this.fileWatcher?.dispose()
     this.rejectPendingRequests(error)
   }
 
@@ -612,22 +709,31 @@ export class LanguageServerConnection {
     return new Promise<readonly unknown[]>((resolve, reject) => {
       const waiters = this.diagnosticWaiters.get(uri) || new Set()
       let timeout: ReturnType<typeof setTimeout>
-      const waiter = {
-        reject(error: Error): void {
-          clearTimeout(timeout)
-          reject(error)
-        },
-        resolve(value: readonly unknown[]): void {
-          clearTimeout(timeout)
-          resolve(value)
-        },
-      }
-      timeout = setTimeout(() => {
+      let settling: ReturnType<typeof setTimeout> | undefined
+      const removeWaiter = (): void => {
+        clearTimeout(timeout)
+        clearTimeout(settling)
         waiters.delete(waiter)
         if (waiters.size === 0) {
           this.diagnosticWaiters.delete(uri)
         }
-        resolve(this.publishedDiagnostics.get(uri) || [])
+      }
+      const waiter = {
+        publish(value: readonly unknown[]): void {
+          clearTimeout(settling)
+          settling = setTimeout(() => waiter.resolve(value), PublishDiagnosticsSettleTime)
+        },
+        reject(error: Error): void {
+          removeWaiter()
+          reject(error)
+        },
+        resolve(value: readonly unknown[]): void {
+          removeWaiter()
+          resolve(value)
+        },
+      }
+      timeout = setTimeout(() => {
+        waiter.resolve(this.publishedDiagnostics.get(uri) || [])
       }, PublishDiagnosticsTimeout)
       waiters.add(waiter)
       this.diagnosticWaiters.set(uri, waiters)
@@ -635,6 +741,9 @@ export class LanguageServerConnection {
   }
 
   private sendMessage(message: unknown): void {
+    if (!this.running) {
+      return
+    }
     const content = JSON.stringify(message)
     const header = `Content-Length: ${Buffer.byteLength(content)}\r\n\r\n`
     this.child.stdin.write(header + content)

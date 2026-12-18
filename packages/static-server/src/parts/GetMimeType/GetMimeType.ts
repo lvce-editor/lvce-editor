@@ -10,6 +10,10 @@ export const getMimeType = (fileExtension: string): string => {
       return MimeType.TextCss
     case '.ttf':
       return MimeType.FontTtf
+    case '.woff':
+      return MimeType.FontWoff
+    case '.woff2':
+      return MimeType.FontWoff2
     case '.js':
     case '.mjs':
     case '.ts':
@@ -25,6 +29,8 @@ export const getMimeType = (fileExtension: string): string => {
       return MimeType.ApplicationJson
     case '.mp3':
       return MimeType.AudioMpeg
+    case '.wasm':
+      return MimeType.ApplicationWasm
     case '.webm':
       return MimeType.VideoWebm
     case '.ico':
@@ -44,7 +50,6 @@ export const getMimeType = (fileExtension: string): string => {
     case '':
       return MimeType.TextPlain
     default:
-      console.warn(`[static-server] unsupported file extension: ${fileExtension}`)
-      return ''
+      return MimeType.ApplicationOctetStream
   }
 }

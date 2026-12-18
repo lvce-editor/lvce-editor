@@ -17,16 +17,33 @@ export const setExitCode = (exitCode: any): any => {
   process.exitCode = exitCode
 }
 
+const state: { argv: string[] | undefined } = {
+  argv: undefined,
+}
+
+const getActualArgv = (): string[] => {
+  return state.argv || process.argv
+}
+
+/**
+ * Uses the arguments of a utility process when the shared process runs
+ * inside the main process (experimental memory optimized build).
+ */
+export const setArgv = (argv: readonly string[]): void => {
+  state.argv = [...argv]
+}
+
 export const argv = new Proxy([], {
   get(_target: any, property: any): any {
-    const value = Reflect.get(process.argv, property)
+    const actualArgv = getActualArgv()
+    const value = Reflect.get(actualArgv, property)
     if (typeof value === 'function') {
-      return value.bind(process.argv)
+      return value.bind(actualArgv)
     }
     return value
   },
   set(_target: any, property: any, value: any): any {
-    return Reflect.set(process.argv, property, value)
+    return Reflect.set(getActualArgv(), property, value)
   },
 })
 
@@ -72,5 +89,5 @@ export const getArch = (): any => {
 }
 
 export const getArgv = (): readonly string[] => {
-  return process.argv
+  return getActualArgv()
 }

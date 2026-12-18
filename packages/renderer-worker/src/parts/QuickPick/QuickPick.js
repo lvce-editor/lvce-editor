@@ -1,7 +1,9 @@
+import { boardViewId } from '../BoardLayout/BoardLayout.js'
 import * as Command from '../Command/Command.js'
 import { executeCallback2, registerCallback } from '../QuickPickEntriesCustom/QuickPickEntriesCustom.js'
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
+import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
 export const show = async (...args) => {
   // TODO show custom quickpick
@@ -22,7 +24,14 @@ export const openGoToLine = () => {
 }
 
 export const showEveryThing = () => {
-  return show('everything')
+  let useChatSearch = false
+  try {
+    const { aiNativeLayout, sideBarView } = ViewletStates.getState(ViewletModuleId.Layout)
+    useChatSearch = aiNativeLayout === true && sideBarView !== boardViewId
+  } catch {
+    // Layout state may not be initialized when quick pick is first opened.
+  }
+  return show(useChatSearch ? 'chats' : 'everything')
 }
 
 export const showColorTheme = () => {

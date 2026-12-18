@@ -38,6 +38,7 @@ const GetWebAssetUrl = await import('../src/parts/GetWebAssetUrl/GetWebAssetUrl.
 const SideBarLocationType = await import('../src/parts/SideBarLocationType/SideBarLocationType.js')
 const LayoutPoints = await import('../src/parts/ViewletLayout/LayoutPoints.ts')
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
+const ViewletLayoutRender2 = await import('../src/parts/ViewletLayout/ViewletLayoutRender2.ts')
 const ViewletStates = await import('../src/parts/ViewletStates/ViewletStates.js')
 
 beforeEach(() => {
@@ -92,6 +93,14 @@ test('loadContent places chat 2 in the secondary side bar by default', () => {
   })
 })
 
+test('loadContent preserves standalone display mode for authentication', () => {
+  const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
+    Layout: { bounds: { isStandalone: true, windowWidth: 412, windowHeight: 915 } },
+  })
+
+  expect(result.isStandalone).toBe(true)
+})
+
 test('toggleSecondarySideBar opens the default chat 2 view', async () => {
   const initial = ViewletLayout.loadContent(ViewletLayout.create(1), {
     Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
@@ -115,6 +124,18 @@ test('loadContent migrates the previous default chat placement to chat 2', () =>
   expect(result).toMatchObject({
     secondarySideBarView: 'chat2.views.chat',
     secondarySideBarViewlets: ['chat2.views.chat'],
+  })
+})
+
+test('loadContent migrates the legacy chat viewlet inside moved secondary sidebar viewlets', () => {
+  const result = ViewletLayout.loadContent(ViewletLayout.create(1), {
+    Layout: { bounds: { windowWidth: 1200, windowHeight: 800 } },
+    secondarySideBarView: 'Explorer',
+    secondarySideBarViewlets: ['Chat', 'Search', 'chat2.views.chat'],
+  })
+
+  expect(result).toMatchObject({
+    secondarySideBarViewlets: ['chat2.views.chat', 'Search'],
   })
 })
 
@@ -381,6 +402,26 @@ test('showPreview enables preview sash', async () => {
     previewVisible: true,
     previewSashVisible: true,
     previewUri: 'html-preview:///file/test.html',
+    previewViewletId: 'SimpleBrowser',
+  })
+})
+
+test('showPreview opens memfs HTML with a readable preview URL', async () => {
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    statusBarHeight: 20,
+    titleBarHeight: 35,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+
+  const result = await ViewletLayout.showPreview(state, 'memfs://inventing-on-principles.html')
+
+  expect(result.newState).toMatchObject({
+    previewVisible: true,
+    previewUri: 'html-preview:///memfs/inventing-on-principles.html',
     previewViewletId: 'SimpleBrowser',
   })
 })
@@ -839,6 +880,65 @@ test('resizing the primary preview preserves the secondary preview width', async
   })
 })
 
+test('maximizing the window keeps the browser preview at half of the window width', async () => {
+  const state = LayoutPoints.getPoints({
+    ...ViewletLayout.create(1),
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    previewMinWidth: 100,
+    previewUri: 'simple-browser://',
+    previewViewletId: 'SimpleBrowser',
+    previewVisible: true,
+    previewWidth: 480,
+    sideBarMinWidth: 170,
+    sideBarVisible: true,
+    sideBarWidth: 240,
+    titleBarHeight: 35,
+    windowHeight: 1000,
+    windowWidth: 960,
+  })
+
+  const maximized = await ViewletLayout.handleResize(state, 1920, 1080)
+
+  expect(maximized.newState).toMatchObject({
+    previewLeft: 960,
+    previewWidth: 960,
+    windowWidth: 1920,
+  })
+
+  const restored = await ViewletLayout.handleResize(maximized.newState, 960, 1000)
+
+  expect(restored.newState).toMatchObject({
+    previewLeft: 480,
+    previewWidth: 480,
+    windowWidth: 960,
+  })
+})
+
+test('resizing the window keeps the share of both side by side preview areas', async () => {
+  const state = LayoutPoints.getPoints({
+    ...ViewletLayout.create(1),
+    previewMinWidth: 100,
+    previewVisible: true,
+    previewWidth: 300,
+    secondaryPreviewMinWidth: 100,
+    secondaryPreviewVisible: true,
+    secondaryPreviewWidth: 200,
+    titleBarHeight: 35,
+    windowHeight: 800,
+    windowWidth: 1000,
+  })
+
+  const result = await ViewletLayout.handleResize(state, 2000, 800)
+
+  expect(result.newState).toMatchObject({
+    previewLeft: 1000,
+    previewWidth: 600,
+    secondaryPreviewLeft: 1600,
+    secondaryPreviewWidth: 400,
+  })
+})
+
 test('double clicking the preview sash resets the preview to half the window width', async () => {
   const state = LayoutPoints.getPoints({
     ...ViewletLayout.create(1),
@@ -1066,4 +1166,89 @@ test('invalid browser drops leave preview slots and source intact', async () => 
   expect(result.newState).toEqual({ ...state, browserTabDragSource: undefined })
   expect(ViewletManager.load).not.toHaveBeenCalled()
   expect(Viewlet.executeViewletCommand).not.toHaveBeenCalled()
+})
+
+test('allows a bottom-left browser tab drag back to a right Simple Browser preview', async () => {
+  const source = { hostState: { draggedTabBrowserViewId: 10, isDraggingTab: true } }
+  // @ts-ignore
+  ViewletStates.getInstance.mockReturnValue({ state: source })
+  const state = {
+    ...ViewletLayout.create(1),
+    browserTabDragSource: 3,
+    previewId: 4,
+    previewLeft: 600,
+    previewVisible: true,
+    previewViewletId: 'SimpleBrowser',
+    secondaryPreviewId: 3,
+    secondaryPreviewPlacement: 'bottomLeft' as const,
+    secondaryPreviewVisible: true,
+    titleBarVisible: true,
+    titleBarHeight: 40,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+  const result = await ViewletLayout.handleBrowserTabDrop(state, 900, 500)
+  expect(result.newState).toEqual({ ...state, browserTabDragSource: undefined })
+  expect(Viewlet.executeViewletCommand).toHaveBeenCalledWith(3, 'moveTabToBrowser', 10, 4)
+})
+
+test('begins a return drag only from a bottom-left browser with an active tab drag', async () => {
+  const source = { hostState: { draggedTabBrowserViewId: 10, hasLoginChallenge: false, isDraggingTab: true } }
+  // @ts-ignore
+  ViewletStates.getInstance.mockReturnValue({ state: source })
+  const state = {
+    ...ViewletLayout.create(1),
+    previewId: 4,
+    previewVisible: true,
+    previewViewletId: 'SimpleBrowser',
+    secondaryPreviewId: 3,
+    secondaryPreviewPlacement: 'bottomLeft' as const,
+    secondaryPreviewVisible: true,
+  }
+  const result = await ViewletLayout.beginBrowserTabDrag(state, 3)
+  expect(result.newState.browserTabDragSource).toBe(3)
+  expect(Viewlet.executeViewletCommand).toHaveBeenCalledWith(4, 'hideForTabDrag')
+  const unsupported = (await ViewletLayout.beginBrowserTabDrag({ ...state, previewViewletId: 'Preview' }, 3)).newState
+  expect(unsupported.previewViewletId).toBe('Preview')
+  expect(unsupported.browserTabDragSource).toBeUndefined()
+})
+
+test('restores the right preview after a cancelled return drag', async () => {
+  const state = {
+    ...ViewletLayout.create(1),
+    browserTabDragSource: 3,
+    previewId: 4,
+    secondaryPreviewId: 3,
+    secondaryPreviewPlacement: 'bottomLeft' as const,
+  }
+  const result = await ViewletLayout.endBrowserTabDrag(state, 3)
+  expect(result.newState).toEqual({ ...state, browserTabDragSource: undefined })
+  expect(Viewlet.executeViewletCommand).toHaveBeenCalledWith(4, 'showAfterTabDrag')
+})
+
+test('paints the browser tab transfer target only while the drag is over it', async () => {
+  const source = { hostState: { draggedTabBrowserViewId: 10, hasLoginChallenge: false, isDraggingTab: true } }
+  // @ts-ignore
+  ViewletStates.getInstance.mockReturnValue({ state: source })
+  const initial = { ...ViewletLayout.create(1), previewId: 3 }
+  const dragging = (await ViewletLayout.beginBrowserTabDrag(initial, 3)).newState
+  expect(dragging.browserTabDragSource).toBe(3)
+  expect(ViewletLayoutRender2.render[1].apply(initial, dragging)[0][2]).toContain('--BrowserDropOpacity: 0;')
+
+  const overTarget = ViewletLayout.handleBrowserTabDragOver(dragging).newState
+  expect(ViewletLayoutRender2.render[1].apply(dragging, overTarget)[0][2]).toContain('--BrowserDropOpacity: 1;')
+  expect(ViewletLayoutRender2.render[0].isEqual(dragging, overTarget)).toBe(true)
+  expect(ViewletLayout.handleBrowserTabDragOver(overTarget).newState).toBe(overTarget)
+
+  const outsideTarget = ViewletLayout.handleBrowserTabDragLeave(overTarget).newState
+  expect(outsideTarget.browserTabDragSource).toBe(3)
+  expect(ViewletLayoutRender2.render[1].apply(overTarget, outsideTarget)[0][2]).toContain('--BrowserDropOpacity: 0;')
+
+  const cancelled = (await ViewletLayout.endBrowserTabDrag(overTarget, 3)).newState
+  const dropped = (await ViewletLayout.handleBrowserTabDrop(overTarget, -1, -1)).newState
+  for (const finished of [cancelled, dropped]) {
+    expect(finished.browserTabDragSource).toBeUndefined()
+    expect(ViewletLayoutRender2.render[1].apply(overTarget, finished)[0][2]).toContain('--BrowserDropOpacity: 0;')
+    expect(ViewletLayout.handleBrowserTabDragOver(finished).newState).toBe(finished)
+  }
 })

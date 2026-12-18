@@ -5,12 +5,31 @@ import * as Platform from '../Platform/Platform.ts'
 import * as Preferences from '../Preferences/Preferences.ts'
 
 const configElementPattern = /(<script\b[^>]*\bid=["']Config["'][^>]*>)([\s\S]*?)(<\/script>)/i
+const whitespaceOnlyPattern = /^\s*$/
+// Matches the development path, the production path including its commit hash and the packaged electron path.
+const rendererProcessScriptPattern = /(<script\b[^>]*\bsrc=["'])[^"']*\/renderer-process\/dist\/rendererProcessMain\.js(["'])/
 
-export const addCustomPathsToIndexHtml = async (content: any, runtimeConfig: { platform?: string } = {}): Promise<any> => {
+const getHtmlIndentation = (content: string, index: number): string => {
+  const lineStart = content.lastIndexOf('\n', index - 1) + 1
+  const indentation = content.slice(lineStart, index)
+  return whitespaceOnlyPattern.test(indentation) ? indentation : ''
+}
+
+const serializeConfig = (config: object, indentation: string): string => {
+  const json = JSON.stringify(config, null, 2).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026')
+  const contentIndentation = `${indentation}  `
+  return `${contentIndentation}${json.replaceAll('\n', `\n${contentIndentation}`)}`
+}
+
+export const addCustomPathsToIndexHtml = async (
+  content: any,
+  runtimeConfig: { platform?: string; preloadWorkers?: readonly string[]; workspaceUri?: string } = {},
+): Promise<any> => {
   let preferences = {}
   if (!Platform.isProduction) {
-    preferences = ApplyCustomWorkerPathCliOverride.applyCustomWorkerPathCliOverride(await Preferences.getUserPreferences())
+    preferences = await Preferences.getUserPreferences()
   }
+  preferences = ApplyCustomWorkerPathCliOverride.applyCustomWorkerPathCliOverride({ ...preferences, ...Preferences.getOverrides() })
   const linkedWorkerPreferences = await LinkedWorkerPreferences.getLinkedWorkerPreferences()
   const config = { ...GetCustomPathsConfig.getCustomPathsConfig({ ...preferences, ...linkedWorkerPreferences }), ...runtimeConfig }
   if (Object.keys(config).length === 0) {
@@ -20,7 +39,7 @@ export const addCustomPathsToIndexHtml = async (content: any, runtimeConfig: { p
   if (config.rendererProcessPath) {
     newContent = newContent
       .toString()
-      .replace('/packages/renderer-worker/node_modules/@lvce-editor/renderer-process/dist/rendererProcessMain.js', config.rendererProcessPath)
+      .replace(rendererProcessScriptPattern, (_match: string, prefix: string, suffix: string) => `${prefix}${config.rendererProcessPath}${suffix}`)
   }
   const configElement = newContent.toString().match(configElementPattern)
   if (configElement) {
@@ -37,15 +56,19 @@ export const addCustomPathsToIndexHtml = async (content: any, runtimeConfig: { p
           }
         : {}),
     }
-    newContent = newContent.toString().replace(configElementPattern, (_match: any, openingTag: string, _config: string, closingTag: string) => {
-      return `${openingTag}${JSON.stringify(mergedConfig)}${closingTag}`
-    })
+    newContent = newContent
+      .toString()
+      .replace(configElementPattern, (_match: any, openingTag: string, _config: string, closingTag: string, index: number) => {
+        const indentation = getHtmlIndentation(newContent.toString(), index)
+        return `${openingTag}\n${serializeConfig(mergedConfig, indentation)}\n${indentation}${closingTag}`
+      })
   } else {
-    const stringifiedConfig = JSON.stringify(config, null, 2)
     newContent = newContent.toString().replace(
       '</title>',
       `</title>
-    <script type="application/json" id="Config">${stringifiedConfig}</script>`,
+    <script type="application/json" id="Config">
+${serializeConfig(config, '    ')}
+    </script>`,
     )
   }
   return newContent

@@ -1,4 +1,5 @@
 import * as Bounds from '../Bounds/Bounds.js'
+import { boardViewId, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import * as Application from '../Application/Application.ts'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
@@ -8,6 +9,7 @@ import * as CleanUpWorkersAfterLoad from '../CleanUpWorkersAfterLoad/CleanUpWork
 import * as DevelopFileWatcher from '../DevelopFileWatcher/DevelopFileWatcher.js'
 import * as ExecuteCurrentTest from '../ExecuteCurrentTest/ExecuteCurrentTest.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
+import * as ExtensionManagement from '../ExtensionManagement/ExtensionManagement.js'
 import * as FileSystemMap from '../FileSystemMap/FileSystemMap.js'
 import * as FileSystemState from '../FileSystemState/FileSystemState.js'
 import * as Focus from '../Focus/Focus.js'
@@ -27,6 +29,7 @@ import * as LifeCyclePhase from '../LifeCyclePhase/LifeCyclePhase.js'
 import * as Location from '../Location/Location.js'
 import * as ModernUi from '../ModernUi/ModernUi.js'
 import * as StartupCpuProfile from '../StartupCpuProfile/StartupCpuProfile.js'
+import * as DetachedEditor from '../DetachedEditor/DetachedEditor.js'
 import * as OpenInitialUri from '../OpenInitialUri/OpenInitialUri.js'
 import * as OnLoadCommands from '../OnLoadCommands/OnLoadCommands.js'
 import * as Performance from '../Performance/Performance.js'
@@ -127,6 +130,8 @@ export const startup = async (initData, platform, assetDir) => {
 
   Performance.mark(PerformanceMarkerType.WillStartupWorkbench)
   Location.initialize(initData.Location.href)
+  const { pathname: startupPath, searchParams } = new URL(initData.Location.href)
+  const detachedEditor = platform === PlatformType.Electron && searchParams.has('editorTransfer')
   const cpuProfile = platform === PlatformType.Electron && StartupCpuProfile.isEnabled(initData.Location.href)
   if (platform !== PlatformType.Web) {
     await LaunchSharedProcess.launchSharedProcess()
@@ -158,7 +163,9 @@ export const startup = async (initData, platform, assetDir) => {
   if (hasAuthCallback) {
     await CleanAuthCallbackUrl.cleanAuthCallbackUrl(initData.Location.href)
   }
-  const authState = shouldInitializeAuth(hasAuthCallback, promptOptions !== undefined)
+  // Browser callbacks are stored by the static callback page before it returns
+  // to the app, so initialize auth on web startup even when the URL is clean.
+  const authState = shouldInitializeAuth(hasAuthCallback, promptOptions !== undefined, platform === PlatformType.Web)
     ? await StartupAuth.initializeAuth(platform, initData.Location.href)
     : undefined
 
@@ -174,9 +181,38 @@ export const startup = async (initData, platform, assetDir) => {
 
   LifeCycle.mark(LifeCyclePhase.Twelve)
 
+  const isApplicationHost = platform === PlatformType.Web && searchParams.has('applicationHost')
+  const restoreLayout = !cpuProfile && !detachedEditor
+  const layoutArg = platform === PlatformType.Electron ? searchParams.get('layout') : null
+  const initialLayoutMode =
+    layoutArg === 'ide' || layoutArg === 'chat' || layoutArg === 'board'
+      ? layoutArg
+      : platform === PlatformType.Electron && isBoardPath(startupPath)
+        ? 'board'
+        : undefined
+  const canDeferRemoteSsh =
+    platform === PlatformType.Electron && promptOptions === undefined && restoreLayout && !initData.Location.href.includes('/tests/')
+  // Layout is stored globally so it can be read before resolving the workspace.
+  const startupLayout = canDeferRemoteSsh ? await SaveState.getSavedViewletState(ViewletModuleId.Layout) : undefined
+  const deferRemoteSsh =
+    canDeferRemoteSsh &&
+    !searchParams.has('openUri') &&
+    (initialLayoutMode === 'board' ||
+      (initialLayoutMode === undefined &&
+        startupLayout?.aiNativeLayout === true &&
+        startupLayout.sideBarView === boardViewId &&
+        !isChatPath(startupPath)))
+
   Performance.mark(PerformanceMarkerType.WillOpenWorkspace)
-  const isApplicationHost = platform === PlatformType.Web && new URL(initData.Location.href).searchParams.has('applicationHost')
-  if (!isApplicationHost) await Workspace.hydrate(initData.Location)
+  if (!isApplicationHost) {
+    await Workspace.hydrate({
+      ...initData.Location,
+      workspaceUri: initData.Config?.workspaceUri,
+      deferRemoteSsh,
+      // The board view owns the title; the workspace name would briefly replace it.
+      keepWindowTitle: initialLayoutMode === 'board' || isBoardPath(startupPath),
+    })
+  }
   Performance.mark(PerformanceMarkerType.DidOpenWorkspace)
 
   if (promptOptions !== undefined) {
@@ -210,7 +246,8 @@ export const startup = async (initData, platform, assetDir) => {
   Performance.mark(PerformanceMarkerType.WillShowLayout)
   const layout = ViewletManager.create(ViewletModule.load, ViewletModuleId.Layout, 0, '', 0, 0, 0, 0)
   layout.uid = Id.create()
-  const layoutState = cpuProfile ? undefined : await SaveState.getSavedViewletState(ViewletModuleId.Layout)
+  const { uid } = layout
+  const layoutState = canDeferRemoteSsh ? startupLayout : cpuProfile ? undefined : await SaveState.getSavedViewletState(ViewletModuleId.Layout)
   const commands = await ViewletManager.load(
     {
       getModule: ViewletModule.load,
@@ -220,11 +257,11 @@ export const startup = async (initData, platform, assetDir) => {
       uri: '',
       show: false,
       focus: false,
-      uid: layout.uid,
+      uid,
     },
     false,
     false,
-    { ...initData, ...layoutState, restore: !isTestRun && !cpuProfile },
+    { ...initData, ...layoutState, restore: restoreLayout && !isTestRun, detachedEditor, initialLayoutMode },
   )
   commands.splice(1, 1)
 
@@ -232,7 +269,7 @@ export const startup = async (initData, platform, assetDir) => {
   // const layoutModule = ViewletStates.getInstance(ViewletModuleId.Layout)
   // const placeholderCommands = layoutModule.factory.getInitialPlaceholderCommands(layoutModule.state)
   // commands.push(...placeholderCommands)
-  commands.push(['Viewlet.appendToBody', layout.uid])
+  commands.push(['Viewlet.appendToBody', uid])
   await RendererProcess.invoke('Viewlet.executeCommands', commands)
   if (authState) {
     await Command.execute('Layout.setAuthState', authState)
@@ -247,6 +284,10 @@ export const startup = async (initData, platform, assetDir) => {
   LifeCycle.mark(LifeCyclePhase.Five)
 
   await Promise.all(actions.map((action) => action(platform, assetDir)))
+  if (detachedEditor) {
+    await DetachedEditor.openTransferredEditor(initData.Location.href)
+    return
+  }
   await OpenInitialUri.openInitialUri(initData.Location.href)
   if (cpuProfile) {
     await StartupCpuProfile.complete()
@@ -255,7 +296,8 @@ export const startup = async (initData, platform, assetDir) => {
   await OnLoadCommands.run(assetDir, platform)
   await CleanUpWorkersAfterLoad.cleanUpWorkersAfterLoad()
 
-  if (!isTestRun) {
+  const cleanupEnabled = Preferences.get('cache.cleanupEnabled') !== false
+  if (CleanExpiredCacheEntries.shouldRunCleanup(initData.Location.href, isTestRun, cleanupEnabled)) {
     void CleanExpiredCacheEntries.cleanExpiredCacheEntries()
   }
 
@@ -278,7 +320,13 @@ export const startup = async (initData, platform, assetDir) => {
   Performance.mark(PerformanceMarkerType.WillLoadLocation)
   await Location.hydrate()
   Performance.mark(PerformanceMarkerType.DidLoadLocation)
-
+  const { pathname } = new URL(await Location.getHref())
+  const layoutToActivate = initialLayoutMode ?? (isBoardPath(pathname) ? 'board' : isChatPath(pathname) ? 'chat' : undefined)
+  const initialLayoutActivationEvent =
+    layoutToActivate === 'board' ? 'onCommand:chat2.showBoardLayout' : layoutToActivate === 'chat' ? 'onCommand:chat2.show' : undefined
+  if (initialLayoutActivationEvent) {
+    await ExtensionManagement.activateByEvent(initialLayoutActivationEvent, assetDir, platform)
+  }
   const watcherPromises = Promise.all([
     DevelopFileWatcher.hydrate(),
     PreferencesFileWatcher.hydrate(),

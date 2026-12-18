@@ -1,21 +1,30 @@
 import { existsSync } from 'node:fs'
+import { readdir } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import * as BundleBuiltinSettings from '../BundleBuiltinSettings/BundleBuiltinSettings.ts'
+import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
 import * as BundleRendererProcessCached from '../BundleRendererProcessCached/BundleRendererProcessCached.ts'
 import * as BundleRendererWorkerCached from '../BundleRendererWorkerCached/BundleRendererWorkerCached.ts'
 import * as Copy from '../Copy/Copy.ts'
+import * as CopyWorkerArtifacts from '../CopyWorkerArtifacts/CopyWorkerArtifacts.ts'
 import * as JsonFile from '../JsonFile/JsonFile.ts'
 import * as Logger from '../Logger/Logger.ts'
 import * as Path from '../Path/Path.ts'
 import * as PatchDialogWorkerProductName from '../PatchDialogWorkerProductName/PatchDialogWorkerProductName.ts'
+import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as ValidateRendererProcessArtifacts from '../ValidateRendererProcessArtifacts/ValidateRendererProcessArtifacts.ts'
 
-const workersJsonPath = 'packages/renderer-worker/src/parts/Workers/Workers.json'
+export const workersJsonPath = 'packages/renderer-worker/src/parts/Workers/Workers.json'
 
 const stripLeadingSlash = (path) => {
   return path.startsWith('/') ? path.slice(1) : path
 }
 
-const getWorkerSourcePath = (defaultPath) => {
+export const shouldCopyWorkerEntryOnly = ({ platform, workerId }) => {
+  return platform === 'electron' && workerId === 'editor'
+}
+
+export const getWorkerSourcePath = (defaultPath) => {
   const sourcePath = stripLeadingSlash(defaultPath)
   if (existsSync(Path.absolute(sourcePath))) {
     return sourcePath
@@ -27,7 +36,7 @@ const getWorkerSourcePath = (defaultPath) => {
   return ''
 }
 
-const copyWorkers = async ({ product, toRoot, workers }) => {
+const copyWorkers = async ({ product, toRoot, platform, workers }) => {
   for (const worker of workers) {
     if (worker.id === 'rendererWorker') {
       continue
@@ -41,17 +50,27 @@ const copyWorkers = async ({ product, toRoot, workers }) => {
       Logger.info(`[bundleWorkers] skipped missing worker artifact for ${worker.id}: ${defaultPath}`)
       continue
     }
-    await Copy.copyFile({
+    await CopyWorkerArtifacts.copyWorkerArtifacts({
       from,
       to: Path.join(toRoot, stripLeadingSlash(productionPath)),
+      entryOnly: shouldCopyWorkerEntryOnly({ platform, workerId: worker.id }),
     })
+    if (worker.id === 'editor') {
+      // The editor entry dynamically imports chunks which import its exports.
+      // Keep these modules available when static export combines the entry.
+      for (const file of await readdir(Path.absolute(dirname(from)))) {
+        if (file.endsWith('.js') && file !== worker.fileName) {
+          await Copy.copyFile({ from: Path.join(dirname(from), file), to: Path.join(toRoot, dirname(stripLeadingSlash(productionPath)), file) })
+        }
+      }
+    }
     if (worker.id === 'dialogWorker') {
       await PatchDialogWorkerProductName.patchDialogWorkerProductName({ product, toRoot })
     }
   }
 }
 
-export const bundleWorkers = async ({ commitHash, platform, assetDir, version, date, product, toRoot, iconThemeEtag }) => {
+export const bundleWorkers = async ({ commitHash, platform, assetDir, version, date, product, toRoot, iconThemeEtag, memoryOptimized = false }) => {
   const workers = await JsonFile.readJson(workersJsonPath)
   const rendererProcessCachePath = await BundleRendererProcessCached.bundleRendererProcessCached({
     commitHash,
@@ -80,7 +99,20 @@ export const bundleWorkers = async ({ commitHash, platform, assetDir, version, d
     ignore: ['static'],
   })
 
-  await copyWorkers({ product, toRoot, workers })
+  await copyWorkers({ platform, product, toRoot, workers })
+  if (memoryOptimized) {
+    console.time('bundleInProcessWorkers')
+    await BundleInProcessWorkers.bundleInProcessWorkers({
+      toRoot,
+      workers,
+      extensionsPath: Path.absolute('extensions'),
+      getWorkerSourcePath: (worker) => {
+        const sourcePath = getWorkerSourcePath(worker.defaultPath)
+        return sourcePath ? Path.absolute(sourcePath) : ''
+      },
+    })
+    console.timeEnd('bundleInProcessWorkers')
+  }
   await BundleBuiltinSettings.bundleBuiltinSettings({ toRoot, workers })
 
   await Copy.copy({
@@ -92,4 +124,8 @@ export const bundleWorkers = async ({ commitHash, platform, assetDir, version, d
     from: 'packages/shared-process/node_modules/@lvce-editor/preload/src/index.js',
     to: Path.join(`${toRoot}/packages/preload`, 'dist', 'index.js'),
   })
+
+  // Worker dist folders (e.g. packages/about-view-worker/dist) can ship sourceMappingURL
+  // comments whose .map files are absent; DevTools then requests them and the CSP blocks them.
+  await RemoveSourceMaps.removeSourceMappingUrls(`${toRoot}/packages`)
 }

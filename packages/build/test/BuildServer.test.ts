@@ -21,6 +21,10 @@ test('generated server sends index documents through the static server', () => {
   expect(isStatic('/?workspace=/test')).toBe(true)
   expect(isStatic('/index.html')).toBe(true)
   expect(isStatic('/index.html?workspace=/test')).toBe(true)
+  expect(isStatic('/chat')).toBe(true)
+  expect(isStatic('/board/?workspace=/test')).toBe(true)
+  expect(isStatic('/boards')).toBe(true)
+  expect(isStatic('/board-settings')).toBe(false)
   expect(isStatic('/abcdefg/packages/renderer-worker.js')).toBe(true)
   expect(isStatic('/api/status')).toBe(false)
 })
@@ -37,6 +41,7 @@ test('generated server sends index documents through the shared process when ext
   expect(isStatic('/?workspace=/test')).toBe(false)
   expect(isStatic('/index.html')).toBe(false)
   expect(isStatic('/index.html?workspace=/test')).toBe(false)
+  expect(isStatic('/board')).toBe(false)
   expect(isStatic('/abcdefg/packages/renderer-worker.js')).toBe(true)
 })
 
@@ -91,4 +96,32 @@ test('setVersionsAndDependencies includes explorer processes as shared-process d
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test.each([
+  '--process-explorer-worker=/tmp/worker.js',
+  '--process-explorer-worker=relative worker.js',
+  '--activity-bar-worker=/tmp/activity bar.js',
+  '--activity-bar-worker=relative activity bar.js',
+  '--blob-worker=/tmp/blobWorkerMain.js',
+  '--blob-worker=relative blobWorkerMain.js',
+])(
+  'generated server injects runtime configuration into index documents for %s',
+  (flag) => {
+    const replacement = getServerIsStaticReplacement('abcdefg')
+    const isStatic = runInNewContext(`${replacement}; isStatic`, { argvSliced: [flag] }) as (url: string) => boolean
+    for (const url of ['/', '/?workspace=/test', '/index.html', '/index.html?workspace=/test']) {
+      expect(isStatic(url)).toBe(false)
+    }
+    expect(isStatic('/abcdefg/packages/renderer-worker.js')).toBe(true)
+  },
+)
+
+test('generated server retains static defaults when custom worker paths are disabled', () => {
+  const replacement = getServerIsStaticReplacement('abcdefg')
+  const isStatic = runInNewContext(`${replacement}; isStatic`, {
+    argvSliced: ['--process-explorer-worker=/tmp/worker.js', '--disable-custom-worker-paths'],
+  }) as (url: string) => boolean
+  expect(isStatic('/')).toBe(true)
+  expect(isStatic('/index.html')).toBe(true)
 })

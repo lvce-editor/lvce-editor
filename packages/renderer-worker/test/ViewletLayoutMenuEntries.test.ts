@@ -43,7 +43,7 @@ test('getQuickPickMenuEntries includes the accounts view command', async () => {
     label: 'Accounts: Show Accounts',
     aliases: ['Account', 'Accounts'],
   })
-  expect(new URL(entry?.args?.[0] || '').pathname).toMatch(/\/packages\/renderer-worker\/node_modules\/@lvce-editor\/accounts-view\/index\.html$/)
+  expect(entry?.args).toEqual(['accounts:///1'])
   expect(entries.some((item) => item.label === 'Account: Sign In')).toBe(true)
   expect(entries.some((item) => item.label === 'Account: Sign Out')).toBe(true)
 })
@@ -191,5 +191,25 @@ test('getQuickPickMenuEntries includes executable open recent command', async ()
   expect(entries).toContainEqual({
     id: 'QuickPick.showRecent',
     label: 'File: Open Recent',
+  })
+})
+
+test('getQuickPickMenuEntries includes the outline view command', async () => {
+  const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
+  const entry = entries.find((item) => item.label === 'View: Show Outline')
+  expect(entry).toEqual({
+    id: 'Layout.openSideBarViewlet',
+    label: 'View: Show Outline',
+    args: ['Outline', true],
+    aliases: ['Outline', 'Focus: Outline', 'Document Symbols'],
+  })
+})
+
+test('getQuickPickMenuEntries includes toggle simple browser full width command with hide left part label', async () => {
+  const entries = await ViewletLayoutMenuEntries.getQuickPickMenuEntries()
+
+  expect(entries).toContainEqual({
+    id: 'Layout.toggleSimpleBrowserFullWidth',
+    label: 'Simple Browser: Toggle Full Width (Hide Left Part)',
   })
 })

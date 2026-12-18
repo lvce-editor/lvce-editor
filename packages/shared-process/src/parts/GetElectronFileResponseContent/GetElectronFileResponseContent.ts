@@ -1,11 +1,22 @@
 import { open, readFile } from 'node:fs/promises'
 import type { ByteRange } from '../GetByteRange/GetByteRange.ts'
 import * as AddCustomPathsToIndexHtml from '../AddCustomPathsToIndexHtml/AddCustomPathsToIndexHtml.ts'
+import { getElectronLayout, getElectronLayoutHtml } from '../ElectronLayoutPage/ElectronLayoutPage.js'
+import { applicationPagePreloadWorkers } from '../PageWorkerPreloads/PageWorkerPreloads.js'
 import * as Platform from '../Platform/Platform.ts'
 import * as ShouldTranspileTypescript from '../ShouldTranspileTypescript/ShouldTranspileTypescript.ts'
 import * as TranspileTypeScript from '../TranspileTypeScript/TranspileTypeScript.ts'
 
 const useCache = false // TODO enable this
+const appRoutePattern = /(?:^|\/)(?:boards|board|chat)\/?$/
+
+const getWorkspaceUri = (url: string): string | undefined => {
+  const baseUrl = `${Platform.scheme}://-/`
+  if (!URL.canParse(url, baseUrl)) {
+    return undefined
+  }
+  return new URL(url, baseUrl).searchParams.get('workspace') || undefined
+}
 
 const readRange = async (absolutePath: string, range: ByteRange): Promise<Buffer> => {
   const length = range.end - range.start + 1
@@ -34,13 +45,26 @@ export const getElectronFileResponseContent = async (request: any, absolutePath:
     return newContentBuffer
   }
   let content = await readFile(absolutePath)
-  if (!Platform.isProduction && url === `${Platform.scheme}://-/`) {
-    // @ts-ignore
-    content = content.toString().replace('    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />\n', '')
-    content = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(content, { platform: 'electron' })
+  const baseUrl = `${Platform.scheme}://-/`
+  const indexUrl = typeof url === 'string' && URL.canParse(url, baseUrl) ? new URL(url, baseUrl) : undefined
+  const isApplicationPage = indexUrl && appRoutePattern.test(indexUrl.pathname)
+  const isElectronLayoutPage = indexUrl?.pathname === '/board.html' || indexUrl?.pathname === '/chat.html'
+  const isAppIndex = indexUrl && (indexUrl.pathname === '/' || indexUrl.pathname === '/index.html' || isApplicationPage || isElectronLayoutPage)
+  const runtimeConfig = {
+    platform: request?.platform === 'remote' ? 'remote' : 'electron',
+    workspaceUri: getWorkspaceUri(request?.url || url),
+    ...(isApplicationPage && request?.platform === 'remote' ? { preloadWorkers: applicationPagePreloadWorkers } : {}),
   }
-  if (url === '/') {
-    content = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(content, { platform: 'electron' })
+  if (isAppIndex) {
+    let html = content.toString()
+    if (!Platform.isProduction) {
+      html = html.replace('    <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />\n', '')
+      if (runtimeConfig.platform === 'electron') {
+        // Packaged builds serve the prebuilt page for each layout instead.
+        html = getElectronLayoutHtml(html, getElectronLayout(indexUrl.href))
+      }
+    }
+    content = await AddCustomPathsToIndexHtml.addCustomPathsToIndexHtml(html, runtimeConfig)
   }
   if (typeof content === 'string') {
     content = Buffer.from(content)

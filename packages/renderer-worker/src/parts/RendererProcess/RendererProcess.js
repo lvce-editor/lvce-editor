@@ -39,8 +39,16 @@ export const invoke = (method, ...params) => {
   return RendererFrameScheduler.invoke(method, ...params)
 }
 
+export const sendMultipleImmediately = (commands) => {
+  return RendererFrameScheduler.sendMultipleImmediately(commands)
+}
+
 export const invokeAndTransfer = (method, ...params) => {
   return RendererFrameScheduler.invokeAndTransfer(method, ...params)
+}
+
+export const handleQuickPickExtensionHostMessagePort = (messagePort) => {
+  return PlainMessagePortRpc.create({ commandMap: CommandMapRef.commandMapRef, messagePort })
 }
 
 export const sendAndTransfer = (message, transferables) => {

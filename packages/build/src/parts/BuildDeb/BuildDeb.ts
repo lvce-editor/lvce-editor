@@ -13,25 +13,27 @@ import * as Mkdir from '../Mkdir/Mkdir.ts'
 import * as Path from '../Path/Path.ts'
 import * as Process from '../Process/Process.ts'
 import * as Remove from '../Remove/Remove.ts'
+import * as RemoveRipgrepFiles from '../RemoveRipgrepFiles/RemoveRipGrepFiles.ts'
 import * as Rename from '../Rename/Rename.ts'
 import * as Replace from '../Replace/Replace.ts'
 import * as Stat from '../Stat/Stat.ts'
 import * as Symlink from '../Symlink/Symlink.ts'
 import * as Template from '../Template/Template.ts'
 import * as Version from '../Version/Version.ts'
+import * as WriteDebianMaintainerScripts from '../WriteDebianMaintainerScripts/WriteDebianMaintainerScripts.ts'
 
-const bundleElectronMaybe = async ({ product, version, shouldRemoveUnusedLocales, arch = ArchType.Amd64, platform, target }) => {
+const bundleElectronMaybe = async ({ product, version, shouldRemoveUnusedLocales, arch = ArchType.Amd64, platform, target, memoryOptimized }) => {
   // if (existsSync(Path.absolute(`packages/build/.tmp/electron-bundle`))) {
   //   console.info('[electron build skipped]')
   //   return
   // }
   const { build } = await import('../BundleElectronApp/BundleElectronApp.ts')
   // @ts-ignore
-  await build({ product, version, shouldRemoveUnusedLocales, arch, platform, target })
+  await build({ product, version, shouldRemoveUnusedLocales, arch, platform, target, memoryOptimized })
 }
 
-const copyElectronResult = async ({ product, version, arch, debArch, platform, target }) => {
-  await bundleElectronMaybe({ product, version, shouldRemoveUnusedLocales: true, arch, platform, target })
+const copyElectronResult = async ({ product, version, arch, debArch, platform, target, memoryOptimized }) => {
+  await bundleElectronMaybe({ product, version, shouldRemoveUnusedLocales: true, arch, platform, target, memoryOptimized })
   await Copy.copy({
     from: `packages/build/.tmp/electron-bundle/${arch}`,
     to: `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}`,
@@ -47,8 +49,18 @@ const copyElectronResult = async ({ product, version, arch, debArch, platform, t
   await Template.write('linux_cli_js', `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/bin/cli.js`, {
     '@@APPLICATION_NAME@@': product.applicationName,
   })
-  await Remove.remove(
-    `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/packages/shared-process/node_modules/@lvce-editor/ripgrep`,
+  await Mkdir.mkdir(`packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/packages/server/src`)
+  await Copy.copyFile({
+    from: 'packages/server/src/argvConfig.js',
+    to: `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/packages/server/src/argvConfig.js`,
+  })
+  await Copy.copy({
+    from: 'packages/shared-process/node_modules/@lvce-editor/jsonc-parser',
+    to: `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/packages/server/node_modules/@lvce-editor/jsonc-parser`,
+    dereference: true,
+  })
+  await RemoveRipgrepFiles.removeRipGrepPackages(
+    `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/packages/shared-process`,
   )
   await Replace.replace({
     path: `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/packages/shared-process/node_modules/@lvce-editor/search-process/dist/index.js`,
@@ -67,7 +79,7 @@ const copyMetaFiles = async ({ product, version, debArch }) => {
     '@@NAME_LONG@@': product.nameLong,
     '@@NAME_SHORT@@': product.nameShort,
     '@@NAME@@': product.applicationName,
-    '@@EXEC@@': `/usr/lib/${product.applicationName}/${product.applicationName} %U`,
+    '@@EXEC@@': `/usr/bin/${product.applicationName} %U`,
     '@@ICON@@': product.applicationName,
     '@@URL_PROTOCOL@@': product.applicationName,
     '@@SUMMARY@@': product.linuxSummary,
@@ -103,6 +115,14 @@ const copyMetaFiles = async ({ product, version, debArch }) => {
     '@@MAINTAINER@@': product.linuxMaintainer,
     '@@DEPENDS@@': depends,
     '@@RECOMMENDS@@': recommends,
+  })
+  const commitHash = await WriteDebianMaintainerScripts.getStaticCommitHash(
+    `packages/build/.tmp/linux/deb/${debArch}/app/usr/lib/${product.applicationName}/resources/app/static`,
+  )
+  await WriteDebianMaintainerScripts.writeDebianMaintainerScripts({
+    applicationName: product.applicationName,
+    commitHash,
+    controlPath: `packages/build/.tmp/linux/deb/${debArch}/DEBIAN`,
   })
 
   // TODO include electron/chromium licenses here? They are already at <appName>/Licenses.chromium.html
@@ -203,7 +223,7 @@ const cleanup = async ({ debArch }) => {
   await Remove.remove(cwd)
 }
 
-export const build = async ({ product, arch, target }) => {
+export const build = async ({ product, arch, target, memoryOptimized = false }) => {
   const platform = 'linux'
   if (arch === ArchType.ArmHf) {
     arch = ArchType.Armv7l
@@ -221,7 +241,7 @@ export const build = async ({ product, arch, target }) => {
   console.timeEnd('cleanup')
 
   console.time('copyElectronResult')
-  await copyElectronResult({ product, version, arch, debArch, platform, target })
+  await copyElectronResult({ product, version, arch, debArch, platform, target, memoryOptimized })
   console.timeEnd('copyElectronResult')
 
   console.time('copyMetaFiles')

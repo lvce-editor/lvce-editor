@@ -1,15 +1,22 @@
+import * as AreEventListenersEqual from '../AreEventListenersEqual/AreEventListenersEqual.ts'
+import * as AiNativeLayout from '../AiNativeLayout/AiNativeLayout.ts'
+import * as RuntimeConfig from '../RuntimeConfig/RuntimeConfig.ts'
 import * as HtmlPreviewUrl from '../HtmlPreviewUrl/HtmlPreviewUrl.js'
 import * as BrowserFullWidth from '../BrowserFullWidth/BrowserFullWidth.js'
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
+import { boardViewId, getIdePath, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
 import * as AutoUpdateType from '../AutoUpdateType/AutoUpdateType.js'
-import * as ChatViewWorker from '../ChatViewWorker/ChatViewWorker.js'
+import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
+import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
+import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
+import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
 import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
@@ -21,6 +28,7 @@ import * as LayoutKeys from '../LayoutKeys/LayoutKeys.js'
 import * as LayoutModules from '../LayoutModules/LayoutModules.ts'
 import * as MenuEntriesState from '../MenuEntriesState/MenuEntriesState.js'
 import * as Location from '../Location/Location.js'
+import { state as locationState } from '../LocationState/LocationState.js'
 import * as PanelWorker from '../PanelWorker/PanelWorker.js'
 import * as OpenTextSearch from '../OpenTextSearch/OpenTextSearch.ts'
 import * as Platform from '../Platform/Platform.js'
@@ -33,6 +41,7 @@ import * as RenderMainAreaPending from '../RenderMainAreaPending/RenderMainAreaP
 import { reorderCommands } from '../ReorderCommands/ReorderCommands.js'
 import * as SashType from '../SashType/SashType.js'
 import * as SaveState from '../SaveState/SaveState.js'
+import * as Workspace from '../Workspace/Workspace.js'
 import * as SideBarLocationType from '../SideBarLocationType/SideBarLocationType.js'
 import * as SourceControlWorker from '../SourceControlWorker/SourceControlWorker.js'
 import * as StatusBarWorker from '../StatusBarWorker/StatusBarWorker.js'
@@ -46,14 +55,24 @@ import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 import * as UpdateDynamicFocusContext from '../UpdateDynamicFocusContext/UpdateDynamicFocusContext.js'
 import * as ViewletModule from '../ViewletModule/ViewletModule.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
+import * as ViewletModuleMap from '../ViewletModuleMap/ViewletModuleMap.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
-import * as Workspace from '../Workspace/Workspace.js'
 import type { WorkspaceRefresh } from '../WorkspaceChanges/WorkspaceChanges.ts'
 import { getPoints } from './LayoutPoints.ts'
 import type { LayoutState, LayoutStateResult, SideBarFocusModeLayoutStateSnapshot } from './LayoutState.ts'
 
 const mainMinWidth = 100
+const defaultPanelHeight = 400
 const defaultSecondarySideBarViewletId = 'chat2.views.chat'
+
+const isChatRoute = (uid: number): boolean => {
+  const applicationId = ApplicationRegistry.getOwner(uid)
+  if (applicationId !== undefined && !ApplicationRegistry.isOpen(applicationId)) {
+    return false
+  }
+  const { href } = applicationId === undefined ? locationState : ApplicationRegistry.get(applicationId)
+  return URL.canParse(href) && isChatPath(new URL(href).pathname)
+}
 
 const getTwoPreviewAreasWidth = (state: LayoutState): number => {
   return state.previewOrientation === PreviewOrientation.Vertical ? state.windowWidth / 2 : state.windowWidth / 3
@@ -96,9 +115,12 @@ const toUserInfo = (state) => {
   }
 }
 
-const toFilteredUserInfo = (state: LayoutState, options: { readonly includeTokenUsage?: boolean } = {}) => {
+const toFilteredUserInfo = (state: LayoutState, options: { readonly includeAccessToken?: boolean; readonly includeTokenUsage?: boolean } = {}) => {
   const { includeTokenUsage = true } = options
-  const info = toUserInfo(state)
+  const info = {
+    ...toUserInfo(state),
+    ...(options.includeAccessToken && { authAccessToken: AuthAccessToken.get(state.uid) }),
+  }
   if (!includeTokenUsage) {
     delete info.userUsedTokens
   }
@@ -251,6 +273,32 @@ export const create = (id: number): LayoutState => {
   }
 }
 
+export const handleWorkspaceProgress = (state: LayoutState, progress: { readonly id: number; readonly message: string }): LayoutState => {
+  if (state.workspaceProgressId === progress.id && state.workspaceProgressMessage === progress.message) {
+    return state
+  }
+  const isNewProgress = state.workspaceProgressId !== progress.id
+  return {
+    ...state,
+    workspaceProgressId: progress.message ? progress.id : undefined,
+    workspaceProgressMessage: progress.message,
+    workspaceProgressKind: progress.message
+      ? isNewProgress
+        ? progress.message.startsWith('Starting Dev Containers for ')
+          ? 'container'
+          : undefined
+        : state.workspaceProgressKind
+      : undefined,
+  }
+}
+
+export const handleCancelWorkspaceProgress = (state: LayoutState): LayoutState => {
+  if (typeof state.workspaceProgressId === 'number') {
+    Workspace.cancelProgress(state.workspaceProgressId)
+  }
+  return state
+}
+
 export const setMountedViewlets = (state: LayoutState, sourceUid: number, viewletUids: readonly number[]): LayoutStateResult => {
   Assert.number(sourceUid)
   Assert.array(viewletUids)
@@ -273,6 +321,7 @@ export const saveState = (state: LayoutState) => {
     activityBarVisible,
     panelHeight,
     panelVisible,
+    panelView,
     previewUri,
     previewViewletId,
     previewVisible,
@@ -295,9 +344,12 @@ export const saveState = (state: LayoutState) => {
     panelAlignment,
   } = stateToSave
   return {
+    aiNativeLayout: state.aiNativeLayout === true,
+    aiNativeActivityBarVisible: state.aiNativeActivityBarVisible ?? true,
     activityBarVisible,
     panelHeight,
     panelVisible,
+    panelView,
     panelAlignment,
     previewUri,
     previewViewletId,
@@ -331,6 +383,18 @@ const getSideBarLocationType = () => {
   }
 }
 
+const isPanelAlignment = (value: unknown): value is LayoutState['panelAlignment'] => {
+  return value === 'center' || value === 'justify' || value === 'left' || value === 'right'
+}
+
+const getConfiguredPanelAlignment = (savedPanelAlignment: LayoutState['panelAlignment']) => {
+  const preference = Preferences.get('workbench.panel.alignment')
+  if (preference === undefined) {
+    return savedPanelAlignment
+  }
+  return isPanelAlignment(preference) ? preference : 'justify'
+}
+
 const getSavedPoints = (savedState) => {
   if (!savedState) {
     return {
@@ -345,8 +409,8 @@ const getSavedPoints = (savedState) => {
       secondaryPreviewWidth: 0,
       secondaryPreviewVisible: false,
       panelVisible: false,
-      panelHeight: 0,
-      panelAlignment: 'justify' as const,
+      panelHeight: defaultPanelHeight,
+      panelAlignment: getConfiguredPanelAlignment('justify'),
     }
   }
   const {
@@ -362,7 +426,7 @@ const getSavedPoints = (savedState) => {
     secondaryPreviewVisible,
     panelVisible,
     panelHeight,
-    panelAlignment,
+    panelAlignment: savedPanelAlignment,
   } = savedState
 
   return {
@@ -377,8 +441,8 @@ const getSavedPoints = (savedState) => {
     secondaryPreviewWidth: secondaryPreviewWidth ?? 0,
     secondaryPreviewVisible: secondaryPreviewVisible ?? false,
     panelVisible: panelVisible ?? false,
-    panelHeight: panelHeight ?? 160,
-    panelAlignment: panelAlignment === 'center' || panelAlignment === 'left' || panelAlignment === 'right' ? panelAlignment : 'justify',
+    panelHeight: panelHeight ?? defaultPanelHeight,
+    panelAlignment: getConfiguredPanelAlignment(isPanelAlignment(savedPanelAlignment) ? savedPanelAlignment : 'justify'),
   }
 }
 
@@ -393,6 +457,13 @@ const getSavedSideBarView = (savedState) => {
   return ViewletModuleId.Explorer
 }
 
+const getSavedPanelView = (savedState) => {
+  if (savedState && typeof savedState.panelView === 'string' && savedState.panelView) {
+    return savedState.panelView
+  }
+  return ViewletModuleId.Problems
+}
+
 const getSavedSecondarySideBarView = (savedState) => {
   if (savedState && savedState.secondarySideBarView && typeof savedState.secondarySideBarView === 'string') {
     if (savedState.secondarySideBarView === ViewletModuleId.Chat) {
@@ -403,9 +474,16 @@ const getSavedSecondarySideBarView = (savedState) => {
   return defaultSecondarySideBarViewletId
 }
 
+const migrateLegacyChatViewletId = (viewletId: string): string => {
+  return viewletId === ViewletModuleId.Chat ? defaultSecondarySideBarViewletId : viewletId
+}
+
 const getSavedSecondarySideBarViewlets = (savedState): readonly string[] => {
   if (Array.isArray(savedState?.secondarySideBarViewlets)) {
-    const viewlets = savedState.secondarySideBarViewlets.filter((viewletId) => typeof viewletId === 'string')
+    const viewlets = savedState.secondarySideBarViewlets
+      .filter((viewletId) => typeof viewletId === 'string')
+      .map((viewletId) => migrateLegacyChatViewletId(viewletId))
+      .filter((viewletId, index, all) => all.indexOf(viewletId) === index)
     const savedView = savedState.secondarySideBarView
     const isSavedDefaultChatView = savedView === ViewletModuleId.Chat || savedView === defaultSecondarySideBarViewletId
     if (!viewlets.includes(defaultSecondarySideBarViewletId) && isSavedDefaultChatView) {
@@ -464,6 +542,15 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const { windowWidth, windowHeight } = bounds
   const sideBarLocation = getSideBarLocationType()
   const restore = savedState?.restore !== false
+  const isStandalone = bounds.isStandalone === true
+  const standaloneMobile = restore && isStandalone && windowWidth <= 600
+  const { initialLayoutMode } = savedState
+  const chatRoute = restore && initialLayoutMode === undefined && isChatRoute(state.uid)
+  const useAiNativeLayout =
+    restore &&
+    (initialLayoutMode === 'board' ||
+      initialLayoutMode === 'chat' ||
+      (initialLayoutMode !== 'ide' && (savedState.aiNativeLayout === true || standaloneMobile || chatRoute)))
   const stateToRestore = restore ? savedState : undefined
   const {
     panelHeight,
@@ -482,10 +569,19 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   } = getSavedPoints(stateToRestore)
   const savedSecondaryView = getSavedSecondarySideBarView(stateToRestore)
   const savedPrimaryView = getSavedSideBarView(stateToRestore)
+  const replaceAiNativeView =
+    initialLayoutMode === 'ide' &&
+    stateToRestore?.aiNativeLayout === true &&
+    (savedPrimaryView === boardViewId || savedPrimaryView === defaultSecondarySideBarViewletId)
   const savedView =
-    savedPrimaryView === defaultSecondarySideBarViewletId && savedSecondaryView === defaultSecondarySideBarViewletId
-      ? ViewletModuleId.Explorer
-      : savedPrimaryView
+    standaloneMobile || chatRoute
+      ? defaultSecondarySideBarViewletId
+      : replaceAiNativeView ||
+          (savedState.aiNativeLayout !== true &&
+            savedPrimaryView === defaultSecondarySideBarViewletId &&
+            savedSecondaryView === defaultSecondarySideBarViewletId)
+        ? ViewletModuleId.Explorer
+        : savedPrimaryView
   const savedSecondaryViewlets = getSavedSecondarySideBarViewlets(stateToRestore)
   const previewUri = stateToRestore?.previewUri || ''
   const previewViewletId = getSavedPreviewViewletId(stateToRestore)
@@ -494,6 +590,7 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const titleBarless = state.platform === PlatformType.Electron && Preferences.get('window.titleBarless.enabled') === true
   const intermediateState: LayoutState = {
     ...state,
+    isStandalone,
     activityBarVisible: true,
     activityBarWidth: 48,
     mainVisible: true,
@@ -504,14 +601,17 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     sideBarMaxWidth: 9999999,
     secondarySideBarMaxWidth: 9999999,
     panelVisible,
+    panelView: getSavedPanelView(stateToRestore),
 
     sideBarMinWidth: 170,
     secondarySideBarMinWidth: 220,
-    sideBarVisible,
+    sideBarVisible: standaloneMobile || sideBarVisible,
     sideBarWidth,
     secondarySideBarVisible,
     secondarySideBarWidth,
-    statusBarHeight: 20,
+    // Must match the .StatusBar height in static/css/parts/ViewletStatusBar.css,
+    // otherwise views next to the status bar are sized taller than their DOM box.
+    statusBarHeight: 23,
     statusBarVisible: true,
     previewVisible,
     previewHeight: previewHeight || 350,
@@ -555,19 +655,74 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     secondarySideBarViewlets: savedSecondaryViewlets,
     workbenchVisible: true,
     initial: false,
+    ...RuntimeConfig.runtimeConfig.initialLayout,
   }
   // TODO get side bar min width from preferences
+  if (savedState.detachedEditor === true) {
+    return getPoints(
+      {
+        ...intermediateState,
+        activityBarVisible: false,
+        activityBarSashVisible: false,
+        sideBarVisible: false,
+        sideBarSashVisible: false,
+        secondarySideBarVisible: false,
+        panelVisible: false,
+        panelSashVisible: false,
+        previewVisible: false,
+        previewSashVisible: false,
+        secondaryPreviewVisible: false,
+        secondaryPreviewSashVisible: false,
+        statusBarVisible: false,
+        restore: false,
+      },
+      sideBarLocation,
+    )
+  }
   const newState = getPoints(intermediateState, sideBarLocation)
-  return newState
+  if (!useAiNativeLayout) {
+    return newState
+  }
+  const aiNativeState = getPoints(
+    {
+      ...newState,
+      aiNativeActivityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
+      aiNativeLayout: true,
+      aiNativeLayoutExited: false,
+      sideBarView:
+        initialLayoutMode === 'board' ? boardViewId : initialLayoutMode === 'chat' ? defaultSecondarySideBarViewletId : newState.sideBarView,
+      activityBarVisible: stateToRestore?.aiNativeActivityBarVisible ?? true,
+      titleBarVisible: false,
+      statusBarVisible: false,
+      sideBarFocusMode: true,
+      sideBarFocusModeLayout: getSideBarFocusModeLayoutSnapshot(newState),
+      sideBarFocusModeTarget: 'primary',
+    },
+    sideBarLocation,
+  )
+  return aiNativeState
 }
 
-const show = async (state: LayoutState, module, currentViewletId, restore?: boolean) => {
+export const contentLoaded = async (state: LayoutState): Promise<any[]> => {
+  if (state.aiNativeLayout) {
+    await ColorTheme.setAiNativeLayout(true, false)
+  }
+  return []
+}
+
+const show = async (state: LayoutState, module, currentViewletId, restore?: boolean, fileReferenceUri?: string | null) => {
   if (state.browserFullWidth) {
     const restored = await BrowserFullWidth.leave(state)
-    const result = await show(restored.newState, module, currentViewletId, restore)
+    const result = await show(restored.newState, module, currentViewletId, restore, fileReferenceUri)
     return { newState: result.newState, commands: [...restored.commands, ...result.commands] }
   }
-  if (state.sideBarFocusMode && module !== LayoutModules.SideBar && module !== LayoutModules.StatusBar && module !== LayoutModules.TitleBar) {
+  if (
+    state.sideBarFocusMode &&
+    module !== LayoutModules.SideBar &&
+    module !== LayoutModules.StatusBar &&
+    module !== LayoutModules.TitleBar &&
+    !(state.aiNativeLayout && module === LayoutModules.ActivityBar)
+  ) {
     return {
       newState: state,
       commands: [],
@@ -585,6 +740,9 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   const intermediateState: LayoutState = getPoints({
     ...state,
     [kVisible]: true,
+    // A hidden panel's computed height is 0, so reopening it needs the default height.
+    ...(module === LayoutModules.Panel && !state.panelHeight ? { panelHeight: defaultPanelHeight } : {}),
+    ...(state.aiNativeLayout && module === LayoutModules.ActivityBar ? { aiNativeActivityBarVisible: true } : {}),
     ...(module === LayoutModules.Preview ? { previewSashVisible: true } : {}),
     ...(module === LayoutModules.SecondaryPreview ? { secondaryPreviewSashVisible: true } : {}),
     ...(module === LayoutModules.SideBar ? { sideBarSashVisible: true } : {}),
@@ -621,7 +779,8 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   const viewlet = {
     disposed: false,
     getModule: ViewletModule.load,
-    args: module === LayoutModules.SideBar && currentViewletId ? [currentViewletId] : [],
+    args:
+      module === LayoutModules.SideBar && currentViewletId ? [currentViewletId, ...(fileReferenceUri === undefined ? [] : [fileReferenceUri])] : [],
     id: viewletModuleId,
     type: 0,
     // @ts-ignore
@@ -637,6 +796,9 @@ const show = async (state: LayoutState, module, currentViewletId, restore?: bool
   }
   const restoreState: any = shouldRestore ? undefined : { restore: false }
   const commands = await ViewletManager.load(viewlet, false, shouldRestore, restoreState)
+  if (module === LayoutModules.ActivityBar && state.aiNativeLayout) {
+    commands.push(...(await setActivityBarAiNativeLayout(childUid, true)))
+  }
   addPreviewBoundsCommand(commands, childUid, intermediateState, module)
   if (commands) {
     // commands.push(['Viewlet.append', uid, childUid])
@@ -671,6 +833,9 @@ const setActivityBarAiNativeLayout = async (activityBarId: number, enabled: bool
 }
 
 const renderSideBarActivityBarCommands = async (activityBarId: number, sideBarView: string, sideBarVisible: boolean) => {
+  if (activityBarId === -1) {
+    return []
+  }
   await ActivityBarWorker.invoke('ActivityBar.handleSideBarStateChange', activityBarId, sideBarView, sideBarVisible)
   return renderActivityBarCommands(activityBarId)
 }
@@ -712,26 +877,20 @@ const renderActivityBarAuthCommands = async (state: LayoutState) => {
   if (activityBarId === -1) {
     return []
   }
-  await ActivityBarWorker.invoke('ActivityBar.setUserLoginState', activityBarId, toActivityBarUserLoginState(userState), toFilteredUserInfo(state))
+  await ActivityBarWorker.invoke(
+    'ActivityBar.setUserLoginState',
+    activityBarId,
+    toActivityBarUserLoginState(userState),
+    toFilteredUserInfo(state),
+    Product.getProductNameLong(),
+  )
   const diffResult = await ActivityBarWorker.invoke('ActivityBar.diff2', activityBarId)
   return ActivityBarWorker.invoke('ActivityBar.render2', activityBarId, diffResult)
 }
 
-const renderChatAuthCommands = async (state: LayoutState) => {
-  if (state.secondarySideBarId === -1 || state.secondarySideBarView !== ViewletModuleId.Chat) {
-    return []
-  }
-  await ChatViewWorker.invoke('Chat.handleAuthStateChange', state.secondarySideBarId, {
-    ...toUserInfo(state),
-    authAccessToken: AuthAccessToken.get(state.uid),
-  })
-  const diffResult = await ChatViewWorker.invoke('Chat.diff2', state.secondarySideBarId)
-  return ChatViewWorker.invoke('Chat.render2', state.secondarySideBarId, diffResult)
-}
-
 const getAuthFanoutCommands = async (state: LayoutState) => {
-  const [activityBarCommands, chatCommands] = await Promise.all([renderActivityBarAuthCommands(state), renderChatAuthCommands(state)])
-  return [...(Array.isArray(activityBarCommands) ? activityBarCommands : []), ...(Array.isArray(chatCommands) ? chatCommands : [])]
+  const activityBarCommands = await renderActivityBarAuthCommands(state)
+  return Array.isArray(activityBarCommands) ? activityBarCommands : []
 }
 
 const toggle = (state: LayoutState, module: LayoutModules.LayoutModule, moduleId?: any) => {
@@ -788,13 +947,23 @@ export const enterSideBarFocusMode = async (
   const newState = getPoints({
     ...state,
     aiNativeLayout,
+    ...(aiNativeLayout
+      ? {
+          aiNativeActivityBarVisible: state.aiNativeActivityBarVisible ?? true,
+          activityBarVisible: state.aiNativeActivityBarVisible ?? true,
+        }
+      : {}),
     aiNativeLayoutExited: false,
+    aiNativeLayoutExitedViewUid: undefined,
     ...(aiNativeLayout ? { titleBarVisible: false, statusBarVisible: false } : {}),
     sideBarFocusMode: true,
     sideBarFocusModeLayout: getSideBarFocusModeLayoutSnapshot(state),
     sideBarFocusModeTarget: target,
   })
   const activityBarCommands = aiNativeLayout ? await setActivityBarAiNativeLayout(newState.activityBarId, true) : []
+  if (aiNativeLayout) {
+    await ColorTheme.setAiNativeLayout(true)
+  }
   return {
     newState,
     commands: [...activityBarCommands, ...(await getResizeCommands(state, newState))],
@@ -808,31 +977,75 @@ export const leaveSideBarFocusMode = async (state: LayoutState): Promise<LayoutS
       commands: [],
     }
   }
-  const newState = getPoints({
+  const settingsResult = await AiNativeLayout.closeSettings(state)
+  state = settingsResult.newState
+  const exitedSideBarId = state.sideBarFocusModeTarget === 'secondary' ? state.secondarySideBarId : state.sideBarId
+  const exitedViewUid = ViewletStates.getInstance(exitedSideBarId)?.state.childUid
+  let newState = getPoints({
     ...state,
     ...state.sideBarFocusModeLayout,
     aiNativeLayout: false,
     aiNativeLayoutExited: state.aiNativeLayout,
+    aiNativeLayoutExitedViewUid: state.aiNativeLayout ? exitedViewUid : undefined,
     sideBarFocusMode: false,
     sideBarFocusModeLayout: undefined,
     sideBarFocusModeTarget: 'primary',
   })
-  const activityBarCommands = state.aiNativeLayout ? await setActivityBarAiNativeLayout(newState.activityBarId, false) : []
-  return {
-    newState,
-    commands: [...activityBarCommands, ...(await getResizeCommands(state, newState))],
+  const restoredCommands: any[] = [...settingsResult.commands]
+  // Cold AI-native startup skips hidden parts. Create their roots before the
+  // restored layout references them; resizing only handles existing instances.
+  for (const module of [
+    LayoutModules.Main,
+    LayoutModules.ActivityBar,
+    LayoutModules.SideBar,
+    LayoutModules.SecondarySideBar,
+    LayoutModules.TitleBar,
+    LayoutModules.StatusBar,
+    LayoutModules.Panel,
+    LayoutModules.Preview,
+    LayoutModules.SecondaryPreview,
+  ]) {
+    if (!newState[module.kVisible] || newState[module.kId] !== -1) continue
+    const result = await show({ ...newState, [module.kVisible]: false }, module, module === LayoutModules.SideBar ? newState.sideBarView : undefined)
+    newState = result.newState
+    restoredCommands.push(...result.commands)
   }
+  const activityBarCommands = state.aiNativeLayout ? await setActivityBarAiNativeLayout(newState.activityBarId, false) : []
+  if (state.aiNativeLayout) {
+    await ColorTheme.setAiNativeLayout(false)
+  }
+  const commands = [...restoredCommands, ...activityBarCommands, ...(await getResizeCommands(state, newState))]
+  if (state.platform === PlatformType.Electron && state.aiNativeLayout) {
+    const badgeResult = await refreshSourceControlBadgeCount(newState)
+    newState = badgeResult.newState
+    commands.push(...badgeResult.commands)
+  }
+  return { newState, commands }
 }
 
-export const showSideBar = async (state: LayoutState, moduleId?: string, restore?: boolean): Promise<LayoutStateResult> => {
+export const showSideBar = async (
+  state: LayoutState,
+  moduleId?: string,
+  restore?: boolean,
+  fileReferenceUri?: string | null,
+): Promise<LayoutStateResult> => {
   const { restore: defaultRestore, sideBarView: currentSideBarView } = state
   const shouldRestore = restore ?? defaultRestore
   const sideBarView = moduleId || currentSideBarView || ViewletModuleId.Explorer
+  if (state.applicationId === undefined && state.sideBarView === boardViewId && sideBarView !== boardViewId) {
+    await Workspace.resumeDeferredWorkspace()
+  }
   if (state.sideBarVisible) {
     const switchResult =
-      state.sideBarView === sideBarView
+      state.sideBarView === sideBarView && fileReferenceUri === undefined
         ? { newState: state, commands: [] }
-        : await callGlobalEvent(state, 'handleSideBarViewletChange', sideBarView, shouldRestore)
+        : await callGlobalEvent(
+            state,
+            'handleSideBarViewletChange',
+            sideBarView,
+            shouldRestore,
+            ...(fileReferenceUri === undefined ? [] : [fileReferenceUri]),
+          )
     const newState = {
       ...switchResult.newState,
       sideBarView,
@@ -845,7 +1058,7 @@ export const showSideBar = async (state: LayoutState, moduleId?: string, restore
     }
   }
   const sideBarState = sideBarView === state.sideBarView ? state : { ...state, sideBarView }
-  const { newState, commands } = await show(sideBarState, LayoutModules.SideBar, sideBarView, shouldRestore)
+  const { newState, commands } = await show(sideBarState, LayoutModules.SideBar, sideBarView, shouldRestore, fileReferenceUri)
   const activityBarCommands = await renderSideBarActivityBarCommands(newState.activityBarId, sideBarView, true)
   return {
     newState: {
@@ -857,8 +1070,30 @@ export const showSideBar = async (state: LayoutState, moduleId?: string, restore
   }
 }
 
+export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
+  if (!state.aiNativeLayout || state.sideBarView !== boardViewId) {
+    return { newState: state, commands: [] }
+  }
+  const explorer = await showSideBar(state, ViewletModuleId.Explorer, true)
+  const ide = await leaveSideBarFocusMode(explorer.newState)
+  const url = new URL(await Location.getHref())
+  if (isBoardPath(url.pathname)) {
+    if (url.searchParams.get('layout') === 'board') {
+      url.searchParams.delete('layout')
+    }
+    await Location.setPathName(getIdePath(url.pathname) + url.search)
+  }
+  return { newState: ide.newState, commands: [...explorer.commands, ...ide.commands] }
+}
+
 const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState; commands: any }> => {
-  if (state.sideBarFocusMode && module !== LayoutModules.SideBar && module !== LayoutModules.StatusBar && module !== LayoutModules.TitleBar) {
+  if (
+    state.sideBarFocusMode &&
+    module !== LayoutModules.SideBar &&
+    module !== LayoutModules.StatusBar &&
+    module !== LayoutModules.TitleBar &&
+    !(state.aiNativeLayout && module === LayoutModules.ActivityBar)
+  ) {
     return {
       newState: state,
       commands: [],
@@ -871,6 +1106,7 @@ const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState
   const newState = getPoints({
     ...state,
     [kVisible]: false,
+    ...(state.aiNativeLayout && module === LayoutModules.ActivityBar ? { aiNativeActivityBarVisible: false } : {}),
     ...(module === LayoutModules.Preview
       ? {
           previewActionsEventListeners: [],
@@ -929,6 +1165,12 @@ export const hideSideBar = async (state: LayoutState) => {
 }
 
 export const toggleSideBar = (state: LayoutState) => {
+  if (state.aiNativeLayout) {
+    return Command.execute('ExtensionHost.executeCommand', 'chat2.toggleSessionsList').then(() => ({
+      newState: state,
+      commands: [],
+    }))
+  }
   if (state.sideBarFocusMode) {
     return hideSideBar(state)
   }
@@ -1129,6 +1371,25 @@ export const openIntegratedTerminal = async (state: LayoutState, cwd: string): P
   return showPanel(state, ViewletModuleId.Terminals, cwd)
 }
 
+export const runInTerminal = async (
+  state: LayoutState,
+  execution: { readonly command: string; readonly args: readonly string[]; readonly cwd: string },
+): Promise<LayoutStateResult> => {
+  Assert.object(execution)
+  Assert.string(execution.command)
+  Assert.string(execution.cwd)
+  Assert.array(execution.args)
+  const options = { command: execution.command, args: [...execution.args], cwd: execution.cwd, keepOpen: true }
+  // Await the panel DOM before creating and focusing the process terminal.
+  await Viewlet.executeViewletCommand(state.uid, 'showPanel', ViewletModuleId.Terminals)
+  if (state.applicationId === undefined) {
+    await Command.execute('Terminals.addTerminal', execution.cwd, options)
+  } else {
+    await ViewletManager.executeForApplication(state.applicationId, 'Terminals.addTerminal', execution.cwd, options)
+  }
+  return { newState: state, commands: [] }
+}
+
 export const openProblems = async (state: LayoutState, filterValue?: string): Promise<LayoutStateResult> => {
   const result = await showPanel(state, ViewletModuleId.Problems)
   if (filterValue !== undefined) {
@@ -1143,7 +1404,16 @@ export const openOutput = async (state: LayoutState, channelId?: string): Promis
   }
   // Commit the panel's DOM before updating the channel value in its toolbar.
   await Viewlet.executeViewletCommand(state.uid, 'showPanel', ViewletModuleId.Output, channelId)
-  await Command.execute('Output.selectChannel', channelId)
+  if (state.applicationId === undefined) {
+    await Command.execute('Output.selectChannel', channelId)
+  } else {
+    await ViewletManager.executeForApplication(state.applicationId, 'Output.selectChannel', channelId)
+  }
+  // Like VS Code, showing a specific output channel moves keyboard focus into its content.
+  const outputInstance = ViewletStates.getInstance(ViewletModuleId.Output, state.applicationId)
+  if (outputInstance) {
+    await RendererProcess.invoke('Viewlet.focusSelector', outputInstance.state.uid, '.OutputContent')
+  }
   return {
     newState: state,
     commands: [],
@@ -1675,16 +1945,23 @@ export const setActionsDom = (state: LayoutState, actionsDom: readonly unknown[]
   const actionsUidKey = secondary ? 'secondaryPreviewActionsUid' : 'previewActionsUid'
   const viewletId = secondary ? state.secondaryPreviewViewletId : state.previewViewletId
   if (actionsUid !== -1) {
+    // The listeners stored in state were registered when this actions root was created
+    // (every root gets a fresh uid), so only re-register when they actually changed.
+    const listenersChanged = !AreEventListenersEqual.areEventListenersEqual(currentEventListeners, nextEventListeners)
+    const commands: any[] = []
+    if (listenersChanged) {
+      commands.push(['Viewlet.registerEventListeners', actionsUid, nextEventListeners])
+    }
+    commands.push(['Viewlet.setDom2', actionsUid, actionsDom])
     return {
-      commands: [
-        ['Viewlet.registerEventListeners', actionsUid, nextEventListeners],
-        ['Viewlet.setDom2', actionsUid, actionsDom],
-      ],
+      commands,
       handled: true,
       renderParent: false,
-      statePatch: {
-        [actionsEventListenersKey]: nextEventListeners,
-      },
+      statePatch: listenersChanged
+        ? {
+            [actionsEventListenersKey]: nextEventListeners,
+          }
+        : {},
     }
   }
   if (actionsDom.length === 0) {
@@ -1731,6 +2008,7 @@ export const createViewlet = async (
       // @ts-ignore
       uri: uri,
       uid: editorUid,
+      deferLoadContentLater: args[0]?.deferLoadContentLater === true,
       show: false,
       focus: false,
       setBounds: false,
@@ -1740,7 +2018,7 @@ export const createViewlet = async (
       height: bounds.height,
       parentUid: -1,
       append: false,
-      args,
+      args: viewletModuleId === ViewletModuleId.ExtensionView ? [{ ...args[0], editorTab: true }, ...args.slice(1)] : args,
       applicationId: state.applicationId,
     },
     false,
@@ -1758,6 +2036,27 @@ export const renderMainAreaPending = async (state: LayoutState, uid: number) => 
     newState: state,
     commands: [],
   }
+}
+
+const addActionsRootCommands = (commands: any[], viewletModuleId: string, childUid: number, actionsUid: number): void => {
+  const actionsDomIndex = commands.findIndex(
+    (command) => (command[0] === 'Viewlet.send' && command[2] === 'setActionsDom') || (command[0] === 'Viewlet.setDom2' && command[1] === actionsUid),
+  )
+  const actionsDomCommand = commands[actionsDomIndex]
+  const reportedActionsDom = actionsDomIndex === -1 ? [] : actionsDomCommand[0] === 'Viewlet.setDom2' ? actionsDomCommand[2] : actionsDomCommand[3]
+  // Views without actions may report null.
+  const actionsDom = Array.isArray(reportedActionsDom) ? reportedActionsDom : []
+  const renderedActionsDom = actionsDom.length === 0 ? GetActionsVirtualDom.getActionsVirtualDom([]) : actionsDom
+  if (actionsDomIndex !== -1) {
+    commands.splice(actionsDomIndex, 1)
+  }
+  const eventsIndex = commands.findIndex((command) => command[0] === 'Viewlet.registerEventListeners')
+  const events = eventsIndex === -1 ? [] : commands[eventsIndex][2]
+  commands.push(['Viewlet.createFunctionalRoot', viewletModuleId, actionsUid, true])
+  if (events.length > 0) {
+    commands.push(['Viewlet.registerEventListeners', actionsUid, events])
+  }
+  commands.push(['Viewlet.setDom2', actionsUid, renderedActionsDom], ['Viewlet.setUid', actionsUid, childUid])
 }
 
 export const createPanelViewlet = async (
@@ -1795,22 +2094,82 @@ export const createPanelViewlet = async (
     focus,
     true,
   )
-  const actionsDomIndex = commands.findIndex(
-    (command) => (command[0] === 'Viewlet.send' && command[2] === 'setActionsDom') || (command[0] === 'Viewlet.setDom2' && command[1] === actionsUid),
+  addActionsRootCommands(commands, viewletModuleId, editorUid, actionsUid)
+  return {
+    newState: state,
+    commands,
+  }
+}
+
+const getSideBarChildModuleId = (moduleId: string): string => {
+  if (moduleId in ViewletModuleMap.map || !moduleId.includes('.')) {
+    return moduleId
+  }
+  return ViewletModuleId.ExtensionView
+}
+
+const defaultSideBarViewInfo = {
+  extensionId: '',
+  showHeader: true,
+}
+
+export const getSideBarViewInfo = async (state: LayoutState, moduleId: string) => {
+  if (getSideBarChildModuleId(moduleId) !== ViewletModuleId.ExtensionView) {
+    return defaultSideBarViewInfo
+  }
+  const view = await GetExtensionViews.getExtensionView(moduleId, state.applicationId)
+  return {
+    extensionId: view?.extensionId || '',
+    showHeader: view?.showSideBarHeader !== false,
+  }
+}
+
+export const getSideBarViewTitle = (state: LayoutState, childUid: number): string => {
+  const title = ViewletStates.getByUid(childUid)?.state?.title
+  return typeof title === 'string' ? title : ''
+}
+
+// Creates a view inside a side bar that is rendered by the panel worker. The side bar
+// references the view and its actions root; the worker disposes views it replaces.
+export const createSideBarViewlet = async (
+  state: LayoutState,
+  moduleId: string,
+  childUid: number,
+  actionsUid: number,
+  bounds: any,
+  focus = false,
+  args: readonly unknown[] = [],
+  restore = true,
+  parentUid = -1,
+) => {
+  const childModuleId = getSideBarChildModuleId(moduleId)
+  const commands = await ViewletManager.load(
+    {
+      getModule: ViewletModule.load,
+      id: childModuleId,
+      type: 0,
+      // @ts-ignore
+      uri: moduleId,
+      uid: childUid,
+      actionsUid,
+      show: false,
+      focus,
+      setBounds: false,
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      parentUid,
+      append: false,
+      args,
+      applicationId: state.applicationId,
+      shouldRenderEvents: false,
+    },
+    focus,
+    restore,
+    restore ? undefined : { restore: false },
   )
-  const actionsDomCommand = commands[actionsDomIndex]
-  const actionsDom = actionsDomIndex === -1 ? [] : actionsDomCommand[0] === 'Viewlet.setDom2' ? actionsDomCommand[2] : actionsDomCommand[3]
-  const renderedActionsDom = actionsDom.length === 0 ? GetActionsVirtualDom.getActionsVirtualDom([]) : actionsDom
-  if (actionsDomIndex !== -1) {
-    commands.splice(actionsDomIndex, 1)
-  }
-  const eventsIndex = commands.findIndex((command) => command[0] === 'Viewlet.registerEventListeners')
-  const events = eventsIndex === -1 ? [] : commands[eventsIndex][2]
-  commands.push(['Viewlet.createFunctionalRoot', viewletModuleId, actionsUid, true])
-  if (events.length > 0) {
-    commands.push(['Viewlet.registerEventListeners', actionsUid, events])
-  }
-  commands.push(['Viewlet.setDom2', actionsUid, renderedActionsDom], ['Viewlet.setUid', actionsUid, editorUid])
+  addActionsRootCommands(commands, moduleId, childUid, actionsUid)
   return {
     newState: state,
     commands,
@@ -1943,6 +2302,13 @@ export const loadPanelIfVisible = (state: LayoutState) => {
 
 export const loadActivityBarIfVisible = async (state: LayoutState) => {
   const updated = await loadIfVisible(state, LayoutModules.ActivityBar)
+  if (state.aiNativeLayout && updated.newState.activityBarId !== -1) {
+    const commands = await setActivityBarAiNativeLayout(updated.newState.activityBarId, true)
+    return {
+      ...updated,
+      commands: [...updated.commands, ...commands],
+    }
+  }
   return {
     ...updated,
   }
@@ -2315,7 +2681,7 @@ export const getResizeCommands = async (oldState: LayoutState, newState: LayoutS
       return [...activityBarCommands, ...resizeCommands]
     }),
   )
-  const commands = individualCommands.flat(1)
+  const commands = [...individualCommands.flat(1), ...(await AiNativeLayout.resizeSettings(newState))]
   return commands
 }
 
@@ -2490,9 +2856,29 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
   }
 }
 
+const scaleWidth = (width: number, scale: number): number => {
+  return width > 0 ? width * scale : width
+}
+
+// Visible preview areas keep their share of the window when it is resized,
+// e.g. a browser using half of the window still uses half after maximizing.
+const getPreviewWidthsForWindowWidth = (state: LayoutState, windowWidth: number) => {
+  const oldWindowWidth = state.windowWidth
+  if (state.browserFullWidth || !(oldWindowWidth > 0) || !(windowWidth > 0) || oldWindowWidth === windowWidth) {
+    return {}
+  }
+  const scale = windowWidth / oldWindowWidth
+  const scaleSecondaryPreview = state.secondaryPreviewVisible && state.secondaryPreviewPlacement !== 'bottomLeft'
+  return {
+    ...(state.previewVisible ? { previewWidth: scaleWidth(state.previewWidth, scale) } : {}),
+    ...(scaleSecondaryPreview ? { secondaryPreviewWidth: scaleWidth(state.secondaryPreviewWidth, scale) } : {}),
+  }
+}
+
 export const handleResize = async (state: LayoutState, windowWidth: number, windowHeight: number) => {
   const newState = getPoints({
     ...state,
+    ...getPreviewWidthsForWindowWidth(state, windowWidth),
     windowWidth,
     windowHeight,
   })
@@ -2520,14 +2906,30 @@ export const setExplicitBounds = async (state: LayoutState, width: number, heigh
   }
 }
 
-const handleFocusChange = (state, isFocused) => {
+// The title bar dims while the window is blurred. Its worker owns the DOM, so focus has to be sent to it.
+const getTitleBarWindowFocusCommands = async (applicationId, isFocused) => {
+  const titleBar = ViewletStates.getInstance(LayoutModules.TitleBar.moduleId, applicationId)
+  if (!titleBar) {
+    return []
+  }
+  const uid = titleBar.state.uid
+  await TitleBarWorker.invoke('TitleBar.setWindowFocused', uid, isFocused)
+  const diffResult = await TitleBarWorker.invoke('TitleBar.diff3', uid)
+  if (diffResult.length === 0) {
+    return []
+  }
+  return TitleBarWorker.invoke('TitleBar.render3', uid, diffResult)
+}
+
+const handleFocusChange = async (state, isFocused) => {
   const commands = getFocusChangeCommands(isFocused)
+  const titleBarCommands = await getTitleBarWindowFocusCommands(state.applicationId, isFocused)
   return {
     newState: {
       ...state,
       focused: isFocused,
     },
-    commands,
+    commands: [...commands, ...titleBarCommands],
   }
 }
 
@@ -2553,7 +2955,7 @@ const handleSashDoubleClickPanel = async (state: LayoutState) => {
     const newState = getPoints({
       ...state,
       panelVisible: true,
-      panelHeight: 200,
+      panelHeight: defaultPanelHeight,
     })
     const commands = await getResizeCommands(state, newState)
     return {
@@ -2655,9 +3057,10 @@ export const getPanelAlignment = (state: LayoutState): LayoutState['panelAlignme
 }
 
 export const setPanelAlignment = async (state: LayoutState, panelAlignment: LayoutState['panelAlignment']) => {
-  if (!['center', 'justify', 'left', 'right'].includes(panelAlignment)) {
+  if (!isPanelAlignment(panelAlignment)) {
     return { newState: state, commands: [] }
   }
+  await Preferences.update({ 'workbench.panel.alignment': panelAlignment })
   const newState = getPoints({ ...state, panelAlignment })
   const commands = await getResizeCommands(state, newState)
   return { newState, commands }
@@ -2699,13 +3102,26 @@ export const isSideBarVisible = (state: LayoutState) => {
   return sideBarVisible
 }
 
-export const getAllQuickPickMenuEntries = async () => {
+export const getAllQuickPickMenuEntries = async (state?: LayoutState, ifNonMatch?: string | null) => {
   const entries = MenuEntriesState.getAll()
   const autoUpdateType = await GetAutoUpdateType.getAutoUpdateType()
+  let commands = entries
   if (autoUpdateType === AutoUpdateType.Deb) {
-    return entries.filter((entry) => entry.id !== 'AutoUpdater.checkForUpdates')
+    commands = entries.filter((entry) => entry.id !== 'AutoUpdater.checkForUpdates')
   }
-  return entries
+  if (state?.aiNativeLayout && state.sideBarView === boardViewId) {
+    const extensionPicks = await ExtensionHostCommands.getCommands(assetDir, state.platform, state.applicationId, null)
+    if (!extensionPicks?.commands?.some(({ id }) => id === 'chat2.showIdeLayout')) {
+      commands = [...commands, { id: 'Layout.leaveBoardLayout', label: 'View: Open IDE Layout' }]
+    }
+  }
+  if (ifNonMatch === undefined) {
+    return commands
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify(commands))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return ifNonMatch === hash ? { hash, matchesCache: true } : { commands, hash, matchesCache: false }
 }
 
 const callGlobalEvent = async (state: LayoutState, eventName, ...args): Promise<LayoutStateResult> => {
@@ -2718,6 +3134,10 @@ const callGlobalEvent = async (state: LayoutState, eventName, ...args): Promise<
   })
   const results = await Promise.all(
     instances.map(async ([, value]) => {
+      if (value.moduleId === ViewletModuleId.Explorer) {
+        await Viewlet.executeViewletCommand(value.state.uid, eventName, ...args)
+        return { oldState: value.state, newState: value.state, value }
+      }
       // @ts-ignore
       const oldState = value.state
       // @ts-ignore
@@ -2774,6 +3194,31 @@ export const getUserInfo = (state: LayoutState, options: { readonly includeAcces
   return toFilteredUserInfo(state, options)
 }
 
+export const getAccounts = async () => {
+  const [accounts, connections] = await Promise.all([AuthWorker.getAccounts(), AuthWorker.getConnectedAccounts()])
+  const activeAccount = accounts.find((account) => account.active)
+  return [
+    ...accounts,
+    ...connections.map((connection) => ({
+      color: 'purple',
+      connectionId: connection.id,
+      displayName: connection.name,
+      email: 'Connected integration',
+      id: `connection:${connection.id}`,
+      kind: 'integration',
+      ...(activeAccount && { parentAccountId: activeAccount.id }),
+      provider: connection.provider,
+      signedIn: true,
+    })),
+  ]
+}
+getAccounts.returnValue = true
+
+export const disconnectConnectedAccount = async (provider: string): Promise<void> => {
+  await AuthWorker.disconnectConnectedAccount(provider)
+}
+disconnectConnectedAccount.returnValue = true
+
 const mergeAuthState = (state: LayoutState, authState) => {
   const authAccessToken = typeof authState?.authAccessToken === 'string' ? authState.authAccessToken : authState?.accessToken
   if (typeof authAccessToken === 'string') {
@@ -2827,10 +3272,15 @@ export const signIn = async (state: LayoutState): Promise<LayoutStateResult> => 
       'Continue signing in in your browser. If it did not open, check your system default browser settings.',
     )
   }
+  const switchingAccount = state.userState === 'loggedIn'
+  const accountChange = switchingAccount ? await Command.execute('Authentication.beginAccountChange') : undefined
   let authState
   try {
-    authState = await AuthWorker.signIn(backendUrl, platform)
+    authState = await AuthWorker.signIn(backendUrl, platform, state.isStandalone === true)
   } finally {
+    if (switchingAccount) {
+      await Command.execute('Authentication.endAccountChange', accountChange)
+    }
     if (notificationId !== undefined) {
       try {
         await Command.execute('Notification.dispose', notificationId)
@@ -2850,7 +3300,43 @@ export const signIn = async (state: LayoutState): Promise<LayoutStateResult> => 
 }
 
 export const signOut = async (state: LayoutState): Promise<LayoutStateResult> => {
-  const authState = await AuthWorker.signOut(state.backendUrl)
+  const accountChange = await Command.execute('Authentication.beginAccountChange')
+  let authState
+  try {
+    authState = await AuthWorker.signOut(state.backendUrl)
+  } finally {
+    await Command.execute('Authentication.endAccountChange', accountChange)
+  }
+  const newState = mergeAuthState(state, authState)
+  return {
+    newState,
+    commands: await getAuthFanoutCommands(newState),
+  }
+}
+
+export const useAccount = async (state: LayoutState, id: string): Promise<LayoutStateResult> => {
+  const accountChange = await Command.execute('Authentication.beginAccountChange')
+  let authState
+  try {
+    authState = await AuthWorker.useAccount(id)
+  } finally {
+    await Command.execute('Authentication.endAccountChange', accountChange)
+  }
+  const newState = mergeAuthState(state, authState)
+  return {
+    newState,
+    commands: await getAuthFanoutCommands(newState),
+  }
+}
+
+export const removeAccount = async (state: LayoutState, id: string): Promise<LayoutStateResult> => {
+  const accountChange = await Command.execute('Authentication.beginAccountChange')
+  let authState
+  try {
+    authState = await AuthWorker.removeAccount(id)
+  } finally {
+    await Command.execute('Authentication.endAccountChange', accountChange)
+  }
   const newState = mergeAuthState(state, authState)
   return {
     newState,
@@ -2868,6 +3354,14 @@ export const setUpdateState = async (state, updateState) => {
   return callGlobalEvent(state, 'handleUpdateStateChange', updateState)
 }
 
+export const setUpdateProgress = async (state, progress) => {
+  await StatusBarWorker.invoke('StatusBar.handleUpdateProgress', progress)
+  return {
+    newState: state,
+    commands: [],
+  }
+}
+
 const handleExtensionFileChanges = async (refresh: WorkspaceRefresh, applicationId?: string): Promise<void> => {
   try {
     if (applicationId === undefined) {
@@ -2881,20 +3375,22 @@ const handleExtensionFileChanges = async (refresh: WorkspaceRefresh, application
 }
 
 export const handleWorkspaceRefresh = async (state: LayoutState, refresh: WorkspaceRefresh = {}) => {
-  const [result] = await Promise.all([
-    callGlobalEvent(state, 'handleWorkspaceRefresh', refresh),
-    handleExtensionFileChanges(refresh, state.applicationId),
-  ])
-  return result
+  // Extension handlers can write generated files and re-enter this refresh.
+  // Notify them without holding the originating file operation open.
+  void handleExtensionFileChanges(refresh, state.applicationId)
+  return callGlobalEvent(state, 'handleWorkspaceRefresh', refresh)
 }
 
 export const handleSourceControlProgressChange = async (state: LayoutState): Promise<LayoutStateResult> => {
   return callGlobalEvent(state, 'handleSourceControlProgressChange')
 }
 
-export const refreshProblemsSummary = async (state: LayoutState): Promise<LayoutStateResult> => {
+export const refreshProblemsSummary = async (state: LayoutState, activeUri = ''): Promise<LayoutStateResult> => {
+  if (!state.statusBarVisible && !state.panelVisible) {
+    return { newState: state, commands: [] }
+  }
   try {
-    const summary = await ProblemsWorker.invoke('Problems.getProblemsSummary')
+    const summary = await ProblemsWorker.invoke('Problems.getProblemsSummary', activeUri, state.applicationId)
     return callGlobalEvent(state, 'handleProblemsSummaryChange', summary)
   } catch {
     return {
@@ -2926,11 +3422,13 @@ export const handleActiveEditorChange = async (state: LayoutState, activeUri: st
   const restored = state.browserFullWidth ? await BrowserFullWidth.leave(state) : { newState: state, commands: [] }
   const eventResult = await callGlobalEvent(restored.newState, 'handleActiveEditorChange', activeUri)
   try {
-    await StatusBarWorker.invoke('StatusBar.handleEditorStatusVisibilityChanged', activeIsTextEditor)
+    if (state.statusBarVisible) {
+      await StatusBarWorker.invoke('StatusBar.handleEditorStatusVisibilityChanged', activeIsTextEditor)
+    }
   } catch {
     // Older status bar workers do not support active editor visibility updates.
   }
-  const summaryResult = activeUri ? await refreshProblemsSummary(eventResult.newState) : await clearProblemsSummary(eventResult.newState)
+  const summaryResult = activeUri ? await refreshProblemsSummary(eventResult.newState, activeUri) : await clearProblemsSummary(eventResult.newState)
   return {
     newState: summaryResult.newState,
     commands: [...restored.commands, ...eventResult.commands, ...summaryResult.commands],
@@ -2945,10 +3443,21 @@ export const handleSettingsChanged = async (state: LayoutState) => {
   await Preferences.hydrate()
   await ViewletManagerVisitor.reloadDynamicCss()
   await BrowserFullWidth.configureGesture()
-  return callGlobalEvent(state, 'handleSettingsChanged')
+  const preference = Preferences.get('workbench.panel.alignment')
+  const configuredAlignment = preference === undefined ? state.panelAlignment : isPanelAlignment(preference) ? preference : 'justify'
+  const alignedState = configuredAlignment === state.panelAlignment ? state : getPoints({ ...state, panelAlignment: configuredAlignment })
+  const eventResult = await callGlobalEvent(alignedState, 'handleSettingsChanged')
+  const resizeCommands = alignedState === state ? [] : await getResizeCommands(state, alignedState)
+  return {
+    newState: eventResult.newState,
+    commands: [...resizeCommands, ...eventResult.commands],
+  }
 }
 
 export const refreshSourceControlBadgeCount = async (state: LayoutState): Promise<LayoutStateResult> => {
+  if (!state.activityBarVisible || (state.platform === PlatformType.Electron && state.aiNativeLayout)) {
+    return { newState: state, commands: [] }
+  }
   try {
     const badgeCount = await SourceControlWorker.invoke(
       'SourceControl.getWorkspaceBadgeCount',
@@ -3005,8 +3514,20 @@ const getActiveSideBarExtensionId = (state: LayoutState): string => {
   return sideBarInstance?.state?.currentExtensionId || ''
 }
 
+// Code lenses are owned by the editor worker. Re-query them so lenses from an extension
+// that was just disabled disappear without reopening the document. Do not block layout on it.
+// If the editor worker was never started there are no open editors, so nothing to refresh.
+// Do not start it here: board setup must not load the editor worker before a workspace opens.
+const refreshCodeLensesInBackground = (): void => {
+  if (!EditorWorker.isCreated()) {
+    return
+  }
+  void Promise.try(() => EditorWorker.invoke('Editor.refreshCodeLensAll')).catch(() => {})
+}
+
 export const handleExtensionsChanged = async (state: LayoutState, extensionId?: string, disabled?: boolean): Promise<LayoutStateResult> => {
-  const globalEventResult = await callGlobalEvent(state, 'handleExtensionsChanged')
+  refreshCodeLensesInBackground()
+  const globalEventResult = await callGlobalEvent(state, 'handleExtensionsChanged', extensionId, disabled)
   // Workers have already queued these transactions. Commit them before an extension
   // provider query can delay every subsequent direct render of the same views.
   UpdateDynamicFocusContext.updateDynamicFocusContext(globalEventResult.commands)
@@ -3061,7 +3582,8 @@ export const getSideBarPosition = (state: LayoutState) => {
 }
 
 export const openSideBarView = async (state: LayoutState, moduleId, focus = false, args): Promise<LayoutStateResult> => {
-  const result = await showSideBar(state, moduleId)
+  const fileReferenceUri = moduleId === ViewletModuleId.References && focus ? (typeof args === 'string' && args ? args : null) : undefined
+  const result = await showSideBar(state, moduleId, fileReferenceUri === undefined ? undefined : false, fileReferenceUri)
   if (!focus) {
     return result
   }
@@ -3122,53 +3644,141 @@ export const getBadgeCounts = (state: LayoutState) => {
   return state.badgeCounts
 }
 
-export const getModuleId = (state: LayoutState, uri: string, opener?: string) => {
-  return ViewletMap.getModuleId(uri, opener)
+export const getModuleId = (state: LayoutState, uri: string, opener?: string, includeLargeFileLimit = false) => {
+  return includeLargeFileLimit
+    ? ViewletMap.getEditorViewlet(uri, opener, state.applicationId)
+    : ViewletMap.getModuleId(uri, opener, state.applicationId)
 }
 
 export const getHref = (state: LayoutState) => {
   return Location.getHref()
 }
 
+export const focusWindow = async ({ platform }: Pick<LayoutState, 'platform'>): Promise<void> => {
+  if (platform === PlatformType.Electron) {
+    await ElectronWindow.show()
+  }
+}
+focusWindow.returnValue = true
+
+export const setHash = async (state: LayoutState, hash: string): Promise<LayoutState> => {
+  await Location.setHash(hash)
+  return state
+}
+
+export const setPathName = async (state: LayoutState, pathName: string): Promise<LayoutState> => {
+  await Location.setPathName(pathName)
+  return state
+}
+
 export const afterRender = async (oldState: LayoutState, newState: LayoutState) => {
+  if (newState.platform === PlatformType.Electron) {
+    const wasBoard = oldState.aiNativeLayout === true && oldState.sideBarView === 'chat2.views.board'
+    const isBoard = newState.aiNativeLayout === true && newState.sideBarView === 'chat2.views.board'
+    if (wasBoard !== isBoard) {
+      await ElectronWindow.setAppearance(isBoard ? 'board' : null)
+    }
+  }
   await BrowserFullWidth.afterRender(oldState, newState)
+  const oldShowSideBarThings = !oldState.titleBarless && oldState.browserFullWidth?.hideTitleBar !== true
+  const showSideBarThings = !newState.titleBarless && newState.browserFullWidth?.hideTitleBar !== true
+  if (oldShowSideBarThings !== showSideBarThings) {
+    const titleBar = ViewletStates.getInstance(LayoutModules.TitleBar.moduleId, newState.applicationId)
+    if (titleBar) {
+      const titleBarState = await TitleBarWorker.invoke('TitleBar.getComponentState', titleBar.state.uid)
+      if (titleBarState.showSideBarThings !== showSideBarThings) {
+        await Viewlet.executeViewletCommand(titleBar.state.uid, 'setShowSideBarThings', showSideBarThings)
+      }
+    }
+  }
   if (newState.secondaryPreviewPlacement !== 'bottomLeft' || !newState.secondaryPreviewVisible) return
   // Root reconciliation preserves named inputs. Both browser panes use the same
   // address name, so restore each retained view's own value after reconciliation.
   const commands = [newState.previewId, newState.secondaryPreviewId].flatMap((uid) => {
     const browser = ViewletStates.getInstance(uid)
     return browser?.moduleId === ViewletModuleId.SimpleBrowser
-      ? [['Viewlet.setValueByName', uid, 'simple-browser-address', browser.state.inputValue]]
+      ? [['Viewlet.setValueByName', uid, 'simple-browser-address', browser.state.hostState?.inputValue ?? '']]
       : []
   })
   if (commands.length) await RendererProcess.invoke('Viewlet.sendMultiple', commands)
 }
 
-export const beginBrowserTabDrag = (state: LayoutState, sourceUid: number): LayoutStateResult => {
-  const source = ViewletStates.getInstance(sourceUid)?.state
+// The simple-browser-view worker owns the browser state; tab drags read the host state it mirrors after each render.
+const getBrowserHostState = (uid: number | undefined) => {
+  return uid === undefined ? undefined : ViewletStates.getInstance(uid)?.state?.hostState
+}
+
+export const beginBrowserTabDrag = async (state: LayoutState, sourceUid: number): Promise<LayoutStateResult> => {
+  const source = getBrowserHostState(sourceUid)
+  const movingToBottomLeft = sourceUid === state.previewId && !state.secondaryPreviewVisible
+  const movingToPreview =
+    sourceUid === state.secondaryPreviewId &&
+    state.secondaryPreviewPlacement === 'bottomLeft' &&
+    state.secondaryPreviewVisible &&
+    state.previewVisible &&
+    state.previewViewletId === ViewletModuleId.SimpleBrowser
   const supported =
-    sourceUid === state.previewId &&
-    !state.secondaryPreviewVisible &&
+    (movingToBottomLeft || movingToPreview) &&
     !state.browserFullWidth &&
     !state.sideBarFocusMode &&
-    source?.draggedTab?.browserViewId &&
-    !source?.loginChallenges?.length
+    source?.isDraggingTab &&
+    source?.draggedTabBrowserViewId &&
+    !source?.hasLoginChallenge
+  if (supported && movingToPreview) await Viewlet.executeViewletCommand(state.previewId, 'hideForTabDrag')
   return { newState: supported ? { ...state, browserTabDragSource: sourceUid } : state, commands: [] }
 }
 
-export const endBrowserTabDrag = (state: LayoutState, sourceUid: number): LayoutStateResult => ({
-  newState: state.browserTabDragSource === sourceUid ? { ...state, browserTabDragSource: undefined } : state,
-  commands: [],
-})
+export const endBrowserTabDrag = async (state: LayoutState, sourceUid: number): Promise<LayoutStateResult> => {
+  if (state.browserTabDragSource !== sourceUid) return { newState: state, commands: [] }
+  if (sourceUid === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft') {
+    await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
+  }
+  return { newState: { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined }, commands: [] }
+}
 
-export const handleBrowserTabDragOver = (state: LayoutState): LayoutStateResult => ({ newState: state, commands: [] })
+export const handleBrowserTabDragOver = (state: LayoutState): LayoutStateResult => {
+  if (state.browserTabDragSource === undefined || state.browserTabDropTargetHovered) {
+    return { newState: state, commands: [] }
+  }
+  return { newState: { ...state, browserTabDropTargetHovered: true }, commands: [] }
+}
+
+export const handleBrowserTabDragLeave = (state: LayoutState): LayoutStateResult => {
+  if (!state.browserTabDropTargetHovered) {
+    return { newState: state, commands: [] }
+  }
+  return { newState: { ...state, browserTabDropTargetHovered: undefined }, commands: [] }
+}
 
 export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: number): Promise<LayoutStateResult> => {
   const sourceUid = state.browserTabDragSource
-  const source = sourceUid === undefined ? undefined : ViewletStates.getInstance(sourceUid)?.state
-  const browserViewId = source?.draggedTab?.browserViewId
+  const source = getBrowserHostState(sourceUid)
+  const browserViewId = source?.draggedTabBrowserViewId
   const top = (state.windowHeight + (state.titleBarVisible ? state.titleBarHeight : 0)) / 2
-  const cleanState = { ...state, browserTabDragSource: undefined }
+  const cleanState = { ...state, browserTabDragSource: undefined, browserTabDropTargetHovered: undefined }
+  if (sourceUid === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft') {
+    if (
+      !browserViewId ||
+      !source?.isDraggingTab ||
+      !state.secondaryPreviewVisible ||
+      !state.previewVisible ||
+      state.previewViewletId !== ViewletModuleId.SimpleBrowser ||
+      x < state.previewLeft ||
+      x >= state.windowWidth ||
+      y < (state.titleBarVisible ? state.titleBarHeight : 0) ||
+      y >= state.windowHeight
+    ) {
+      await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
+      return { newState: cleanState, commands: [] }
+    }
+    try {
+      await Viewlet.executeViewletCommand(sourceUid, 'moveTabToBrowser', browserViewId, state.previewId)
+    } catch (error) {
+      await Viewlet.executeViewletCommand(state.previewId, 'showAfterTabDrag')
+      throw error
+    }
+    return { newState: cleanState, commands: [] }
+  }
   if (
     !browserViewId ||
     !source?.isDraggingTab ||
@@ -3201,3 +3811,6 @@ export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: num
 getSideBarFocusMode.returnValue = true
 getActiveSideBarView.returnValue = true
 getSideBarVisible.returnValue = true
+
+export const getOwnedViewletIds = (state: LayoutState): readonly number[] =>
+  state.aiNativeSettingsId === undefined ? [] : [state.aiNativeSettingsId]

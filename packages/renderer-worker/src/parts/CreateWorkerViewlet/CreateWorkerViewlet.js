@@ -3,6 +3,7 @@ import * as AdjustCommands from '../AdjustCommands/AdjustCommands.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as AssetDir from '../AssetDir/AssetDir.js'
 import * as Platform from '../Platform/Platform.js'
+import * as ProcessExplorerPreferences from '../ProcessExplorerPreferences/ProcessExplorerPreferences.js'
 import * as WorkerInvokerMap from '../WorkerInvokerMap/WorkerInvokerMap.js'
 import * as WorkerViewletAdapterMap from '../WorkerViewletAdapterMap/WorkerViewletAdapterMap.js'
 import * as WorkerViewletConfig from '../WorkerViewletConfig/WorkerViewletConfig.js'
@@ -12,6 +13,12 @@ const createContext = (getPlatform) => ({
   assetDir: AssetDir.assetDir,
   get isTest() {
     return Workspace.isTest?.() ?? false
+  },
+  get processExplorerArgs() {
+    return { updateInterval: this.processExplorerUpdateInterval }
+  },
+  get processExplorerUpdateInterval() {
+    return ProcessExplorerPreferences.getUpdateInterval()
   },
   get platform() {
     return getPlatform()
@@ -80,7 +87,8 @@ const cloneStateValue = (value) => {
 }
 
 const getApplicationContext = (state, context) => {
-  const applicationId = state.applicationId ?? ApplicationRegistry.getOwner(state.uid ?? state.id)
+  const { applicationId: currentApplicationId, id, uid } = state
+  const applicationId = currentApplicationId ?? ApplicationRegistry.getOwner(uid ?? id)
   if (applicationId === undefined) {
     return context
   }
@@ -156,8 +164,19 @@ const createRenderTitle = (title) => {
   }
 }
 
-const createWorkerViewletInternal = ({ adapter, config, context, worker }) => {
-  const { capabilities = {}, css = [], methods, name, state, variables = [], workspaceChangeEvent, workspaceChangeEventPrepend, workspaceProgressEvent } = config
+/** @param {{ adapter: any, config: any, context: any, worker: any, requestRender?: (uid: number) => Promise<void> }} options */
+const createWorkerViewletInternal = ({ adapter, config, context, worker, requestRender }) => {
+  const {
+    capabilities = {},
+    css = [],
+    methods,
+    name,
+    state,
+    variables = [],
+    workspaceChangeEvent,
+    workspaceChangeEventPrepend,
+    workspaceProgressEvent,
+  } = config
   const Commands = {}
   const Events = {}
   const { idKey } = state
@@ -267,6 +286,16 @@ const createWorkerViewletInternal = ({ adapter, config, context, worker }) => {
   const loadContent = (currentState, savedState, ...args) => {
     return runLoadContent(currentState, savedState, args, methods.create, methods.loadContent, false)
   }
+  const loadContentForHotReload = (currentState, savedState, ...args) => {
+    return runLoadContent(
+      currentState,
+      savedState,
+      args,
+      methods.hotReloadCreate || methods.create,
+      methods.hotReloadLoadContent || methods.loadContent,
+      true,
+    )
+  }
 
   const runCommandRenderPipelineInternal = async (currentState, args) => {
     const invocation = createInvocation(currentState, context, { args })
@@ -302,7 +331,22 @@ const createWorkerViewletInternal = ({ adapter, config, context, worker }) => {
 
   const wrapCommand = (command) => {
     return async (currentState, ...args) => {
-      await worker.invoke(`${config.commandPrefix}.${command}`, currentState[idKey], ...args)
+      const commandPromise = worker.invoke(`${config.commandPrefix}.${command}`, currentState[idKey], ...args)
+      if (config.commandRenderWhenPending?.includes(command)) {
+        const pending = Symbol('commandPending')
+        const result = await Promise.race([commandPromise, new Promise((resolve) => setTimeout(resolve, 0, pending))])
+        if (result === pending) {
+          if (requestRender) {
+            await requestRender(currentState[idKey])
+          } else {
+            const Viewlet = await import('../Viewlet/Viewlet.js')
+            await Viewlet.requestRender(currentState[idKey])
+          }
+          await commandPromise
+        }
+      } else {
+        await commandPromise
+      }
       return runCommandRenderPipeline(currentState, args)
     }
   }
@@ -442,7 +486,7 @@ const createWorkerViewletInternal = ({ adapter, config, context, worker }) => {
       if (currentState.isHotReloading) {
         return currentState
       }
-      const savedState = await adapter.getHotReloadSavedState(currentState, saveState)
+      const savedState = await adapter.getHotReloadSavedState(currentState, saveState, worker)
       await worker.restart(methods.terminate.name)
       const loadingState = adapter.prepareHotReloadState({ ...currentState, isHotReloading: true })
       const newState = await runLoadContent(
@@ -482,6 +526,7 @@ const createWorkerViewletInternal = ({ adapter, config, context, worker }) => {
     hasFunctionalRootRender: Boolean(capabilities.rootRender),
     hotReload,
     loadContent,
+    loadContentForHotReload,
     menus: [],
     name,
     render: createRender(config.renderComparison),
@@ -506,21 +551,27 @@ const createWorkerViewletInternal = ({ adapter, config, context, worker }) => {
   )
 }
 
+/** @param {{ adapter?: any, config: any, context?: any, worker: any, requestRender?: (uid: number) => Promise<void> }} options */
 export const createWorkerViewletWithDependencies = ({
   adapter = WorkerViewletAdapterMap.getWorkerViewletAdapter(''),
   config,
   context = {},
   worker,
+  requestRender,
 }) => {
   WorkerViewletConfig.validateWorkerViewletConfig('test', config)
-  return createWorkerViewletInternal({ adapter, config, context, worker })
+  return createWorkerViewletInternal({ adapter, config, context, worker, requestRender })
 }
 
-export const createWorkerViewlet = ({ workerId, getPlatform = Platform.getPlatform }) => {
-  const config = WorkerViewletConfig.getWorkerViewletConfig(workerId)
+/**
+ * @param {{ workerId: string, viewletKey?: string, adapterId?: string, getPlatform?: () => any }} options
+ * One worker can host several viewlets, each described by its own `viewletKey` entry in Workers.json.
+ */
+export const createWorkerViewlet = ({ workerId, viewletKey = 'viewlet', adapterId = workerId, getPlatform = Platform.getPlatform }) => {
+  const config = WorkerViewletConfig.getWorkerViewletConfig(workerId, viewletKey)
   const context = createContext(getPlatform)
   const worker = WorkerInvokerMap.getWorkerInvoker(workerId)
-  const adapter = WorkerViewletAdapterMap.getWorkerViewletAdapter(workerId)
+  const adapter = WorkerViewletAdapterMap.getWorkerViewletAdapter(adapterId)
   const viewlet = createWorkerViewletInternal({ adapter, config, context, worker })
   ComponentWorkerNames.registerViewlet(viewlet.create, workerId)
   return viewlet

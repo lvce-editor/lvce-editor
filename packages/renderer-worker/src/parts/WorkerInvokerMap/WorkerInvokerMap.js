@@ -1,7 +1,7 @@
 import * as AboutViewWorker from '../AboutViewWorker/AboutViewWorker.js'
+import * as AccountsViewWorker from '../AccountsViewWorker/AccountsViewWorker.ts'
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ChatDebugViewWorker from '../ChatDebugViewWorker/ChatDebugViewWorker.js'
-import * as ChatViewWorker from '../ChatViewWorker/ChatViewWorker.js'
 import * as CookieImportViewWorker from '../CookieImportViewWorker/CookieImportViewWorker.ts'
 import * as ComponentStateWorker from '../ComponentStateWorker/ComponentStateWorker.js'
 import * as DialogWorker from '../DialogWorker/DialogWorker.js'
@@ -14,6 +14,7 @@ import * as KeyBindingsViewWorker from '../KeyBindingsViewWorker/KeyBindingsView
 import * as LanguageModelsViewWorker from '../LanguageModelsViewWorker/LanguageModelsViewWorker.js'
 import * as MainAreaWorker from '../MainAreaWorker/MainAreaWorker.js'
 import * as NotificationCenterViewWorker from '../NotificationCenterViewWorker/NotificationCenterViewWorker.js'
+import * as OutlineViewWorker from '../OutlineViewWorker/OutlineViewWorker.ts'
 import * as OutputViewWorker from '../OutputViewWorker/OutputViewWorker.js'
 import * as PanelWorker from '../PanelWorker/PanelWorker.js'
 import * as PreviewWorker from '../PreviewWorker/PreviewWorker.js'
@@ -25,6 +26,7 @@ import * as QuickPickWorker from '../QuickPickWorker/QuickPickWorker.js'
 import * as RunningExtensionsViewWorker from '../RunningExtensionsViewWorker/RunningExtensionsViewWorker.ts'
 import * as SecretsViewWorker from '../SecretsViewWorker/SecretsViewWorker.ts'
 import * as SettingsViewWorker from '../SettingsViewWorker/SettingsViewWorker.js'
+import * as SimpleBrowserWorker from '../SimpleBrowserWorker/SimpleBrowserWorker.js'
 import * as StatusBarWorker from '../StatusBarWorker/StatusBarWorker.js'
 import * as TextSearchViewWorker from '../TextSearchViewWorker/TextSearchViewWorker.js'
 import * as TaskWorker from '../TaskWorker/TaskWorker.js'
@@ -33,9 +35,9 @@ import * as WorkersViewWorker from '../WorkersViewWorker/WorkersViewWorker.ts'
 
 const workerInvokers = {
   aboutWorker: AboutViewWorker,
+  accountsView: AccountsViewWorker,
   activityBar: ActivityBarWorker,
   chatDebug: ChatDebugViewWorker,
-  chatView: ChatViewWorker,
   cookieImportView: CookieImportViewWorker,
   componentState: ComponentStateWorker,
   dialogWorker: DialogWorker,
@@ -48,6 +50,7 @@ const workerInvokers = {
   languageModels: LanguageModelsViewWorker,
   mainArea: MainAreaWorker,
   notificationCenterView: NotificationCenterViewWorker,
+  outlineView: OutlineViewWorker,
   output: OutputViewWorker,
   panel: PanelWorker,
   preview: PreviewWorker,
@@ -59,6 +62,7 @@ const workerInvokers = {
   runningExtensionsView: RunningExtensionsViewWorker,
   secretsView: SecretsViewWorker,
   settingsView: SettingsViewWorker,
+  simpleBrowser: SimpleBrowserWorker,
   statusBar: StatusBarWorker,
   textSearchView: TextSearchViewWorker,
   taskWorker: TaskWorker,

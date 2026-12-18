@@ -8,6 +8,11 @@ jest.unstable_mockModule('../src/parts/GetExtensionViews/GetExtensionViews.ts', 
 const ViewletMap = await import('../src/parts/ViewletMap/ViewletMap.js')
 const ViewletModuleId = await import('../src/parts/ViewletModuleId/ViewletModuleId.js')
 
+test('audio - oga', async () => {
+  expect(await ViewletMap.getModuleId('/test/bell.oga')).toBe(ViewletModuleId.Audio)
+  expect(await ViewletMap.getModuleId('remote-ssh://example.com/test/bell.oga')).toBe(ViewletModuleId.Audio)
+})
+
 test('audio - ogg', async () => {
   expect(await ViewletMap.getModuleId('/test/file.ogg')).toBe(ViewletModuleId.Audio)
 })
@@ -48,6 +53,10 @@ test('workers view', async () => {
   expect(await ViewletMap.getModuleId('workers:///1')).toBe(ViewletModuleId.Workers)
 })
 
+test('accounts view', async () => {
+  expect(await ViewletMap.getModuleId('accounts:///1')).toBe(ViewletModuleId.Accounts)
+})
+
 test('cookie import view', async () => {
   expect(await ViewletMap.getModuleId('cookie-import-view:///firefox/default')).toBe(ViewletModuleId.CookieImport)
 })
@@ -66,4 +75,43 @@ test('simple browser history', async () => {
 
 test('inline diff uses the external diff editor', async () => {
   expect(await ViewletMap.getModuleId('inline-diff://data://before<->/test/file.ts')).toBe(ViewletModuleId.DiffEditor)
+})
+
+test('file preview routing uses only the owning application views', async () => {
+  const GetExtensionViews = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
+  const view = { extensionId: 'sample', icon: '', id: 'sample.counter', title: 'Counter', type: 'preview', selector: ['.count'] }
+  const getViews = jest.mocked(GetExtensionViews.getExtensionViews)
+  const findView = jest.mocked(GetExtensionViews.findExtensionView)
+  getViews.mockImplementationOnce(async (applicationId) => (applicationId === 'preview' ? [view] : []))
+  findView.mockImplementationOnce((views) => views[0])
+
+  expect(await ViewletMap.getModuleId('/workspace/first.count', undefined, 'preview')).toBe(ViewletModuleId.ExtensionView)
+  expect(getViews).toHaveBeenLastCalledWith('preview')
+  expect(await ViewletMap.getModuleId('/workspace/first.count', undefined, 'source')).toBe(ViewletModuleId.EditorText)
+  expect(getViews).toHaveBeenLastCalledWith('source')
+})
+
+test('explicit preview opener is resolved in the owning application', async () => {
+  const GetExtensionViews = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
+  const view = { extensionId: 'sample', icon: '', id: 'sample.counter', title: 'Counter' }
+  jest.mocked(GetExtensionViews.getExtensionViews).mockResolvedValueOnce([view])
+  jest.mocked(GetExtensionViews.findExtensionView).mockReturnValueOnce(view)
+
+  expect(await ViewletMap.getModuleId('/workspace/first.count', 'sample.counter', 'preview')).toBe(ViewletModuleId.ExtensionView)
+  expect(GetExtensionViews.getExtensionViews).toHaveBeenLastCalledWith('preview')
+})
+
+test('large-file limit follows the selected heap snapshot viewer', async () => {
+  const GetExtensionViews = await import('../src/parts/GetExtensionViews/GetExtensionViews.ts')
+  const id = 'builtin.heap-snapshot-viewer'
+  const view = { extensionId: id, icon: '', id, title: 'Heap Snapshot Viewer', type: 'preview', selector: ['.heapsnapshot'] }
+  const uri = '/workspace/snapshot.heapsnapshot'
+  jest.mocked(GetExtensionViews.findExtensionView).mockReturnValueOnce(view).mockReturnValueOnce(view)
+
+  expect(await ViewletMap.getEditorViewlet(uri, undefined, 'preview')).toEqual({
+    moduleId: ViewletModuleId.ExtensionView,
+    largeFileLimit: 750 * 1024 * 1024,
+  })
+  expect(await ViewletMap.getModuleId(uri, undefined, 'preview')).toBe(ViewletModuleId.ExtensionView)
+  expect(await ViewletMap.getEditorViewlet(uri, undefined, 'source')).toBe(ViewletModuleId.EditorText)
 })

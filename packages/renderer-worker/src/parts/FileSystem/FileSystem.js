@@ -1,6 +1,7 @@
 import * as Assert from '../Assert/Assert.ts'
 import * as Command from '../Command/Command.js'
 import * as EncodingType from '../EncodingType/EncodingType.js'
+import * as GlobalEventBus from '../GlobalEventBus/GlobalEventBus.js'
 import * as GetFileSystem from '../GetFileSystem/GetFileSystem.js'
 import * as GetProtocol from '../GetProtocol/GetProtocol.js'
 
@@ -8,9 +9,16 @@ const notifyFileSystemChanged = async (changes = {}, refreshWorkspaceViews = tru
   const effects = []
   if (refreshWorkspaceViews) {
     effects.push(Command.execute('Layout.handleWorkspaceRefresh', changes))
+  } else {
+    effects.push(GlobalEventBus.emitEvent('fileSystem.changed', changes))
   }
   effects.push(Command.execute('Layout.refreshSourceControlBadgeCount'))
-  await Promise.allSettled(effects)
+  // Editor input is queued behind its save. Extension handlers and Git badge
+  // scans must not hold that queue after the file has been written.
+  const refreshed = Promise.allSettled(effects)
+  if (refreshWorkspaceViews) {
+    await refreshed
+  }
 }
 
 export const readFile = async (uri, encoding = EncodingType.Utf8) => {
@@ -136,6 +144,21 @@ export const stat = async (uri) => {
   const protocol = GetProtocol.getProtocol(uri)
   const fileSystem = await GetFileSystem.getFileSystem(protocol)
   return fileSystem.stat(uri)
+}
+
+export const getDirectoryVersion = async (uri) => {
+  const protocol = GetProtocol.getProtocol(uri)
+  const fileSystem = await GetFileSystem.getFileSystem(protocol)
+  return typeof fileSystem.getDirectoryVersion === 'function' ? fileSystem.getDirectoryVersion(uri) : null
+}
+
+export const statWithMetadata = async (uri) => {
+  const protocol = GetProtocol.getProtocol(uri)
+  const fileSystem = await GetFileSystem.getFileSystem(protocol)
+  if (typeof fileSystem.statWithMetadata !== 'function') {
+    throw new Error(`Filesystem doesn't support stat metadata for ${protocol} URIs.`)
+  }
+  return fileSystem.statWithMetadata(uri)
 }
 
 export const getFolderSize = async (uri) => {

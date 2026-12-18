@@ -1,7 +1,9 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
+import * as VirtualDomElements from '../src/parts/VirtualDomElements/VirtualDomElements.js'
 
 beforeEach(() => {
   jest.resetAllMocks()
+  ViewletExtensionView.handleExtensionsChanged(createState(), 'sample.extension', false)
 })
 
 jest.unstable_mockModule('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js', () => {
@@ -17,7 +19,6 @@ const Command = await import('../src/parts/Command/Command.js')
 
 const Focus = await import('../src/parts/Focus/Focus.js')
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
-const GetSideBarDom = await import('../src/parts/GetSideBarDom/GetSideBarDom.js')
 const ViewletExtensionView = await import('../src/parts/ViewletExtensionView/ViewletExtensionView.ts')
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
 
@@ -31,6 +32,7 @@ const createState = () => {
     credentialless: true,
     dom: [],
     eventListeners: [],
+    extensionId: 'sample.extension',
     focusSelector: '',
     height: 100,
     iframeSandbox: [],
@@ -52,6 +54,90 @@ test('create stores parent uid for sidebar title updates', () => {
   const state = ViewletExtensionView.create(1, 'sample.views.testing', 0, 0, 100, 100, undefined, 2)
 
   expect(state.parentUid).toBe(2)
+})
+
+test('keys extension editor state by document and opener', () => {
+  const first = ViewletExtensionView.create(1, 'file:///one.mp4', 0, 0, 100, 100, [{ editorTab: true }])
+  const second = ViewletExtensionView.create(2, 'file:///two.mp4', 0, 0, 100, 100, [{ editorTab: true }])
+  const alternate = ViewletExtensionView.create(3, 'file:///one.mp4', 0, 0, 100, 100, [{ editorTab: true, opener: 'sample.views.testing' }])
+
+  expect(ViewletExtensionView.getStorageKey(first)).toBe('ExtensionView:["file:///one.mp4",""]')
+  expect(ViewletExtensionView.getStorageKey(second)).not.toBe(ViewletExtensionView.getStorageKey(first))
+  expect(ViewletExtensionView.getStorageKey(alternate)).not.toBe(ViewletExtensionView.getStorageKey(first))
+  expect(ViewletExtensionView.getLegacyStorageKey(first)).toBe('ExtensionView')
+  expect(ViewletExtensionView.getStorageKey(createState())).toBeUndefined()
+  expect(ViewletExtensionView.getLegacyStorageKey(createState())).toBeUndefined()
+})
+
+test('disabling the contributing extension replaces virtual dom contents and clears extension actions', () => {
+  const state = {
+    ...createState(),
+    actionsDom: [{ type: 1 }],
+    css: '.view { color: red }',
+    dom: [{ type: VirtualDomElements.Button }],
+    eventListeners: [{ name: 'custom' }],
+  }
+
+  const newState = ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+
+  expect(newState).toMatchObject({
+    actionsDom: [],
+    css: '',
+    disabled: true,
+    dom: [
+      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
+      { childCount: 0, text: 'Extension contributing this view has been disabled', type: 12 },
+    ],
+    eventListeners: [],
+    kind: 'virtualDom',
+  })
+})
+
+test('disabling an unrelated extension leaves the view unchanged', () => {
+  const state = createState()
+
+  expect(ViewletExtensionView.handleExtensionsChanged(state, 'sample.other-extension', true)).toBe(state)
+})
+
+test('disabling an iframe view clears its iframe and prevents later extension calls', async () => {
+  const state = {
+    ...createState(),
+    iframeSrc: 'https://extension.test/view.html',
+    kind: 'iframe',
+  }
+  const disabled = ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+
+  expect(disabled).toMatchObject({
+    disabled: true,
+    iframeSrc: '',
+    kind: 'virtualDom',
+  })
+  await expect(ViewletExtensionView.handleViewEvent(disabled, 'click', 'button')).resolves.toBe(disabled)
+  await expect(ViewletExtensionView.dispose(disabled)).resolves.toBeUndefined()
+  expect(ExtensionManagementWorker.invoke).not.toHaveBeenCalled()
+})
+
+test('a delayed extension event cannot restore content after the extension is disabled', async () => {
+  let resolveEvent: (value: unknown) => void = () => undefined
+  const eventResult = new Promise((resolve) => {
+    resolveEvent = resolve
+  })
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockReturnValue(eventResult)
+  const state = createState()
+  const event = ViewletExtensionView.handleViewEvent(state, 'click', 'button')
+
+  const disabled = ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+  resolveEvent({ dom: [{ type: 1 }], type: 'setDom' })
+
+  await expect(event).resolves.toMatchObject({
+    disabled: true,
+    dom: [
+      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
+      { text: 'Extension contributing this view has been disabled', type: 12 },
+    ],
+  })
+  expect(disabled.disabled).toBe(true)
 })
 
 test('loadContent uses displayName as title for virtual dom views', async () => {
@@ -156,6 +242,46 @@ test('loadContent exposes managed extension view state', async () => {
   expect(ViewletExtensionView.isComponentStateAvailable(state)).toBe(true)
 })
 
+test('loadContent shows a graceful fallback when the extension view is unavailable', async () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockImplementation((method) => {
+    if (method === 'Extensions.getViews') {
+      return []
+    }
+    if (method === 'Extensions.getAllExtensions') {
+      return []
+    }
+    throw new Error(`unexpected method ${method}`)
+  })
+  const state = {
+    ...createState(),
+    actionsDom: [{ type: 1 }],
+    css: '.view { color: red }',
+    dom: [{ type: VirtualDomElements.Button }],
+    eventListeners: [{ name: 'custom' }],
+    iframeSrc: 'https://extension.test/view.html',
+    kind: 'iframe',
+  }
+
+  await expect(ViewletExtensionView.loadContent(state, undefined)).resolves.toMatchObject({
+    actionsDom: [],
+    css: '',
+    disabled: true,
+    dom: [
+      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
+      {
+        childCount: 0,
+        text: 'This view is unavailable. Its extension may have been disabled or uninstalled.',
+        type: 12,
+      },
+    ],
+    eventListeners: [],
+    iframeSrc: '',
+    kind: 'virtualDom',
+  })
+  expect(invoke).toHaveBeenCalledTimes(1)
+})
+
 test('exposes DOM for virtual DOM views but not iframe views', () => {
   const state = { ...createState(), dom: [{ childCount: 0, type: 4 }] }
   const iframeState = { ...state, kind: 'iframe' }
@@ -163,42 +289,6 @@ test('exposes DOM for virtual DOM views but not iframe views', () => {
   expect(ViewletExtensionView.isComponentDomAvailable(state)).toBe(true)
   expect(ViewletExtensionView.getComponentDom(state)).toEqual(state.dom)
   expect(ViewletExtensionView.isComponentDomAvailable(iframeState)).toBe(false)
-})
-
-test('sidebar dom uses custom view title instead of id', () => {
-  const dom = GetSideBarDom.getSideBarDom({
-    actionsUid: -1,
-    childUid: 2,
-    currentViewletId: 'sample.views.testing',
-    title: 'Testing Display',
-  })
-
-  expect(dom).toContainEqual({
-    childCount: 0,
-    text: 'Testing Display',
-    type: 12,
-  })
-})
-
-test('sidebar dom omits the header when the view opts out', () => {
-  const dom = GetSideBarDom.getSideBarDom({
-    childUid: 2,
-    currentViewletId: 'chat2.views.chat',
-    title: 'Chat 2',
-    titleAreaHeight: 0,
-  })
-
-  expect(dom).toEqual([
-    {
-      childCount: 1,
-      className: 'SideBar',
-      type: 4,
-    },
-    {
-      type: 100,
-      uid: 2,
-    },
-  ])
 })
 
 test('rerender requests virtual dom patches from extension management worker', async () => {
@@ -410,4 +500,54 @@ test('dirty changes are scoped to the owning application', async () => {
   const state = { ...createState(), applicationId: 'app-2', modified: false }
   await ViewletExtensionView.afterRender(state, { ...state, modified: true })
   expect(Command.execute).toHaveBeenCalledWith('Application.execute', 'app-2', 'Main.handleModifiedStatusChange', state.uri, true)
+})
+
+test('browser iframe host preserves HTTP URL and renders a sandboxed frame', async () => {
+  const url = 'https://remote.example.com/preview/grant/nested?q=1#part'
+  const state = { ...createState(), kind: '', uri: `browser-iframe:///${encodeURIComponent(url)}` }
+  const loaded = await ViewletExtensionView.loadContent(state, undefined)
+  expect(loaded).toMatchObject({
+    kind: 'iframe',
+    iframeSrc: url,
+    credentialless: true,
+    iframeSandbox: ['allow-scripts', 'allow-forms', 'allow-same-origin'],
+  })
+  const command = ViewletExtensionViewRender.render[0].apply(state, loaded)
+  expect(command).toEqual(['setIframe', url, loaded.iframeSandbox, '', '', true, 'remote.example.com'])
+  expect(ExtensionManagementWorker.invoke).not.toHaveBeenCalled()
+})
+
+test('browser iframe rejects executable URLs', async () => {
+  await expect(ViewletExtensionView.loadContent({ ...createState(), uri: 'browser-iframe:///javascript%3Aalert(1)' }, undefined)).rejects.toThrow(
+    'Invalid browser iframe URL',
+  )
+})
+
+test('rerender restores text selections after applying patches', async () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockImplementation((method) => {
+    if (method === 'Extensions.renderViewInstance') {
+      return {
+        patches: [['setAttribute', 'value', 'Hello world']],
+        selections: [{ end: 5, name: 'description', start: 3 }],
+        type: 'setPatches',
+      }
+    }
+    if (method === 'Extensions.getViewActionsDom') {
+      return undefined
+    }
+    if (method === 'Extensions.getViewActions') {
+      return []
+    }
+    throw new Error(`unexpected method ${method}`)
+  })
+  const oldState = createState()
+  const newState = await ViewletExtensionView.rerender(oldState)
+
+  expect(newState.commands).toEqual([
+    ['Viewlet.setProperty', 1, '[name="description"]', 'selectionStart', 3],
+    ['Viewlet.setProperty', 1, '[name="description"]', 'selectionEnd', 5],
+  ])
+  const renderers = ViewletExtensionViewRender.render.filter((renderer) => !renderer.isEqual(oldState, newState))
+  expect(renderers.map((renderer) => renderer.apply(oldState, newState))).toEqual([['Viewlet.setPatches', newState.patches], newState.commands])
 })

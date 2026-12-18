@@ -1,6 +1,7 @@
 import * as Assert from '../Assert/Assert.ts'
 import * as Character from '../Character/Character.js'
 import * as Command from '../Command/Command.js'
+import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as FileSystem from '../FileSystem/FileSystem.js'
 import * as FileSystemProtocol from '../FileSystemProtocol/FileSystemProtocol.js'
 import * as GetResolvedRoot from '../GetResolvedRoot/GetResolvedRoot.js'
@@ -16,15 +17,19 @@ import * as Product from '../Product/Product.js'
 import * as RemoteCli from '../RemoteCli/RemoteCli.js'
 import * as StatusBarWorker from '../StatusBarWorker/StatusBarWorker.js'
 import * as TerminalWorker from '../TerminalWorker/TerminalWorker.js'
+import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 import * as WindowTitle from '../WindowTitle/WindowTitle.js'
 import * as WorkspaceConnection from '../WorkspaceConnection/WorkspaceConnection.js'
 import { state } from '../WorkspaceState/WorkspaceState.js'
 
 const pathSeparator = '/'
-const workspaceProgressDelay = 200
+const workspaceProgressDelay = 300
 
+let workspaceChangeId = 0
 let nextWorkspaceProgressId = 0
 let currentWorkspaceProgress
+let deferredWorkspaceRoot
+const cancelledWorkspaceProgressIds = new Set()
 
 const clearWorkspaceProgressTimer = () => {
   if (currentWorkspaceProgress?.timer) {
@@ -32,17 +37,21 @@ const clearWorkspaceProgressTimer = () => {
   }
 }
 
-const emitWorkspaceProgress = (message) => {
-  void GlobalEventBus.emitEvent('workspace.progress', message).catch(() => {})
+const emitWorkspaceProgress = (id, message) => {
+  void GlobalEventBus.emitEvent('workspace.progress', { id, message }).catch(() => {})
 }
 
 export const startProgress = (message) => {
   clearWorkspaceProgressTimer()
+  if (currentWorkspaceProgress) {
+    cancelledWorkspaceProgressIds.add(currentWorkspaceProgress.id)
+  }
   if (currentWorkspaceProgress?.visible) {
-    emitWorkspaceProgress('')
+    emitWorkspaceProgress(currentWorkspaceProgress.id, '')
   }
   const id = ++nextWorkspaceProgressId
   const progress = {
+    initialMessage: message,
     id,
     message,
     timer: setTimeout(() => {
@@ -50,7 +59,7 @@ export const startProgress = (message) => {
         return
       }
       progress.visible = true
-      emitWorkspaceProgress(message)
+      emitWorkspaceProgress(progress.id, progress.message)
     }, workspaceProgressDelay),
     visible: false,
   }
@@ -59,6 +68,7 @@ export const startProgress = (message) => {
 }
 
 export const endProgress = (id) => {
+  cancelledWorkspaceProgressIds.delete(id)
   if (!currentWorkspaceProgress || currentWorkspaceProgress.id !== id) {
     return
   }
@@ -66,8 +76,43 @@ export const endProgress = (id) => {
   clearWorkspaceProgressTimer()
   currentWorkspaceProgress = undefined
   if (wasVisible) {
-    emitWorkspaceProgress('')
+    emitWorkspaceProgress(id, '')
   }
+}
+
+export const updateProgress = (id, message) => {
+  if (!currentWorkspaceProgress || currentWorkspaceProgress.id !== id) {
+    return
+  }
+  currentWorkspaceProgress.message = message
+  if (currentWorkspaceProgress.visible) {
+    emitWorkspaceProgress(id, message)
+  }
+}
+
+export const handleExtensionProgressChange = (id, data) => {
+  const progress = currentWorkspaceProgress
+  if (!progress || progress.id !== id || !data || typeof data.message !== 'string') return
+  if (!['idle', 'in-progress', 'finished', 'error'].includes(data.status)) return
+  const message = data.status === 'idle' || !data.message ? progress.initialMessage : data.message
+  updateProgress(progress.id, data.status === 'error' ? `Error: ${message}` : message)
+}
+
+export const cancelProgress = (id) => {
+  if (!currentWorkspaceProgress || currentWorkspaceProgress.id !== id) {
+    return
+  }
+  cancelledWorkspaceProgressIds.add(id)
+  const wasVisible = currentWorkspaceProgress.visible
+  clearWorkspaceProgressTimer()
+  currentWorkspaceProgress = undefined
+  if (wasVisible) {
+    emitWorkspaceProgress(id, '')
+  }
+}
+
+export const isProgressCancelled = (id) => {
+  return cancelledWorkspaceProgressIds.has(id)
 }
 
 const toWorkspaceUri = (path) => {
@@ -97,24 +142,42 @@ const validateLocalPath = async (path) => {
   }
 }
 
+const canChangeWorkspace = async () => {
+  if (!ViewletStates.getInstance('Main') || !(await Command.execute('Main.hasDirtyTabs'))) {
+    return true
+  }
+  await Command.execute('Main.closeAllEditorsAndSave')
+  return !(await Command.execute('Main.hasDirtyTabs'))
+}
+
 /**
  * @param {string|undefined} path
  */
 export const setPath = async (path) => {
   Assert.string(path)
+  if (GetProtocol.getProtocol(path) === 'remote-ssh') {
+    await setUri(path)
+    return
+  }
+  const changeId = ++workspaceChangeId
   await validateLocalPath(path)
-  await updateWindowTitle(path, pathSeparator)
+  if (changeId !== workspaceChangeId) return
   const workspaceChanged = path !== state.workspacePath
+  if (workspaceChanged && !(await canChangeWorkspace())) return
+  if (changeId !== workspaceChangeId) return
+  await updateWindowTitle(path, pathSeparator)
   if (workspaceChanged) {
     await GlobalEventBus.emitEvent('workspace.beforeChange', state.workspacePath, path)
   }
+  if (changeId !== workspaceChangeId) return
   // @ts-ignore
   state.workspacePath = path
+  deferredWorkspaceRoot = undefined
   // @ts-ignore
   state.workspaceUri = toWorkspaceUri(path)
   state.pathSeparator = pathSeparator
   if (workspaceChanged) {
-    WorkspaceConnection.reset()
+    await WorkspaceConnection.dispose(toWorkspaceUri(path))
     RemoteCli.stop()
     await TerminalWorker.resetWorkspaceConnection()
   }
@@ -122,24 +185,72 @@ export const setPath = async (path) => {
 }
 
 export const setUri = async (uri, connectionOrPathSeparator, legacyConnection, openUri = '') => {
-  const connection = legacyConnection || (typeof connectionOrPathSeparator === 'object' ? connectionOrPathSeparator : undefined)
+  let connection = legacyConnection || (typeof connectionOrPathSeparator === 'object' ? connectionOrPathSeparator : undefined)
+  const changeId = ++workspaceChangeId
   const protocol = GetProtocol.getProtocol(uri)
+  const prepareRemoteConnection = protocol === 'remote-server' && !connection
+  if (prepareRemoteConnection) {
+    connection = await ExtensionHostCommands.executeCommand('remote-server.prepareWorkspace', uri)
+    if (!connection || changeId !== workspaceChangeId) return false
+  }
+  if (protocol === 'remote-ssh' && !connection) {
+    const prepared = await ExtensionHostCommands.executeCommand('remote-ssh.prepareWorkspace', uri)
+    if (
+      !prepared ||
+      (prepared !== true && (typeof prepared !== 'object' || typeof prepared.disposeCommand !== 'string')) ||
+      changeId !== workspaceChangeId
+    ) {
+      return false
+    }
+    if (typeof prepared === 'object') connection = prepared
+  }
   const path = connection?.workspacePath || (protocol === 'file' ? fileUriToPath(uri) : uri)
+  if (
+    prepareRemoteConnection &&
+    uri === state.workspaceUri &&
+    path === state.workspacePath &&
+    WorkspaceConnection.getCommand() === connection.command
+  ) {
+    if (openUri) await Command.execute('Main.openUri', openUri)
+    return true
+  }
   if (protocol === 'file' && !connection) {
     await validateLocalPath(path)
   }
+  if (changeId !== workspaceChangeId) return false
+  if (path !== state.workspacePath && !(await canChangeWorkspace())) return false
+  if (changeId !== workspaceChangeId) return false
   await updateWindowTitle(path, pathSeparator)
+  if (changeId !== workspaceChangeId) return false
   if (Platform.getPlatform() === PlatformType.Electron) {
     await Location.setWorkspaceUri(uri)
   }
   if (path !== state.workspacePath) {
     await GlobalEventBus.emitEvent('workspace.beforeChange', state.workspacePath, path)
   }
+  if (changeId !== workspaceChangeId) return false
+  // The SSH extension registers disposal after reload. The extension port is already routed by this URI.
+  const sameSshTransport =
+    protocol === 'remote-ssh' &&
+    uri === state.workspaceUri &&
+    path === state.workspacePath &&
+    !connection?.command &&
+    !WorkspaceConnection.getCommand()
+  if (state.workspaceUri !== uri) await WorkspaceConnection.dispose(uri)
+  if (changeId !== workspaceChangeId) return false
   state.workspacePath = path
+  deferredWorkspaceRoot = undefined
   state.workspaceUri = uri
   state.pathSeparator = pathSeparator
   if (connection) {
-    WorkspaceConnection.set(uri, connection.command, connection.remoteCliUrl, connection.webSocketUrl, connection.terminalSpawnOptions)
+    WorkspaceConnection.set(
+      uri,
+      connection.command || '',
+      connection.remoteCliUrl,
+      connection.webSocketUrl,
+      connection.terminalSpawnOptions,
+      connection.disposeCommand,
+    )
     if (connection.remoteCliUrl) {
       void RemoteCli.start(connection.remoteCliUrl, connection.remoteCliUrl, handleRemoteCliOpenRequest).catch(() => {})
     } else {
@@ -149,11 +260,14 @@ export const setUri = async (uri, connectionOrPathSeparator, legacyConnection, o
     WorkspaceConnection.reset()
     RemoteCli.stop()
   }
-  await TerminalWorker.resetWorkspaceConnection()
+  if (!sameSshTransport) {
+    await TerminalWorker.resetWorkspaceConnection()
+  }
   await onWorkspaceChange()
   if (openUri) {
     await Command.execute('Main.openUri', openUri)
   }
+  return true
 }
 
 const handleRemoteCliOpenRequest = async (request) => {
@@ -207,9 +321,11 @@ const getTitle = (workspacePath, pathSeparator) => {
   return workspacePath.slice(workspacePath.lastIndexOf(pathSeparator) + 1)
 }
 
-const updateWindowTitle = async (workspacePath, pathSeparator) => {
-  const title = getTitle(workspacePath, pathSeparator)
-  await WindowTitle.set(title)
+const updateWindowTitle = async (workspacePath, pathSeparator, keepWindowTitle = false) => {
+  if (!keepWindowTitle) {
+    const title = getTitle(workspacePath, pathSeparator)
+    await WindowTitle.set(title)
+  }
   await GlobalEventBus.emitEvent('workspace.titleChange', workspacePath)
 }
 
@@ -224,18 +340,21 @@ const getPathName = (workspacePath) => {
 }
 
 const onWorkspaceChange = async () => {
+  const { workspacePath, workspaceUri } = state
   if (Platform.getPlatform() === PlatformType.Web || Platform.getPlatform() === PlatformType.Remote) {
-    const pathName = getPathName(state.workspacePath)
+    const pathName = getPathName(workspacePath)
     await Location.setPathName(pathName)
+    if (Platform.getPlatform() === PlatformType.Web) await Location.setRemoteWorkspaceUri(workspaceUri)
   }
-  await GlobalEventBus.emitEvent('workspace.change', state.workspacePath)
+  await GlobalEventBus.emitEvent('workspace.change', workspacePath)
 }
 
-export const hydrate = async ({ href }) => {
+// `keepWindowTitle` leaves the window title to a view that owns it, such as the board layout.
+export const hydrate = async ({ href, workspaceUri = '', deferRemoteSsh = false, keepWindowTitle = false }) => {
   if (state.workspacePath) {
     return
   }
-  const resolvedRoot = await GetResolvedRoot.getResolvedRoot(href)
+  const resolvedRoot = await GetResolvedRoot.getResolvedRoot(href, workspaceUri)
   if (state.isTest) {
     state.homeDir = resolvedRoot.homeDir
     return
@@ -247,6 +366,29 @@ export const hydrate = async ({ href }) => {
   if (state.homeDir !== resolvedRoot.homeDir) {
     state.homeDir = resolvedRoot.homeDir
   }
+  if (deferRemoteSsh && resolvedRoot.uri?.startsWith('remote-ssh://')) {
+    deferredWorkspaceRoot = resolvedRoot
+    return
+  }
+  await restoreResolvedRoot(resolvedRoot, keepWindowTitle)
+}
+
+export const getWorkspaceToSave = () => ({
+  homeDir: state.homeDir,
+  path: deferredWorkspaceRoot?.path ?? state.workspacePath,
+  pathSeparator: state.pathSeparator,
+  uri: deferredWorkspaceRoot?.uri ?? state.workspaceUri,
+})
+
+export const resumeDeferredWorkspace = async () => {
+  const resolvedRoot = deferredWorkspaceRoot
+  if (resolvedRoot) {
+    deferredWorkspaceRoot = undefined
+    await restoreResolvedRoot(resolvedRoot)
+  }
+}
+
+const restoreResolvedRoot = async (resolvedRoot, keepWindowTitle = false) => {
   if (!FileSystem.canBeRestored(resolvedRoot.path)) {
     return
   }
@@ -261,7 +403,29 @@ export const hydrate = async ({ href }) => {
   if (state.workspaceUri && state.workspaceUri.startsWith('/')) {
     state.workspaceUri = `file://${state.workspaceUri}`
   }
-  await updateWindowTitle(state.workspacePath, state.pathSeparator)
+  const hydrationChangeId = workspaceChangeId
+  const hydrationUri = state.workspaceUri
+  if (hydrationUri?.startsWith('remote-server://')) {
+    try {
+      const connection = await ExtensionHostCommands.executeCommand('remote-server.prepareWorkspace', hydrationUri, false)
+      if (hydrationChangeId !== workspaceChangeId || state.workspaceUri !== hydrationUri) return
+      if (connection) {
+        state.workspacePath = connection.workspacePath
+        WorkspaceConnection.set(
+          state.workspaceUri,
+          connection.command,
+          connection.remoteCliUrl,
+          connection.webSocketUrl,
+          connection.terminalSpawnOptions,
+          connection.disposeCommand,
+        )
+      }
+    } catch {
+      if (hydrationChangeId !== workspaceChangeId || state.workspaceUri !== hydrationUri) return
+      await Notification.create('warning', 'The remote session could not be restored. Connect with a fresh pairing URL.')
+    }
+  }
+  await updateWindowTitle(state.workspacePath, state.pathSeparator, keepWindowTitle)
   await onWorkspaceChange()
 }
 

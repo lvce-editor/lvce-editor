@@ -22,7 +22,7 @@ const workflows = [
     ],
   },
 ]
-const instance = { renderedState: { uid: 7 }, state: { uid: 7, browserViewId: 42 } }
+const instance = { renderedState: { uid: 7 }, state: { uid: 7, hostState: { browserViewId: 42 } } }
 
 beforeEach(() => {
   jest.resetAllMocks()

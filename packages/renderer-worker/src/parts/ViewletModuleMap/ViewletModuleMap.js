@@ -4,11 +4,11 @@ import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 
 export const map = {
   [ViewletModuleId.About]: () => import('../ViewletAbout/ViewletAbout.ipc.ts'),
+  [ViewletModuleId.Accounts]: () => import('../ViewletAccounts/ViewletAccounts.ipc.ts'),
   [ViewletModuleId.NotificationCenter]: () => import('../ViewletNotificationCenter/ViewletNotificationCenter.ipc.ts'),
   [ViewletModuleId.ActivityBar]: () => import('../ViewletActivityBar/ViewletActivityBar.ipc.ts'),
   [ViewletModuleId.Audio]: () => import('../ViewletAudio/ViewletAudio.ipc.js'),
   [ViewletModuleId.BrowserViewOverview]: () => import('../ViewletBrowserViewOverview/ViewletBrowserViewOverview.ipc.js'),
-  [ViewletModuleId.Chat]: () => import('../ViewletChat/ViewletChat.ipc.ts'),
   [ViewletModuleId.ChatDebug]: () => import('../ViewletChatDebug/ViewletChatDebug.ipc.js'),
   [ViewletModuleId.Clock]: () => import('../ViewletClock/ViewletClock.ipc.js'),
   [ViewletModuleId.Confirm]: () => import('../ViewletConfirm/ViewletConfirm.ipc.js'),
@@ -39,6 +39,7 @@ export const map = {
   [ViewletModuleId.Main]: () => import('../ViewletMain/ViewletMain.ipc.js'),
   [ViewletModuleId.MarkDownPreview]: () => import('../ViewletMarkDownPreview/ViewletMarkDownPreview.ipc.js'),
   [ViewletModuleId.Noop]: () => import('../ViewletNoop/ViewletNoop.ipc.js'),
+  [ViewletModuleId.Outline]: () => import('../ViewletOutline/ViewletOutline.ipc.ts'),
   [ViewletModuleId.Output]: () => import('../ViewletOutput/ViewletOutput.ipc.ts'),
   [ViewletModuleId.Panel]: () => import('../ViewletPanel/ViewletPanel.ipc.ts'),
   [ViewletModuleId.Ports]: () => import('../ViewletPorts/ViewletPorts.ipc.ts'),

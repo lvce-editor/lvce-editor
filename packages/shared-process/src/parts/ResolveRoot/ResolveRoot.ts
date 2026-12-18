@@ -1,5 +1,6 @@
+import { stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as Env from '../Env/Env.ts'
 import * as GetWorkspaceId from '../GetWorkspaceId/GetWorkspaceId.ts'
@@ -36,11 +37,7 @@ interface WindowWorkspace {
   readonly uri: string
 }
 
-const getWindowWorkspace = (href: string): WindowWorkspace | undefined => {
-  if (!href) {
-    return undefined
-  }
-  const workspaceUri = new URL(href).searchParams.get('workspace')
+const getWindowWorkspace = (workspaceUri: string): WindowWorkspace | undefined => {
   if (!workspaceUri) {
     return undefined
   }
@@ -57,9 +54,21 @@ const getWindowWorkspace = (href: string): WindowWorkspace | undefined => {
   }
 }
 
-export const resolveRoot = async (href = ''): Promise<any> => {
+// A file passed on the command line opens in an editor; its folder becomes the workspace.
+const getCliWorkspacePath = async (path: string): Promise<string> => {
+  try {
+    if ((await stat(path)).isFile()) {
+      return dirname(path)
+    }
+  } catch {
+    // Keep the path so the explorer can report a missing folder.
+  }
+  return path
+}
+
+export const resolveRoot = async (href = '', workspaceUri = ''): Promise<any> => {
   if (IsElectron.isElectron) {
-    const windowWorkspace = getWindowWorkspace(href)
+    const windowWorkspace = getWindowWorkspace(workspaceUri)
     if (windowWorkspace) {
       return {
         homeDir: PlatformPaths.getHomeDir(),
@@ -87,14 +96,15 @@ export const resolveRoot = async (href = ''): Promise<any> => {
       }
     }
     if (last && isAbsolute(last)) {
+      const path = await getCliWorkspacePath(last)
       return {
         homeDir: PlatformPaths.getHomeDir(),
         homeDirUri: toUri(PlatformPaths.getHomeDir()),
-        path: last,
+        path,
         pathSeparator,
         source: WorkspaceSource.SharedProcessCliArg,
-        uri: toUri(last),
-        workspaceId: GetWorkspaceId.getWorkspaceId(last),
+        uri: toUri(path),
+        workspaceId: GetWorkspaceId.getWorkspaceId(path),
       }
     }
   }

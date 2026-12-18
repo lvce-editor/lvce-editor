@@ -69,3 +69,7 @@ export const SimpleBrowserDownloads = 34
 export const Workers = 35
 
 export const TerminalTab = 36
+
+export const isSimpleBrowserChromeMenu = (id) => {
+  return id === SimpleBrowserTab || id === SimpleBrowserToolbar || id === SimpleBrowserDownloads
+}
