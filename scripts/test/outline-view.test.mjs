@@ -72,6 +72,12 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
     const consoleMessages = []
     page.on('console', (message) => consoleMessages.push(`${message.type()}: ${message.text()}`))
     page.on('pageerror', (error) => consoleMessages.push(`pageerror: ${error.message}`))
+    // DIAGNOSTIC: worker console output and lifecycle
+    page.on('worker', (worker) => {
+      consoleMessages.push(`worker-start: ${worker.url()}`)
+      worker.on('close', () => consoleMessages.push(`worker-close: ${worker.url()}`))
+    })
+    const attempts = []
     await page.goto(`${url}/#workspace=${encodeURIComponent(pathToFileURL(workspace).href)}`)
     await expect(page.locator('.Main')).toBeVisible({ timeout: 20_000 })
     const rendererEntry = await page.locator('script[type="module"][src*="rendererProcessMain"]').evaluate((entry) => entry.src)
@@ -92,10 +98,25 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
     // command that lands while the editor is still starting on slow runners.
     try {
       await expect(async () => {
-        await page.evaluate(async (rendererEntry) => {
-          const renderer = await import(rendererEntry)
-          await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
-        }, rendererEntry)
+        const attempt = { start: Date.now(), state: 'pending' }
+        attempts.push(attempt)
+        const invocation = page
+          .evaluate(async (rendererEntry) => {
+            const renderer = await import(rendererEntry)
+            await renderer.executeCommand('Layout.openSideBarViewlet', 'Outline', true)
+          }, rendererEntry)
+          .then(
+            () => {
+              attempt.state = 'resolved'
+              attempt.ms = Date.now() - attempt.start
+            },
+            (error) => {
+              attempt.state = 'rejected'
+              attempt.ms = Date.now() - attempt.start
+              attempt.error = String(error?.message || error).slice(0, 2000)
+            },
+          )
+        await Promise.race([invocation, new Promise((resolve) => setTimeout(resolve, 8_000))])
         await expect(outline).toBeVisible({ timeout: 3_000 })
       }).toPass({ timeout: 40_000 })
     } catch (error) {
@@ -104,7 +125,9 @@ test('the outline view shows and navigates the symbols of the active TypeScript 
         activityTabs: [...document.querySelectorAll('.ActivityBarLayout [role="tab"]')].map((tab) => tab.textContent),
         outlineNodes: document.querySelectorAll('.Outline').length,
       }))
-      throw new Error(`Outline did not mount: ${JSON.stringify(sideBar)}\nConsole: ${JSON.stringify(consoleMessages.slice(-30))}\n${error.message}`)
+      throw new Error(
+        `Outline did not mount: ${JSON.stringify(sideBar)}\nAttempts: ${JSON.stringify(attempts)}\nConsole: ${JSON.stringify(consoleMessages.slice(-60))}\n${error.message}`,
+      )
     }
     const items = outline.locator('.OutlineItem')
     await expect(items).toHaveCount(3, { timeout: 60_000 })
