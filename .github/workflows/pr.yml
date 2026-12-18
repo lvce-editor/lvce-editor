@@ -78,23 +78,6 @@ jobs:
       - name: Download Builtin Extensions
         run: node packages/build/src/parts/DownloadBuiltinExtensions/DownloadBuiltinExtensions.ts
         if: steps.builtin-extensions-cache.outputs.cache-hit != 'true'
-      - name: Checkout panel-worker fix
-        uses: actions/checkout@v7
-        with:
-          repository: lvce-editor/panel-worker
-          ref: 64a0b959c291a1d4fd45ed9ae37edb6c2f7a4246
-          path: .tmp/panel-worker-fix
-      - name: Build and use panel-worker fix
-        shell: bash
-        run: |
-          cd .tmp/panel-worker-fix
-          npm ci --no-audit --no-fund
-          npm run build
-          cd ../..
-          for dir in node_modules/@lvce-editor/panel-worker packages/renderer-worker/node_modules/@lvce-editor/panel-worker; do
-            if [ -d "$dir/dist" ]; then cp .tmp/panel-worker-fix/.tmp/dist/dist/panelWorkerMain.js "$dir/dist/panelWorkerMain.js"; echo "patched $dir"; fi
-          done
-          grep -c "getLatest" node_modules/@lvce-editor/panel-worker/dist/panelWorkerMain.js packages/renderer-worker/node_modules/@lvce-editor/panel-worker/dist/panelWorkerMain.js || true
       - name: Install Chromium
         run: node node_modules/playwright-core/cli.js install --with-deps chromium
         env:
