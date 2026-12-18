@@ -14,7 +14,7 @@ import * as PatchDialogWorkerProductName from '../PatchDialogWorkerProductName/P
 import * as RemoveSourceMaps from '../RemoveSourceMaps/RemoveSourceMaps.ts'
 import * as ValidateRendererProcessArtifacts from '../ValidateRendererProcessArtifacts/ValidateRendererProcessArtifacts.ts'
 
-const workersJsonPath = 'packages/renderer-worker/src/parts/Workers/Workers.json'
+export const workersJsonPath = 'packages/renderer-worker/src/parts/Workers/Workers.json'
 
 const stripLeadingSlash = (path) => {
   return path.startsWith('/') ? path.slice(1) : path
@@ -24,7 +24,7 @@ export const shouldCopyWorkerEntryOnly = ({ platform, workerId }) => {
   return platform === 'electron' && workerId === 'editor'
 }
 
-const getWorkerSourcePath = (defaultPath) => {
+export const getWorkerSourcePath = (defaultPath) => {
   const sourcePath = stripLeadingSlash(defaultPath)
   if (existsSync(Path.absolute(sourcePath))) {
     return sourcePath
