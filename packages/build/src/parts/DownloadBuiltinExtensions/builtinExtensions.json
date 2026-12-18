@@ -330,8 +330,8 @@
   {
     "name": "builtin.language-basics-jsx",
     "repository": "github.com/lvce-editor/language-basics-jsx",
-    "version": "1.15.0",
-    "sha256": "75679d276b0f5ce74d4529bb039f90bdbdf36f4a043dfae71611d6fb151c7efb",
+    "version": "1.16.0",
+    "sha256": "57022688c83aa6e516b544311af8da7277531e1a7042b91d317fd6cbceba5020",
     "created": "2023-01-30"
   },
   {
