@@ -477,8 +477,8 @@
   {
     "name": "builtin.language-basics-typescript",
     "repository": "github.com/lvce-editor/language-basics-typescript",
-    "version": "3.27.0",
-    "sha256": "13e94c5e34aded0bd84a5ee7456788514b5ee88a3ff8c2efb8c391a0e6b7d992",
+    "version": "3.30.0",
+    "sha256": "1f1344977184c2797127cefde2d4c5d85f41d4f2a1715860b02eaa3b8a9ce1af",
     "created": "2022-06-26"
   },
   {
