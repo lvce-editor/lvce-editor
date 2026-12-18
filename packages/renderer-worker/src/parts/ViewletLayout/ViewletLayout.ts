@@ -2386,6 +2386,20 @@ export const handleSashPointerUp = (state: LayoutState, sashId: string) => {
   }
 }
 
+// handleSashPointerMove sends the activity bar commands for side bar visibility changes. Calling
+// renderSideBarActivityBarCommands here would commit the activity bar render without returning its commands.
+const hideSideBarForSashDrag = async (state: LayoutState) => {
+  const focusResult = await leaveSideBarFocusMode(state)
+  const { newState, commands } = await hide(focusResult.newState, LayoutModules.SideBar)
+  return {
+    commands: [...focusResult.commands, ...commands],
+    newState: {
+      ...newState,
+      sideBarVisible: false,
+    },
+  }
+}
+
 const getNewStatePointerMoveSideBar = async (state: LayoutState, x: number, y: number): Promise<{ newState: LayoutState; commands: any[] }> => {
   const { activityBarWidth, previewWidth, secondaryPreviewWidth, sideBarLocation, sideBarMinWidth, windowWidth } = state
   const previewAreasWidth = previewWidth + secondaryPreviewWidth
@@ -2394,7 +2408,7 @@ const getNewStatePointerMoveSideBar = async (state: LayoutState, x: number, y: n
   const sideBarMaxWidthForMain = Math.max(0, availableWidth - activityBarWidth - mainMinWidth)
   const constrainedSideBarWidth = Math.min(newSideBarWidth, sideBarMaxWidthForMain)
   if (constrainedSideBarWidth <= sideBarMinWidth / 2) {
-    return hideSideBar(state)
+    return hideSideBarForSashDrag(state)
   }
   if (constrainedSideBarWidth <= sideBarMinWidth) {
     const adjustedSideBarMinWidth = Math.min(sideBarMinWidth, sideBarMaxWidthForMain)
@@ -2853,9 +2867,13 @@ export const handleSashPointerMove = async (state: LayoutState, x: number, y: nu
       }
     }
   }
+  const { activityBarId, sideBarView, sideBarVisible } = newState
+  if (state.sideBarVisible !== sideBarVisible) {
+    allCommands.push(...(await renderSideBarActivityBarCommands(activityBarId, sideBarView, sideBarVisible)))
+  }
   return {
-    newState,
     commands: allCommands,
+    newState,
   }
 }
 
