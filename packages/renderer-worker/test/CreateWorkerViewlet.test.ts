@@ -849,3 +849,32 @@ test('passes application ownership to Problems creation', async () => {
   await viewlet.loadContent(state, {})
   expect(invoke).toHaveBeenCalledWith('Problems.create', 7, '', 1, 2, 300, 200, 'memfs:///preview', 'preview')
 })
+
+test('reports editor actions only for editors with an actions output', () => {
+  const actionsOutput = {
+    hotReload: false,
+    method: { name: 'Example.renderActions2', parameters: [stateParameter('uid')] },
+    stateField: 'actionsDom',
+  }
+  const createViewlet = (overrides: Record<string, unknown>) =>
+    createWorkerViewletWithDependencies({
+      config: createConfig(overrides),
+      context: { platform: 2 },
+      worker: { invoke: jest.fn(async () => undefined), restart: jest.fn() },
+    })
+
+  expect(createViewlet({ editorActions: true, outputs: [actionsOutput] }).hasEditorActions).toBe(true)
+  expect(createViewlet({ outputs: [actionsOutput] }).hasEditorActions).toBe(false)
+  expect(createViewlet({ editorActions: true }).hasEditorActions).toBe(false)
+})
+
+test('diff view renders its actions into the editor group header', () => {
+  const config = getWorkerViewletConfig('diffView')
+
+  expect(config.editorActions).toBe(true)
+  expect(config.outputs).toContainEqual({
+    hotReload: false,
+    method: { fallback: [], name: 'DiffView.renderActions2', parameters: [stateParameter('uid')] },
+    stateField: 'actionsDom',
+  })
+})

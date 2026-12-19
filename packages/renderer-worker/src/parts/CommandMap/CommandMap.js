@@ -562,6 +562,7 @@ export const commandMap = {
   'Viewlet.focus': lazy('Viewlet.focus'),
   'Viewlet.focusSelector': lazy('Viewlet.focusSelector'),
   'Viewlet.resize': lazy('Viewlet.resize'),
+  'Viewlet.getActionsUid': lazy('Viewlet.getActionsUid'),
   'Viewlet.getAllStates': lazy('Viewlet.getAllStates'),
   'Viewlet.getDragData': lazy('Viewlet.getDragData'),
   'Viewlet.getTitle': lazy('Viewlet.getTitle'),

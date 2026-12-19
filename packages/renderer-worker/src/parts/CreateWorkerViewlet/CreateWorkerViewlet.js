@@ -520,6 +520,8 @@ const createWorkerViewletInternal = ({ adapter, config, context, worker, request
     getStorageKey,
     getTitle,
     hasDirectRender: Boolean(capabilities.directRender),
+    // Editors with actions render them into the editor group header of the main area.
+    hasEditorActions: config.editorActions === true && renderActions !== undefined,
     hasFunctionalEvents: Boolean(capabilities.events),
     hasFunctionalRender: Boolean(capabilities.render),
     hasFunctionalResize: Boolean(capabilities.resize),
