@@ -587,8 +587,8 @@
   {
     "name": "builtin.theme-high-contrast",
     "repository": "github.com/lvce-editor/theme-high-contrast",
-    "version": "0.0.1",
-    "sha256": "a2663adc1ff07bf3ff80d1f7525a30018ec96eb7c954e5a9e0854af572f3a7f2",
+    "version": "0.1.2",
+    "sha256": "33ca4037f50f2aa5e407bb280b1977ecbc349df427942aaf1c514c7e35edbdf0",
     "created": "2022-06-16"
   },
   {
