@@ -2004,6 +2004,9 @@ export const createViewlet = async (
   uri: string,
   args: readonly any[] = [],
 ) => {
+  // Editors with actions render them into a separate root, which the main area
+  // references in the editor group header, like side bar and panel views.
+  const actionsUid = (await hasEditorActions(viewletModuleId)) ? Id.create() : undefined
   const commands = await ViewletManager.load(
     {
       getModule: ViewletModule.load,
@@ -2012,6 +2015,12 @@ export const createViewlet = async (
       // @ts-ignore
       uri: uri,
       uid: editorUid,
+      ...(actionsUid !== undefined && {
+        actionsUid,
+        ownsActionsRoot: true,
+        // The actions root needs the editor's event listeners, see addActionsRootCommands.
+        shouldRenderEvents: false,
+      }),
       deferLoadContentLater: args[0]?.deferLoadContentLater === true,
       show: false,
       focus: false,
@@ -2028,9 +2037,22 @@ export const createViewlet = async (
     false,
     true,
   )
+  if (actionsUid !== undefined && Array.isArray(commands)) {
+    addActionsRootCommands(commands, viewletModuleId, editorUid, actionsUid)
+  }
   return {
     newState: state,
     commands: commands,
+  }
+}
+
+const hasEditorActions = async (viewletModuleId: string): Promise<boolean> => {
+  try {
+    const module = await ViewletModule.load(viewletModuleId)
+    return Boolean(module?.hasEditorActions)
+  } catch {
+    // ViewletManager.load reports modules that fail to load.
+    return false
   }
 }
 
