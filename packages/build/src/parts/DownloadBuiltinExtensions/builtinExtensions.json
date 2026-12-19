@@ -561,63 +561,63 @@
     "repository": "github.com/lvce-editor/theme-atom-one-dark",
     "version": "1.11.1",
     "sha256": "fadcc2990fd352a9e082950629bd5952ba493a2fad9d2b074a70151d8dfc0fe0",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-ayu",
     "repository": "github.com/lvce-editor/theme-ayu",
     "version": "1.17.1",
     "sha256": "ccdfee849e609d1e74895be2939004b9f6c8374688477762da877d79557efa5e",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-cobalt2",
     "repository": "github.com/lvce-editor/theme-cobalt2",
     "version": "1.17.1",
     "sha256": "bbd0fb1eaa8ba1202ecc56645aed554a60551e04bf2b5fdec136904aa45e1076",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-gruvbox",
     "repository": "github.com/lvce-editor/theme-gruvbox",
     "version": "1.19.1",
     "sha256": "08b350b3d346df7bb481e65c025e3af826ce6e872f162a2c265d06ff14808b37",
-    "created": "2022-10-06"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-high-contrast",
     "repository": "github.com/lvce-editor/theme-high-contrast",
     "version": "0.1.2",
     "sha256": "33ca4037f50f2aa5e407bb280b1977ecbc349df427942aaf1c514c7e35edbdf0",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-material",
     "repository": "github.com/lvce-editor/theme-material",
     "version": "0.15.1",
     "sha256": "6a48cf23cfb2db33aae1356450e5533ad55029ca543cf9373c5e1f551244e2cd",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-monokai",
     "repository": "github.com/lvce-editor/theme-monokai",
     "version": "0.23.1",
     "sha256": "0efb12daeaee516af18b0731a747cbf1596e9dc9f578e698d391e711984b50c7",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-noctis-uva",
     "repository": "github.com/lvce-editor/theme-noctis-uva",
     "version": "0.13.1",
     "sha256": "8ebfd89b2370e936490342d8ced12aeba72fdeffa76dceb21089d1704d31105f",
-    "created": "2022-10-09"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.theme-palenight",
     "repository": "github.com/lvce-editor/theme-palenight",
     "version": "0.16.1",
     "sha256": "4a39917015facb4788ff8e448b715c6f8a9bee4a599787e44aa26482c2415378",
-    "created": "2022-06-16"
+    "created": "2026-12-19"
   },
   {
     "name": "builtin.version-lens",
