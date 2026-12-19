@@ -601,8 +601,8 @@
   {
     "name": "builtin.theme-monokai",
     "repository": "github.com/lvce-editor/theme-monokai",
-    "version": "0.23.0",
-    "sha256": "73d2182a26fbae87e84ae816e7043f288f2b6774e2ff3619a6713045d89f6cbb",
+    "version": "0.23.1",
+    "sha256": "0efb12daeaee516af18b0731a747cbf1596e9dc9f578e698d391e711984b50c7",
     "created": "2022-06-16"
   },
   {
