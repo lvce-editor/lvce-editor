@@ -4,6 +4,9 @@ set -euo pipefail
 
 readonly dmg_path="${1:-packages/build/.tmp/releases/lvce-arm64.dmg}"
 readonly application_name="${2:-lvce}"
+# Optional: the application entry point the app must start from, e.g. the
+# combined main process file of the memory optimized build.
+readonly expected_main="${3:-}"
 
 if [[ ! -f "$dmg_path" ]]; then
   echo "macOS DMG not found: $dmg_path" >&2
@@ -32,6 +35,19 @@ if [[ ! -x "$cli_path" ]]; then
 fi
 test "$("$cli_path" -v)" = "$expected_version"
 test "$("$cli_path" --version)" = "$expected_version"
+
+if [[ -n "$expected_main" ]]; then
+  package_json_path="$app_path/Contents/Resources/app/package.json"
+  actual_main="$(node -p 'require(process.argv[1]).main' "$package_json_path")"
+  if [[ "$actual_main" != "$expected_main" ]]; then
+    echo "The app starts from $actual_main instead of $expected_main" >&2
+    exit 1
+  fi
+  if [[ ! -f "$app_path/Contents/Resources/app/$expected_main" ]]; then
+    echo "The app entry point is missing: $expected_main" >&2
+    exit 1
+  fi
+fi
 
 signed_resources="$(find "$app_path" -type f -exec sh -c '
   for resource_path do

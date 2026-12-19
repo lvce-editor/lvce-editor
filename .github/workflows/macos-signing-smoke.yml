@@ -2,6 +2,11 @@ name: macos-signing-smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      memory-optimized:
+        description: Build the experimental --memory-optimized variant
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,7 +81,7 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
         run: bash packages/build/scripts/github-actions/prepare-macos-signing.sh required
       - name: Build signed macOS DMG
-        run: npm run build:electron:mac:arm64 -- --product=${{ matrix.product }}
+        run: npm run build:electron:mac:arm64 -- --product=${{ matrix.product }}${{ inputs.memory-optimized && ' --memory-optimized' || '' }}
         env:
           CSC_KEYCHAIN: ${{ env.CSC_KEYCHAIN_PATH }}
           APPLE_API_KEY: ${{ env.APPLE_API_KEY_PATH }}
@@ -92,4 +97,4 @@ jobs:
         run: bash packages/build/scripts/github-actions/notarize-macos-dmg.sh packages/build/.tmp/releases/${{ matrix.product }}-arm64.dmg
       - name: Verify signing and notarization
         shell: bash
-        run: bash packages/build/scripts/github-actions/verify-macos-dmg.sh packages/build/.tmp/releases/${{ matrix.product }}-arm64.dmg ${{ matrix.product }}
+        run: bash packages/build/scripts/github-actions/verify-macos-dmg.sh packages/build/.tmp/releases/${{ matrix.product }}-arm64.dmg ${{ matrix.product }} ${{ inputs.memory-optimized && 'packages/shared-process/dist-memory-optimized/mainProcessMain.js' || '' }}
