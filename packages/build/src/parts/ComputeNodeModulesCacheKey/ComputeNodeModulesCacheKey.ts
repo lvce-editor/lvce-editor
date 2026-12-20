@@ -5,6 +5,7 @@ const locations = [
   'packages/build/.nvmrc',
   'package.json',
   'package-lock.json',
+  '.npmrc',
   'packages/build/package-lock.json',
   'packages/extension-host-worker-tests/package-lock.json',
   'packages/main-process/package-lock.json',
