@@ -188,6 +188,7 @@ export const execute = (applicationId: string, command: string, ...args: readonl
     case 'ExtensionHost.getCommands':
       return ApplicationRegistry.track(applicationId, () => ExtensionHostCommands.getCommands(args[0], args[1], applicationId, args[2]))
     case 'ExtensionHostSourceControl.getEnabledProviderIds':
+    case 'ExtensionHostSourceControl.getFileBefore':
     case 'ExtensionHostSourceControl.getFileDecorations':
       return ApplicationRegistry.track(applicationId, () =>
         ExtensionManagementWorker.invoke('Extensions.invokeForApplication', applicationId, command, ...args),
