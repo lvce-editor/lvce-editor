@@ -3593,11 +3593,6 @@ export const handleExtensionsChanged = async (state: LayoutState, extensionId?: 
   }
 }
 
-// Views of extension runtimes that were retired for a workspace change are created again.
-export const handleExtensionRuntimesDisposed = async (state: LayoutState): Promise<LayoutStateResult> => {
-  return callGlobalEvent(state, 'handleExtensionRuntimesDisposed')
-}
-
 export const handleColorThemeChanged = async (state: LayoutState, colorThemeId: string) => {
   return callGlobalEvent(state, 'handleColorThemeChanged', colorThemeId)
 }

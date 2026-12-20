@@ -1,11 +1,11 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 
-const calls: string[] = []
+const calls: unknown[] = []
 const invoke = jest.fn(async (method: string) => {
-  calls.push(method)
+  calls.push([method])
 })
-const execute = jest.fn(async (command: string) => {
-  calls.push(command)
+const execute = jest.fn(async (...args: readonly unknown[]) => {
+  calls.push(args)
 })
 
 jest.unstable_mockModule('../src/parts/GetOrCreateWorker/GetOrCreateWorker.js', () => ({
@@ -37,12 +37,17 @@ const flush = async (): Promise<void> => {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
+const createInstance = (uid: number, moduleId: string) => {
+  const state = { uid }
+  return { factory: {}, moduleId, renderedState: state, state }
+}
+
 beforeEach(() => {
   calls.length = 0
   invoke.mockClear()
   execute.mockReset()
-  execute.mockImplementation(async (command: string) => {
-    calls.push(command)
+  execute.mockImplementation(async (...args: readonly unknown[]) => {
+    calls.push(args)
   })
   ViewletStates.reset()
   GlobalEventBus.state.listenerMap = Object.create(null)
@@ -51,17 +56,26 @@ beforeEach(() => {
   Workspace.state.workspaceUri = '/old-workspace'
 })
 
-test('recreates extension views after the workspace changed', async () => {
-  ViewletStates.set('Layout', { factory: {}, renderedState: { uid: 1 }, state: { uid: 1 } })
+test('recreates each extension view once after the workspace changed', async () => {
+  const extensionView = createInstance(2, 'ExtensionView')
+  ViewletStates.set(2, extensionView)
+  ViewletStates.set('ExtensionView', extensionView)
+  ViewletStates.set(3, createInstance(3, 'ExtensionView'))
+  ViewletStates.set(4, createInstance(4, 'Explorer'))
   ExtensionManagementWorker.hydrate()
 
   await Workspace.setPath('/new-workspace')
   await flush()
 
-  expect(calls).toEqual(['Extensions.disposeAllRuntimes', 'Layout.handleExtensionRuntimesDisposed'])
+  expect(calls).toEqual([
+    ['Extensions.disposeAllRuntimes'],
+    ['Viewlet.executeViewletCommand', 2, 'handleExtensionRuntimesDisposed'],
+    ['Viewlet.executeViewletCommand', 3, 'handleExtensionRuntimesDisposed'],
+  ])
 })
 
-test('does not recreate extension views before the layout exists', async () => {
+test('does nothing when no extension view is open', async () => {
+  ViewletStates.set(4, createInstance(4, 'Explorer'))
   ExtensionManagementWorker.hydrate()
 
   await Workspace.setPath('/new-workspace')
@@ -70,17 +84,22 @@ test('does not recreate extension views before the layout exists', async () => {
   expect(execute).not.toHaveBeenCalled()
 })
 
-test('a failed recreation does not fail the workspace change', async () => {
+test('a failed recreation does not fail the workspace change or other views', async () => {
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-  execute.mockImplementation(async () => {
-    throw new Error('layout failed')
+  execute.mockImplementation(async (...args: readonly unknown[]) => {
+    calls.push(args)
+    if (args[1] === 2) {
+      throw new Error('view failed')
+    }
   })
-  ViewletStates.set('Layout', { factory: {}, renderedState: { uid: 1 }, state: { uid: 1 } })
+  ViewletStates.set(2, createInstance(2, 'ExtensionView'))
+  ViewletStates.set(3, createInstance(3, 'ExtensionView'))
   ExtensionManagementWorker.hydrate()
 
   await expect(Workspace.setPath('/new-workspace')).resolves.toBeUndefined()
   await flush()
 
-  expect(warn).toHaveBeenCalledWith('[renderer-worker] Failed to recreate extension views after the workspace changed: Error: layout failed')
+  expect(calls).toContainEqual(['Viewlet.executeViewletCommand', 3, 'handleExtensionRuntimesDisposed'])
+  expect(warn).toHaveBeenCalledWith('[renderer-worker] Failed to recreate extension view 2 after the workspace changed: Error: view failed')
   warn.mockRestore()
 })

@@ -672,7 +672,6 @@ export const commandMap = {
   'Layout.handleContextMenu': lazy('Layout.handleContextMenu'),
   'Layout.handleDiagnosticsChange': lazy('Layout.handleDiagnosticsChange'),
   'Layout.handleExtensionsChanged': lazy('Layout.handleExtensionsChanged'),
-  'Layout.handleExtensionRuntimesDisposed': lazy('Layout.handleExtensionRuntimesDisposed'),
   'Layout.handleFocus': lazy('Layout.handleFocus'),
   'Layout.toggleSimpleBrowserFullWidth': lazy('Layout.toggleSimpleBrowserFullWidth'),
   'Layout.handleBrowserFullWidthGesture': lazy('Layout.handleBrowserFullWidthGesture'),

@@ -151,27 +151,6 @@ test('handleWorkspaceRefresh runs global event handlers in parallel', async () =
   })
 })
 
-test('handleExtensionRuntimesDisposed asks viewlets to recreate views of retired runtimes', async () => {
-  const handler = jest.fn((state: { uid: number }) => {
-    return {
-      ...state,
-      recreated: true,
-    }
-  })
-  ViewletStates.set('extension-view', createInstance(1, 'handleExtensionRuntimesDisposed', handler))
-
-  const state = ViewletLayout.create(1)
-  const result = await ViewletLayout.handleExtensionRuntimesDisposed(state)
-
-  expect(handler).toHaveBeenCalledWith({ uid: 1 })
-  expect(result).toEqual({
-    commands: [['render.1']],
-    newState: {
-      ...state,
-    },
-  })
-})
-
 test('handleColorThemeChanged forwards the color theme id to viewlets', async () => {
   const handler = jest.fn((state: { uid: number }, colorThemeId: string) => {
     return {
