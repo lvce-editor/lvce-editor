@@ -21,6 +21,8 @@ const Focus = await import('../src/parts/Focus/Focus.js')
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
 const ViewletExtensionView = await import('../src/parts/ViewletExtensionView/ViewletExtensionView.ts')
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
+const Context = await import('../src/parts/Context/Context.js')
+const ExtensionViewContext = await import('../src/parts/ExtensionViewContext/ExtensionViewContext.js')
 
 const createState = () => {
   return {
@@ -654,4 +656,29 @@ test('handleExtensionRuntimesDisposed ignores iframe, loading and disabled views
   await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(loading)).resolves.toBe(loading)
   await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(disabled)).resolves.toBe(disabled)
   expect(ExtensionManagementWorker.invoke).not.toHaveBeenCalled()
+})
+
+test('dispose clears the keybinding context of the view even when the extension does not answer', () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockReturnValue(new Promise(() => {}))
+  const state = { ...createState(), uid: 41 }
+  ExtensionViewContext.handleViewLoaded(41)
+  ExtensionViewContext.handleViewContextChange(41, 'sample.views.testing', { 'sample.composerFocus': true })
+
+  void ViewletExtensionView.dispose(state)
+
+  expect(Context.get('sample.composerFocus')).toBeUndefined()
+  ExtensionViewContext.handleViewContextChange(41, 'sample.views.testing', { 'sample.composerFocus': true })
+  expect(Context.get('sample.composerFocus')).toBeUndefined()
+})
+
+test('handleExtensionRuntimesDisposed clears the keybinding context of the retired view', async () => {
+  mockRecreation({ ok: true, result: { dom: [], type: 'setDom' } })
+  const state = { ...createState(), uid: 42 }
+  ExtensionViewContext.handleViewLoaded(42)
+  ExtensionViewContext.handleViewContextChange(42, 'sample.views.testing', { 'sample.composerFocus': true })
+
+  await ViewletExtensionView.handleExtensionRuntimesDisposed(state)
+
+  expect(Context.get('sample.composerFocus')).toBeUndefined()
 })
