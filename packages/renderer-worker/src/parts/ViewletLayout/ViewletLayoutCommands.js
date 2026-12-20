@@ -56,6 +56,7 @@ export const CommandsWithSideEffects = {
   handleBadgeCountChange: ViewletLayout.handleBadgeCountChange,
   handleColorThemeChanged: ViewletLayout.handleColorThemeChanged,
   handleExtensionsChanged: ViewletLayout.handleExtensionsChanged,
+  handleExtensionRuntimesDisposed: ViewletLayout.handleExtensionRuntimesDisposed,
   handleBlur: ViewletLayout.handleBlur,
   handleContextMenu: ViewletLayout.handleContextMenu,
   handleDiagnosticsChange: ViewletLayout.handleDiagnosticsChange,
