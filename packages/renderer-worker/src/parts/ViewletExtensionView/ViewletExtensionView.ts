@@ -421,17 +421,71 @@ export const handleViewCommand = (
   })
 }
 
+const rerenderWithResult = async (state: ViewletExtensionViewState, result: ViewRenderResult | undefined): Promise<ViewletExtensionViewState> => {
+  if (isExtensionDisabled(state)) {
+    return getDisabledState(state)
+  }
+  const newState = renderVirtualDomResult(state, result)
+  if (isExtensionDisabled(state)) {
+    return getDisabledState(state)
+  }
+  const updatedState = {
+    ...newState,
+    actionsDom: await getActionsDom(newState),
+  }
+  return isExtensionDisabled(updatedState) ? getDisabledState(updatedState) : updatedState
+}
+
 export const rerender = async (state: ViewletExtensionViewState): Promise<ViewletExtensionViewState> => {
   if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
     return state
   }
   const result = await ExtensionManagementWorker.invoke('Extensions.renderViewInstance', state.viewId, state.uid, assetDir, getPlatform())
+  return rerenderWithResult(state, result as ViewRenderResult | undefined)
+}
+
+const getRecreateErrorMessage = (error: CreateViewInstanceError['error']): string => {
+  return `This view could not be restored after the workspace changed: ${error.message}`
+}
+
+/**
+Extension runtimes are retired before the workspace changes (see Extensions.disposeAllRuntimes).
+Their open views keep showing the old workspace, but every event and rerender is dropped because
+the view instance is gone. Create those views again in a new runtime, so that they show and handle
+the new workspace. Views of runtimes that were kept only rerender.
+*/
+export const handleExtensionRuntimesDisposed = async (state: ViewletExtensionViewState): Promise<ViewletExtensionViewState> => {
+  if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
+    return state
+  }
+  const rendered = await ExtensionManagementWorker.invoke('Extensions.renderViewInstance', state.viewId, state.uid, assetDir, getPlatform())
+  if (rendered) {
+    return rerenderWithResult(state, rendered as ViewRenderResult)
+  }
+  // Remove the retired instance before a new runtime creates the view with the same uid.
+  await ExtensionManagementWorker.invoke('Extensions.disposeViewInstance', state.viewId, state.uid, assetDir, getPlatform())
   if (isExtensionDisabled(state)) {
     return getDisabledState(state)
   }
-  const newState = renderVirtualDomResult(state, result as ViewRenderResult)
+  const result = (await ExtensionManagementWorker.invoke(
+    'Extensions.createViewInstance',
+    state.viewId,
+    state.uid,
+    createContext(state, undefined),
+    assetDir,
+    getPlatform(),
+    state.applicationId,
+  )) as CreateViewInstanceResult
   if (isExtensionDisabled(state)) {
     return getDisabledState(state)
+  }
+  if (result.ok === false) {
+    return getDisabledState(state, getRecreateErrorMessage(result.error))
+  }
+  const newState = {
+    ...renderVirtualDomResult(state, result.result),
+    eventListeners: result.eventListeners || state.eventListeners,
+    stateful: result.stateful === true,
   }
   const updatedState = {
     ...newState,
@@ -551,6 +605,7 @@ export const Commands = {
   handleContextMenu,
   handleClick,
   handleClickAction,
+  handleExtensionRuntimesDisposed,
   handleFocus,
   handleInput,
   handleSubmit,
