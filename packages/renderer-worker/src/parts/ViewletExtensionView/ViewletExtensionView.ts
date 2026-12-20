@@ -2,6 +2,7 @@ import * as ActionType from '../ActionType/ActionType.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as Command from '../Command/Command.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
+import * as ExtensionViewContext from '../ExtensionViewContext/ExtensionViewContext.js'
 import * as Focus from '../Focus/Focus.js'
 import type { ExtensionView } from '../GetExtensionViews/GetExtensionViews.ts'
 import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
@@ -276,6 +277,8 @@ export const loadContent = async (
   savedState: unknown,
   options: ExtensionViewOptions = {},
 ): Promise<ViewletExtensionViewState> => {
+  // A reload disposes the view and loads it again with the same uid.
+  ExtensionViewContext.handleViewLoaded(state.uid)
   // Simple Browser reuses the existing sandboxed iframe host in the web editor.
   if (state.uri.startsWith('browser-iframe:///')) {
     const src = decodeURIComponent(state.uri.slice('browser-iframe:///'.length))
@@ -464,6 +467,8 @@ export const handleExtensionRuntimesDisposed = async (state: ViewletExtensionVie
   }
   // Remove the retired instance before a new runtime creates the view with the same uid.
   await ExtensionManagementWorker.invoke('Extensions.disposeViewInstance', state.viewId, state.uid, assetDir, getPlatform())
+  // The retired runtime cannot clear the keybinding context of the view anymore.
+  ExtensionViewContext.handleViewContextChange(state.uid, state.viewId, {})
   if (isExtensionDisabled(state)) {
     return getDisabledState(state)
   }
@@ -631,6 +636,9 @@ export function handleExtensionsChanged(state: ViewletExtensionViewState, extens
 }
 
 export const dispose = async (state: ViewletExtensionViewState): Promise<void> => {
+  // Clear the keybinding context right away: the extension might not clear it,
+  // and dispose is not always awaited.
+  ExtensionViewContext.handleViewDisposed(state.uid)
   if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
     return
   }
