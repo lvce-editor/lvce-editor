@@ -1182,36 +1182,71 @@ export const toggleSideBar = (state: LayoutState) => {
   return toggle(state, LayoutModules.SideBar)
 }
 
-const moveChat2OutOfPrimarySideBar = async (state: LayoutState): Promise<LayoutStateResult> => {
-  if (!state.sideBarVisible || state.sideBarView !== defaultSecondarySideBarViewletId) {
+const moveViewOutOfPrimarySideBar = async (state: LayoutState, viewId: string): Promise<LayoutStateResult> => {
+  if (!state.sideBarVisible || state.sideBarView !== viewId) {
     return { newState: state, commands: [] }
   }
   return showSideBar(state, ViewletModuleId.Explorer)
 }
 
+const isPlacedInSecondarySideBar = (state: LayoutState, viewId: string): boolean => {
+  return viewId === defaultSecondarySideBarViewletId || (state.secondarySideBarViewlets || []).includes(viewId)
+}
+
+const withSecondarySideBarPlacement = (state: LayoutState, viewId: string): LayoutState => {
+  const secondarySideBarViewlets = state.secondarySideBarViewlets || []
+  return secondarySideBarViewlets.includes(viewId) ? state : { ...state, secondarySideBarViewlets: [...secondarySideBarViewlets, viewId] }
+}
+
+const getSideBarViewLocation = async (state: LayoutState, viewId: string): Promise<ViewLocation> => {
+  if (isPlacedInSecondarySideBar(state, viewId)) {
+    return 'secondarySideBar'
+  }
+  return getPreferredViewLocation(viewId)
+}
+
+const toggleSecondarySideBarView = async (state: LayoutState, sideBarView: string): Promise<LayoutStateResult> => {
+  const primaryResult = await moveViewOutOfPrimarySideBar(withSecondarySideBarPlacement(state, sideBarView), sideBarView)
+  if (primaryResult.newState.secondarySideBarVisible && primaryResult.newState.secondarySideBarView === sideBarView) {
+    const hidden = await hideSecondarySideBar(primaryResult.newState)
+    return { newState: hidden.newState, commands: [...primaryResult.commands, ...hidden.commands] }
+  }
+  const shown = primaryResult.newState.secondarySideBarVisible
+    ? { newState: primaryResult.newState, commands: [] }
+    : await showSecondarySideBar(primaryResult.newState)
+  const opened = await openSecondarySideBarView(shown.newState, sideBarView, false, undefined)
+  const focusCommands = await Viewlet.getFocusCommands(sideBarView)
+  return {
+    newState: opened.newState,
+    commands: [...primaryResult.commands, ...(shown.commands || []), ...opened.commands, ...focusCommands],
+  }
+}
+
+const revealSecondarySideBarView = async (state: LayoutState, viewId: string, focus: boolean): Promise<LayoutStateResult> => {
+  const primaryResult = await moveViewOutOfPrimarySideBar(withSecondarySideBarPlacement(state, viewId), viewId)
+  const alreadyOpen = primaryResult.newState.secondarySideBarVisible && primaryResult.newState.secondarySideBarView === viewId
+  const shown = primaryResult.newState.secondarySideBarVisible
+    ? { newState: primaryResult.newState, commands: [] }
+    : await showSecondarySideBar(primaryResult.newState)
+  const opened = alreadyOpen ? { newState: shown.newState, commands: [] } : await openSecondarySideBarView(shown.newState, viewId, false, undefined)
+  const commands = [...primaryResult.commands, ...(shown.commands || []), ...opened.commands]
+  if (!focus) {
+    return { newState: opened.newState, commands }
+  }
+  await ViewletManager.waitForLoadContentLater(viewId)
+  const focusCommands = await Viewlet.getFocusCommands(viewId)
+  return {
+    newState: opened.newState,
+    commands: [...commands, ...focusCommands],
+  }
+}
+
 export const toggleSideBarView = async (state: LayoutState, moduleId): Promise<LayoutStateResult> => {
   const sideBarView = moduleId || state.sideBarView || ViewletModuleId.Explorer
-  if (sideBarView === defaultSecondarySideBarViewletId || (state.secondarySideBarViewlets || []).includes(sideBarView)) {
-    const secondarySideBarViewlets = state.secondarySideBarViewlets || []
-    const stateWithSecondaryPlacement = secondarySideBarViewlets.includes(sideBarView)
-      ? state
-      : { ...state, secondarySideBarViewlets: [...secondarySideBarViewlets, sideBarView] }
-    const primaryResult = await moveChat2OutOfPrimarySideBar(stateWithSecondaryPlacement)
-    if (primaryResult.newState.secondarySideBarVisible && primaryResult.newState.secondarySideBarView === sideBarView) {
-      const hidden = await hideSecondarySideBar(primaryResult.newState)
-      return { newState: hidden.newState, commands: [...primaryResult.commands, ...hidden.commands] }
-    }
-    const shown = primaryResult.newState.secondarySideBarVisible
-      ? { newState: primaryResult.newState, commands: [] }
-      : await showSecondarySideBar(primaryResult.newState)
-    const opened = await openSecondarySideBarView(shown.newState, sideBarView, false, undefined)
-    const focusCommands = await Viewlet.getFocusCommands(sideBarView)
-    return {
-      newState: opened.newState,
-      commands: [...primaryResult.commands, ...(shown.commands || []), ...opened.commands, ...focusCommands],
-    }
+  const preferredLocation = await getSideBarViewLocation(state, sideBarView)
+  if (preferredLocation === 'secondarySideBar') {
+    return toggleSecondarySideBarView(state, sideBarView)
   }
-  const preferredLocation = await getPreferredViewLocation(sideBarView)
   if (preferredLocation === 'secondaryPreview') {
     if (state.secondaryPreviewVisible && state.secondaryPreviewUri === sideBarView) {
       return hideSecondaryPreview(state)
@@ -1279,7 +1314,7 @@ export const openChat = async (state: LayoutState, focus = false): Promise<Layou
   const stateWithChat2InSecondarySideBar = secondarySideBarViewlets.includes(defaultSecondarySideBarViewletId)
     ? state
     : { ...state, secondarySideBarViewlets: [...secondarySideBarViewlets, defaultSecondarySideBarViewletId] }
-  const primaryResult = await moveChat2OutOfPrimarySideBar(stateWithChat2InSecondarySideBar)
+  const primaryResult = await moveViewOutOfPrimarySideBar(stateWithChat2InSecondarySideBar, defaultSecondarySideBarViewletId)
   if (primaryResult.newState.secondarySideBarVisible && primaryResult.newState.secondarySideBarView === defaultSecondarySideBarViewletId) {
     if (focus) {
       await ViewletManager.waitForLoadContentLater(defaultSecondarySideBarViewletId)
@@ -1529,12 +1564,14 @@ export const toggleMenuBar = async (state: LayoutState): Promise<LayoutStateResu
   }
 }
 
-const getPreferredViewLocation = async (viewId: string): Promise<'preview' | 'secondaryPreview' | 'sideBar'> => {
+type ViewLocation = 'preview' | 'secondaryPreview' | 'secondarySideBar' | 'sideBar'
+
+const getPreferredViewLocation = async (viewId: string): Promise<ViewLocation> => {
   if (!viewId.includes('.')) {
     return 'sideBar'
   }
   const view = await GetExtensionViews.getExtensionView(viewId)
-  if (view?.preferredLocation === 'preview' || view?.preferredLocation === 'secondaryPreview') {
+  if (view?.preferredLocation === 'preview' || view?.preferredLocation === 'secondaryPreview' || view?.preferredLocation === 'secondarySideBar') {
     return view.preferredLocation
   }
   return 'sideBar'
@@ -3626,6 +3663,10 @@ export const getSideBarPosition = (state: LayoutState) => {
 }
 
 export const openSideBarView = async (state: LayoutState, moduleId, focus = false, args): Promise<LayoutStateResult> => {
+  // Views that declare the secondary side bar as their default location open there, like VS Code's auxiliary bar views.
+  if (typeof moduleId === 'string' && !state.aiNativeLayout && (await getPreferredViewLocation(moduleId)) === 'secondarySideBar') {
+    return revealSecondarySideBarView(state, moduleId, focus)
+  }
   const fileReferenceUri = moduleId === ViewletModuleId.References && focus ? (typeof args === 'string' && args ? args : null) : undefined
   const result = await showSideBar(state, moduleId, fileReferenceUri === undefined ? undefined : false, fileReferenceUri)
   if (!focus) {
