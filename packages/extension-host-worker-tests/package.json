@@ -14,8 +14,8 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "@lvce-editor/test-with-playwright": "^22.49.0",
-    "@playwright/test": "^1.65.2",
+    "@lvce-editor/test-with-playwright": "^22.51.2",
+    "@playwright/test": "^1.66.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "express": "^5.3.0"

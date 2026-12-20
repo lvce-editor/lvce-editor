@@ -42,7 +42,7 @@
   },
   "dependencies": {
     "@fontsource-variable/fira-code": "^5.3.1",
-    "@lvce-editor/rpc": "^6.25.0"
+    "@lvce-editor/rpc": "^6.27.0"
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2"
