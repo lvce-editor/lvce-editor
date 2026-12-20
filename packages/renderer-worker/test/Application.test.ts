@@ -414,3 +414,18 @@ test('diagnostics consumer api runs diagnostic providers in the requesting appli
   )
   expect(ViewletManager.executeForApplication).not.toHaveBeenCalled()
 })
+
+test('source control HEAD versions are read from the requesting application', async () => {
+  await Application.create(options('preview'))
+  jest.clearAllMocks()
+  jest.mocked(ExtensionManagementWorker.invoke).mockResolvedValueOnce('head content')
+  await expect(Application.execute('preview', 'ExtensionHostSourceControl.getFileBefore', 'git', 'src/a.ts')).resolves.toBe('head content')
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
+    'Extensions.invokeForApplication',
+    'preview',
+    'ExtensionHostSourceControl.getFileBefore',
+    'git',
+    'src/a.ts',
+  )
+  expect(ViewletManager.executeForApplication).not.toHaveBeenCalled()
+})
