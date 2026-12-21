@@ -48,7 +48,7 @@
     "@lvce-editor/process-explorer": "^3.38.0",
     "@lvce-editor/pty-host": "^8.15.0",
     "@lvce-editor/search-process": "^15.13.0",
-    "@lvce-editor/typescript-compile-process": "^5.14.0",
+    "@lvce-editor/typescript-compile-process": "^5.15.0",
     "open": "^11.0.4",
     "tail": "^2.2.6",
     "tmp-promise": "^3.0.3",
