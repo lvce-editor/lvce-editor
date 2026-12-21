@@ -512,8 +512,8 @@
   {
     "name": "builtin.language-features-css",
     "repository": "github.com/lvce-editor/language-features-css",
-    "version": "1.26.0",
-    "sha256": "307298f725b4ebb4b8e001bc24b75475ba83a433fe8d80cbcc49b16c749c97ee",
+    "version": "1.27.0",
+    "sha256": "f28ae27df0b12ac220d4f4f881b56bc5639439d87d32cd1cee79c5bd304ef60f",
     "created": "2022-06-16"
   },
   {
