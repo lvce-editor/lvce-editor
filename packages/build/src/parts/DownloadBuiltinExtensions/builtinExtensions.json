@@ -428,8 +428,8 @@
   {
     "name": "builtin.language-basics-ruby",
     "repository": "github.com/lvce-editor/language-basics-ruby",
-    "version": "0.15.0",
-    "sha256": "852412efcf4fdcde3b37441e27d990ed47bc4cd107dfee8d0e7292e98e47c4f2",
+    "version": "0.16.0",
+    "sha256": "04bc00ae9feb648d4d8c78e0573cdf9c344d376c369ef88b8a6d7c05b05ecc6a",
     "created": "2022-12-28"
   },
   {
