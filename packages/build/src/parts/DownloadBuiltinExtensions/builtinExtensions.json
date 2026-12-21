@@ -608,8 +608,8 @@
   {
     "name": "builtin.theme-noctis-uva",
     "repository": "github.com/lvce-editor/theme-noctis-uva",
-    "version": "0.13.1",
-    "sha256": "8ebfd89b2370e936490342d8ced12aeba72fdeffa76dceb21089d1704d31105f",
+    "version": "0.14.0",
+    "sha256": "083df85ebfa3dbd3c681281209b9dbbf3f42848c7529c384434418bd809a2928",
     "created": "2026-12-19"
   },
   {
