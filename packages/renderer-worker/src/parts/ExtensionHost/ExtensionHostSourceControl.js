@@ -36,8 +36,12 @@ export const getFeatures = (providerId) => {
   return executeProvider(providerId, 'executeSourceControlGetFeatures')
 }
 
-export const getFileBefore = (providerId, path) => {
-  return executeProvider(providerId, 'executeSourceControlGetFileBefore', path)
+// The optional ref names the version: 'HEAD' (also when undefined) or 'INDEX' for the staged version.
+export const getFileBefore = (providerId, path, ref) => {
+  if (ref === undefined) {
+    return executeProvider(providerId, 'executeSourceControlGetFileBefore', path)
+  }
+  return executeProvider(providerId, 'executeSourceControlGetFileBefore', path, ref)
 }
 
 export const getFileDecorations = (providerId, uris) => {
