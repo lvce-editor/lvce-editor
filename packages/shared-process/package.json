@@ -46,7 +46,7 @@
     "@lvce-editor/preload": "^1.6.0",
     "@lvce-editor/preview-process": "^11.0.0",
     "@lvce-editor/process-explorer": "^3.38.0",
-    "@lvce-editor/pty-host": "^8.15.0",
+    "@lvce-editor/pty-host": "^8.15.1",
     "@lvce-editor/search-process": "^15.13.0",
     "@lvce-editor/typescript-compile-process": "^5.15.0",
     "open": "^11.0.4",
