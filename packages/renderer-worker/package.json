@@ -81,7 +81,7 @@
     "@lvce-editor/iframe-worker": "^6.24.0",
     "@lvce-editor/keybindings-view": "^8.22.0",
     "@lvce-editor/language-models-view": "^1.30.0",
-    "@lvce-editor/main-area-worker": "^9.81.2",
+    "@lvce-editor/main-area-worker": "^9.82.0",
     "@lvce-editor/markdown-worker": "^4.17.0",
     "@lvce-editor/menu-worker": "^4.23.0",
     "@lvce-editor/opener-worker": "^1.19.0",
