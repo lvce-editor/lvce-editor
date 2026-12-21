@@ -878,3 +878,39 @@ test('diff view renders its actions into the editor group header', () => {
     stateField: 'actionsDom',
   })
 })
+
+test('diff view contributes its commands to the command palette', async () => {
+  const config = getWorkerViewletConfig('diffView')
+  const entries = [{ id: 'DiffView.toggleDiffMode', label: 'Compare: Toggle Inline View' }]
+  const invoke = jest.fn(async (method: string) => {
+    if (method === 'DiffView.getQuickPickMenuEntries') {
+      return entries
+    }
+    return undefined
+  })
+  const viewlet = createWorkerViewletWithDependencies({
+    adapter: getWorkerViewletAdapter('diffView'),
+    config,
+    context: {},
+    worker: { invoke, restart: jest.fn() },
+  })
+
+  expect(await viewlet.getQuickPickMenuEntries()).toEqual(entries)
+  expect(invoke).toHaveBeenCalledWith('DiffView.getQuickPickMenuEntries')
+})
+
+test('diff view command palette entries are empty for diff view workers without them', async () => {
+  const viewlet = createWorkerViewletWithDependencies({
+    adapter: getWorkerViewletAdapter('diffView'),
+    config: getWorkerViewletConfig('diffView'),
+    context: {},
+    worker: {
+      invoke: jest.fn(async () => {
+        throw new Error('method not found: DiffView.getQuickPickMenuEntries')
+      }),
+      restart: jest.fn(),
+    },
+  })
+
+  expect(await viewlet.getQuickPickMenuEntries()).toEqual([])
+})
