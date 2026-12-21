@@ -63,7 +63,28 @@ test('getDefaultCommitMessage forwards the workspace path', async () => {
 
 // TODO test getChangedFiles
 
-// TODO test getFileBefore
+test('getFileBefore reads the HEAD version without a ref', async () => {
+  extensionManagementInvoke.mockResolvedValue({ found: true, result: 'head content' })
+  await expect(ExtensionHostSourceControl.getFileBefore('git', 'src/a.ts')).resolves.toBe('head content')
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
+    'Extensions.executeSourceControlProvider',
+    'git',
+    'executeSourceControlGetFileBefore',
+    'src/a.ts',
+  )
+})
+
+test('getFileBefore forwards the requested version to the provider', async () => {
+  extensionManagementInvoke.mockResolvedValue({ found: true, result: 'index content' })
+  await expect(ExtensionHostSourceControl.getFileBefore('git', 'src/a.ts', 'INDEX')).resolves.toBe('index content')
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
+    'Extensions.executeSourceControlProvider',
+    'git',
+    'executeSourceControlGetFileBefore',
+    'src/a.ts',
+    'INDEX',
+  )
+})
 
 test('getProgress forwards the query to the isolated provider', async () => {
   extensionManagementInvoke.mockResolvedValue({ found: true, result: true })
