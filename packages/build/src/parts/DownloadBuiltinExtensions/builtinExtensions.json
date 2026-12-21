@@ -302,8 +302,8 @@
   {
     "name": "builtin.language-basics-java",
     "repository": "github.com/lvce-editor/language-basics-java",
-    "version": "0.23.0",
-    "sha256": "e213b9e22a8cd36cf7c6dba2cc239b0f884f79ac53481572f3c26f5dbcc44d14",
+    "version": "0.24.0",
+    "sha256": "0ca661f5b4973ac02ddf78b594833d1f64ba8e60ad618ec9049025812bf4497a",
     "created": "2022-06-16"
   },
   {
