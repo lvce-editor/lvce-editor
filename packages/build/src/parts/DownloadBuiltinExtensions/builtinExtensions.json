@@ -218,8 +218,8 @@
   {
     "name": "builtin.language-basics-elixir",
     "repository": "github.com/lvce-editor/language-basics-elixir",
-    "version": "0.20.0",
-    "sha256": "019dc820539f1ce554afbfc8a43b070a52900dbd6c0cbbdefa7c83df1b1781e7",
+    "version": "0.21.0",
+    "sha256": "76ae96435c28e5ef75c25e89086a6738356e1792b900a91a8bbe6426df985745",
     "created": "2022-06-16"
   },
   {
