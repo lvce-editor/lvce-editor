@@ -570,6 +570,7 @@
         "getKeyBindings": { "name": "DiffView.getKeyBindings", "parameters": [] },
         "getMenuEntryIds": { "name": "DiffView.getMenuIds", "parameters": [] },
         "getMenuEntries": { "name": "DiffView.getMenuEntries", "parameters": [{ "source": "argument", "name": "args", "spread": true }] },
+        "getQuickPickMenuEntries": { "name": "DiffView.getQuickPickMenuEntries", "parameters": [], "fallback": [] },
         "renderEventListeners": { "name": "DiffView.renderEventListeners", "parameters": [] }
       },
       "outputs": [
