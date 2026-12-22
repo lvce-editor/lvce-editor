@@ -260,8 +260,8 @@
   {
     "name": "builtin.language-basics-go",
     "repository": "github.com/lvce-editor/language-basics-go",
-    "version": "0.21.0",
-    "sha256": "567090717ecc5d565258f33486702fadfbc560ce92473ca68d52d7ccb1a627c1",
+    "version": "0.22.0",
+    "sha256": "b38ce145022bb7a86ce0681826265afb546cd77ebc15a84c195423de9068af23",
     "created": "2022-06-16"
   },
   {
