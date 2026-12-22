@@ -112,7 +112,7 @@
     "@lvce-editor/text-measurement-worker": "^1.28.0",
     "@lvce-editor/text-search-view": "^1.34.0",
     "@lvce-editor/text-search-worker": "^7.25.0",
-    "@lvce-editor/title-bar-worker": "^4.34.0",
+    "@lvce-editor/title-bar-worker": "^4.35.0",
     "@lvce-editor/update-worker": "^2.17.0",
     "@lvce-editor/virtual-dom-worker": "^11.25.4",
     "@lvce-editor/workers-view": "^0.15.0"
