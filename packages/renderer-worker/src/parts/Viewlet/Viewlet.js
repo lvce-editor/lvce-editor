@@ -60,10 +60,12 @@ export const getActionsUid = (id) => {
   return instance.actionsUid
 }
 
-const getActionsRootDisposeCommands = (instance) => {
-  if (!instance.ownsActionsRoot || typeof instance.actionsUid !== 'number' || instance.actionsUid <= 0) {
+// An actions root is disposed once, even when the instance is hidden first and disposed later.
+const takeActionsRootDisposeCommands = (instance) => {
+  if (!instance.ownsActionsRoot || typeof instance.actionsUid !== 'number' || instance.actionsUid <= 0 || instance.actionsRootDisposed) {
     return []
   }
+  instance.actionsRootDisposed = true
   return [['Viewlet.dispose', instance.actionsUid]]
 }
 
@@ -227,7 +229,7 @@ export const dispose = async (id, deferDom = false) => {
       await instance.factory.dispose(instance.state)
     }
     const cssDisposeCommands = getCssDisposeCommands(instance)
-    const actionsDisposeCommands = getActionsRootDisposeCommands(instance)
+    const actionsDisposeCommands = takeActionsRootDisposeCommands(instance)
     if (deferDom) {
       deferredCommands = [...widgetDisposeCommands, ...actionsDisposeCommands, ['Viewlet.dispose', instanceUid], ...cssDisposeCommands]
     } else if (widgetDisposeCommands.length > 0 || actionsDisposeCommands.length > 0 || cssDisposeCommands.length > 0) {
@@ -262,7 +264,8 @@ export const hide = async (id) => {
   }
   await instance.factory.hide(instance.state)
   instance.status = 'hidden'
-  return [['Viewlet.dispose', instance.state.uid], ...getCssDisposeCommands(instance)]
+  // Hidden views are replaced and never shown again, so their actions root goes with the view.
+  return [...takeActionsRootDisposeCommands(instance), ['Viewlet.dispose', instance.state.uid], ...getCssDisposeCommands(instance)]
 }
 
 export const disposeFunctional = (id) => {
@@ -288,7 +291,7 @@ export const disposeFunctional = (id) => {
     Assert.number(uid)
     const commands = [
       ...LayoutWidgets.removeOwnedWidgets(uid),
-      ...getActionsRootDisposeCommands(instance),
+      ...takeActionsRootDisposeCommands(instance),
       [/* Viewlet.dispose */ 'Viewlet.dispose', /* id */ uid],
       ...getCssDisposeCommands(instance),
     ]

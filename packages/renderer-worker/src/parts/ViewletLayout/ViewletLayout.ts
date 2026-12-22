@@ -2139,6 +2139,8 @@ export const createPanelViewlet = async (
       uri,
       uid: editorUid,
       actionsUid,
+      // The panel worker replaces this view by disposing the viewlet, which must also dispose its actions root.
+      ownsActionsRoot: true,
       show: false,
       focus,
       setBounds: false,
@@ -2212,6 +2214,8 @@ export const createSideBarViewlet = async (
       uri: moduleId,
       uid: childUid,
       actionsUid,
+      // Superseded or replaced views dispose through the viewlet, which must also dispose its actions root.
+      ownsActionsRoot: true,
       show: false,
       focus,
       setBounds: false,
