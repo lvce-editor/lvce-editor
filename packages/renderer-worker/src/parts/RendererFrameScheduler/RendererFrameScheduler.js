@@ -1,3 +1,4 @@
+import * as IncrementalLayoutRender from '../IncrementalLayoutRender/IncrementalLayoutRender.ts'
 import * as IsTest from '../IsTest/IsTest.js'
 import * as NormalizeRendererCommands from '../NormalizeRendererCommands/NormalizeRendererCommands.js'
 import * as RendererConnection from '../RendererConnection/RendererConnection.js'
@@ -6,6 +7,7 @@ import * as Timestamp from '../Timestamp/Timestamp.js'
 
 const kAddCssStyleSheet = 'Css.addCssStyleSheet'
 const kDispose = 'Viewlet.dispose'
+const kExecuteCommands = 'Viewlet.executeCommands'
 const kSendMultiple = 'Viewlet.sendMultiple'
 const kSetCss = 'Viewlet.setCss'
 const kSetPatches = 'Viewlet.setPatches'
@@ -60,11 +62,16 @@ const waitForEligibleFrame = (frame) => {
   })
 }
 
+const resetCaches = () => {
+  NormalizeRendererCommands.reset()
+  IncrementalLayoutRender.forgetRenderedDoms()
+}
+
 const invokeWithCacheRecovery = async (method, ...params) => {
   try {
     return await state.rpc.invoke(method, ...params)
   } catch (error) {
-    NormalizeRendererCommands.reset()
+    resetCaches()
     throw error
   }
 }
@@ -74,7 +81,7 @@ const runFrame = async (frame) => {
   if (state.pendingFrame === frame) {
     state.pendingFrame = undefined
   }
-  const commands = NormalizeRendererCommands.normalizeCommands(frame.commands)
+  const commands = IncrementalLayoutRender.applyIncrementalRender(NormalizeRendererCommands.normalizeCommands(frame.commands))
   if (commands.length === 0) {
     return
   }
@@ -91,7 +98,7 @@ const sealPendingFrame = () => {
 }
 
 const invokeDirectRendererCommand = async (method, params) => {
-  const commands = NormalizeRendererCommands.normalizeCommands([[method, ...params]])
+  const commands = IncrementalLayoutRender.applyIncrementalRender(NormalizeRendererCommands.normalizeCommands([[method, ...params]]))
   if (commands.length === 0) {
     return
   }
@@ -108,7 +115,7 @@ const invokeCssStyleSheet = async (id, text) => {
 }
 
 export const reset = (rpc) => {
-  NormalizeRendererCommands.reset()
+  resetCaches()
   state.frameCount = 0
   state.lastFrameTime = Number.NEGATIVE_INFINITY
   state.pendingFrame = undefined
@@ -154,7 +161,15 @@ export const invoke = (method, ...params) => {
     if (method === kDispose || method === kSetCss || method === kSetPatches) {
       return invokeDirectRendererCommand(method, params)
     }
-    return invokeWithCacheRecovery(method, ...params)
+    if (method === kExecuteCommands) {
+      return invokeWithCacheRecovery(method, IncrementalLayoutRender.applyIncrementalRender(params[0]))
+    }
+    const commands = IncrementalLayoutRender.applyIncrementalRender([[method, ...params]])
+    if (commands.length === 0) {
+      return
+    }
+    const [command] = commands
+    return invokeWithCacheRecovery(command[0], ...command.slice(1))
   })
 }
 
@@ -164,7 +179,7 @@ export const invokeAndTransfer = (method, ...params) => {
     try {
       return await state.rpc.invokeAndTransfer(method, ...params)
     } catch (error) {
-      NormalizeRendererCommands.reset()
+      resetCaches()
       throw error
     }
   })
