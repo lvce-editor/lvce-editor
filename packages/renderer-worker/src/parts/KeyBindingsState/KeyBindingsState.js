@@ -2,6 +2,7 @@ import * as Assert from '../Assert/Assert.ts'
 import * as Context from '../Context/Context.js'
 import { isEqualUint32Array } from '../IsEqualUint32Array/IsEqualUint32Array.js'
 import * as Logger from '../Logger/Logger.js'
+import * as RendererConnection from '../RendererConnection/RendererConnection.js'
 import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 
 export const state = {
@@ -9,7 +10,8 @@ export const state = {
   keyBindingSets: Object.create(null),
   keyBindingSetCounts: Object.create(null),
   /**
-   * @type {Uint32Array}
+   * The identifiers known to renderer-process, undefined if they must be sent again
+   * @type {Uint32Array | undefined}
    */
   keyBindingIdentifiers: new Uint32Array(),
   /**
@@ -52,17 +54,37 @@ const getAvailableKeyBindings = (keyBindings) => {
   return new Uint32Array(keyBindings.map(getKey))
 }
 
+const sendIdentifiers = async (keyBindingIdentifiers) => {
+  state.keyBindingIdentifiers = keyBindingIdentifiers
+  try {
+    await RendererProcess.invoke('KeyBindings.setIdentifiers', keyBindingIdentifiers)
+  } catch (error) {
+    if (state.keyBindingIdentifiers === keyBindingIdentifiers) {
+      state.keyBindingIdentifiers = undefined
+    }
+    Logger.error(`Failed to update key bindings: ${error}`)
+  }
+}
+
 export const update = () => {
   const { keyBindingIdentifiers: oldKeyBindingIdentifiers, keyBindingSets } = state
   const matchingKeyBindings = getMatchingKeyBindings(keyBindingSets)
   const keyBindingIdentifiers = getAvailableKeyBindings(matchingKeyBindings)
   state.matchingKeyBindings = matchingKeyBindings
-  if (isEqualUint32Array(oldKeyBindingIdentifiers, keyBindingIdentifiers)) {
+  if (oldKeyBindingIdentifiers && isEqualUint32Array(oldKeyBindingIdentifiers, keyBindingIdentifiers)) {
     return
   }
-  RendererProcess.invoke('KeyBindings.setIdentifiers', keyBindingIdentifiers)
-  state.keyBindingIdentifiers = keyBindingIdentifiers
+  void sendIdentifiers(keyBindingIdentifiers)
 }
+
+RendererConnection.onDidReplace(() => {
+  // nothing was sent yet when the first connection is created
+  if (state.keyBindingIdentifiers?.length === 0) {
+    return
+  }
+  state.keyBindingIdentifiers = undefined
+  update()
+})
 
 export const addKeyBindings = (id, keyBindings) => {
   Assert.string(id)

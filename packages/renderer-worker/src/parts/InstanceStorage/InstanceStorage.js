@@ -10,6 +10,13 @@ export const getJson = async (viewletId) => {
   return LocalStorage.getJson(viewletId)
 }
 
+export const getJsonItems = async (viewletIds) => {
+  if (useOriginPrivateFileSystem) {
+    return Promise.all(viewletIds.map(OriginPrivateFileSystemStorage.getJson))
+  }
+  return LocalStorage.getJsonItems(viewletIds)
+}
+
 export const setJson = async (viewletId, value) => {
   if (useOriginPrivateFileSystem) {
     return OriginPrivateFileSystemStorage.setJson(viewletId, value)

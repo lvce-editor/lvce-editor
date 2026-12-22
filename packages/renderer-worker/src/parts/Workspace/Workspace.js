@@ -26,6 +26,7 @@ const pathSeparator = '/'
 const workspaceProgressDelay = 300
 
 let workspaceChangeId = 0
+let workspaceChangeEventId = 0
 let nextWorkspaceProgressId = 0
 let currentWorkspaceProgress
 let deferredWorkspaceRoot
@@ -300,6 +301,13 @@ export const getUri = () => {
   return state.workspaceUri
 }
 
+/**
+ * Identifies the most recent workspace.change event
+ */
+export const getChangeEventId = () => {
+  return workspaceChangeEventId
+}
+
 export const supportsConnectionCommand = () => true
 
 export const close = async () => {
@@ -346,6 +354,7 @@ const onWorkspaceChange = async () => {
     await Location.setPathName(pathName)
     if (Platform.getPlatform() === PlatformType.Web) await Location.setRemoteWorkspaceUri(workspaceUri)
   }
+  workspaceChangeEventId++
   await GlobalEventBus.emitEvent('workspace.change', workspacePath)
 }
 

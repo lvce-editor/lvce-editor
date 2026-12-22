@@ -13,6 +13,10 @@ export const getJson = (key) => {
   return WebStorage.getJson(WebStorageType.LocalStorage, key)
 }
 
+export const getJsonItems = (keys) => {
+  return WebStorage.getJsonItems(WebStorageType.LocalStorage, keys)
+}
+
 export const setText = (key, value) => {
   return WebStorage.setText(WebStorageType.LocalStorage, key, value)
 }
