@@ -407,8 +407,8 @@
   {
     "name": "builtin.language-basics-python",
     "repository": "github.com/lvce-editor/language-basics-python",
-    "version": "0.21.0",
-    "sha256": "bea2fb8b152c29c8aaf3970f7bdab2a43b9a84eefa6681889be263e9a6268fbc",
+    "version": "0.22.0",
+    "sha256": "20f23a6f7314cd06a5e34e6f29cf2250b190c4ff7a74e239c92240df0f199961",
     "created": "2022-06-16"
   },
   {
