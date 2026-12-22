@@ -97,8 +97,8 @@
   {
     "name": "builtin.language-basics-c",
     "repository": "github.com/lvce-editor/language-basics-c",
-    "version": "0.19.0",
-    "sha256": "d1259edc1f3b6c38e10427a2a7455b859029277a27d5cc413c052334c059d231",
+    "version": "0.20.0",
+    "sha256": "f52574f612854c98318a8bcc5457937083e834a3b0eeddb781b4aa9c154022f8",
     "created": "2022-06-16"
   },
   {
