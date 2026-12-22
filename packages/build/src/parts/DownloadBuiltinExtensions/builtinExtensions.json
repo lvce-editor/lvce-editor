@@ -484,8 +484,8 @@
   {
     "name": "builtin.language-basics-vue",
     "repository": "github.com/lvce-editor/language-basics-vue",
-    "version": "0.17.0",
-    "sha256": "bf0ab965b31422d227ad5ab9aa06dc11fa961736a087c0396ed1bee67c97a603",
+    "version": "0.18.0",
+    "sha256": "2bf2d96605a0353b4d5b6cf099b8be462617b12db705946b9b7741536c128416",
     "created": "2023-01-21"
   },
   {
