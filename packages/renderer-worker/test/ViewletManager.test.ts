@@ -333,7 +333,6 @@ test('load omits empty event listener registration for a new root', async () => 
     disposed: false,
     getModule: async () => mockModule,
     id: 'EmptyListenerTest',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 9,
@@ -366,7 +365,6 @@ test('load associates a direct-render root with its worker rpc', async () => {
     disposed: false,
     getModule: async () => mockModule,
     id: 'DirectEventTest',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 9,
@@ -402,7 +400,7 @@ test('load does not invoke the renderer for empty event listeners on a new root'
   }
   await ViewletManager.load(viewlet)
 
-  expect(RendererProcess.invoke).not.toHaveBeenCalledWith('Viewlet.registerEventListeners', 10, [])
+  expect(RendererProcess.invoke).not.toHaveBeenCalledWith('Viewlet.registerEventListenerSet', expect.anything(), expect.anything())
 })
 
 test.each([1, 1.5, 3, 10])('load registers the current scroll speed %s for a new root', async (scrollSpeed) => {
@@ -424,7 +422,6 @@ test.each([1, 1.5, 3, 10])('load registers the current scroll speed %s for a new
     disposed: false,
     getModule: async () => mockModule,
     id: 'NonEmptyListenerTest',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 11,
@@ -433,7 +430,7 @@ test.each([1, 1.5, 3, 10])('load registers the current scroll speed %s for a new
   const commands = await ViewletManager.load(viewlet)
 
   expect(commands).toEqual([
-    ['Viewlet.registerEventListeners', 11, eventListeners, scrollSpeed],
+    ['Viewlet.setEventListenerSet', 11, expect.any(Number), scrollSpeed],
     ['Viewlet.createFunctionalRoot', 'NonEmptyListenerTest', 11, true],
   ])
 })
@@ -457,7 +454,6 @@ test('load registers the Firefox-specific default speed for a new root', async (
     disposed: false,
     getModule: async () => mockModule,
     id: 'FirefoxScrollSpeedTest',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 12,
@@ -467,9 +463,85 @@ test('load registers the Firefox-specific default speed for a new root', async (
   const commands = await ViewletManager.load(viewlet)
 
   expect(commands).toEqual([
-    ['Viewlet.registerEventListeners', 12, eventListeners, 5],
+    ['Viewlet.setEventListenerSet', 12, expect.any(Number), 5],
     ['Viewlet.createFunctionalRoot', 'FirefoxScrollSpeedTest', 12, true],
   ])
+})
+
+const createListenerModule = (renderEventListeners: (state: any) => readonly any[]) => ({
+  create: jest.fn((uid) => ({ uid })),
+  hasFunctionalEvents: true,
+  hasFunctionalRender: true,
+  hasFunctionalRootRender: true,
+  loadContent: jest.fn((state) => state),
+  render: [],
+  renderEventListeners,
+})
+
+const loadListenerViewlet = (id: string, uid: number, mockModule: any, extra: any = {}): Promise<any> => {
+  return ViewletManager.load({ disposed: false, getModule: async () => mockModule, id, show: false, type: 0, uid, uri: '', ...extra })
+}
+
+const getRegisteredSets = () => {
+  return jest.mocked(RendererProcess.invoke).mock.calls.filter(([command]) => command === 'Viewlet.registerEventListenerSet')
+}
+
+test('load sends the event listeners of a view type once, also for concurrent first loads', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  jest.mocked(RendererProcess.invoke).mockImplementation((command) => (command === 'Viewlet.registerEventListenerSet' ? promise : Promise.resolve()))
+  const mockModule = createListenerModule(() => [{ name: 'handleClick', params: ['handleClickShared'] }])
+
+  const first = loadListenerViewlet('SharedListenerTest', 21, mockModule)
+  let secondLoaded = false
+  const second = loadListenerViewlet('SharedListenerTest', 22, mockModule).then((commands) => {
+    secondLoaded = true
+    return commands
+  })
+  await new Promise((r) => setTimeout(r, 0))
+  expect(getRegisteredSets()).toHaveLength(1)
+  expect(secondLoaded).toBe(false)
+  resolve()
+  const [firstCommands, secondCommands] = await Promise.all([first, second])
+  const laterCommands = await loadListenerViewlet('SharedListenerTest', 23, mockModule)
+
+  const [[, key, eventListeners]] = getRegisteredSets()
+  expect(getRegisteredSets()).toHaveLength(1)
+  expect(eventListeners).toEqual([{ name: 'handleClick', params: ['handleClickShared'] }])
+  expect(firstCommands[0]).toEqual(['Viewlet.setEventListenerSet', 21, key, 1])
+  expect(secondCommands[0]).toEqual(['Viewlet.setEventListenerSet', 22, key, 1])
+  expect(laterCommands[0]).toEqual(['Viewlet.setEventListenerSet', 23, key, 1])
+})
+
+test('a view that is disposed while its event listeners are registered does not affect later views', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  jest.mocked(RendererProcess.invoke).mockImplementation((command) => (command === 'Viewlet.registerEventListenerSet' ? promise : Promise.resolve()))
+  const mockModule = createListenerModule(() => [{ name: 'handleClick', params: ['handleClickDisposed'] }])
+  const viewlet = { disposed: false, getModule: async () => mockModule, id: 'DisposedListenerTest', show: false, type: 0, uid: 24, uri: '' }
+
+  const disposed = ViewletManager.load(viewlet)
+  await new Promise((r) => setTimeout(r, 0))
+  viewlet.disposed = true
+  resolve()
+
+  expect(await disposed).toBeUndefined()
+  const commands = await loadListenerViewlet('DisposedListenerTest', 25, mockModule)
+  expect(getRegisteredSets()).toHaveLength(1)
+  expect(commands[0]).toEqual(['Viewlet.setEventListenerSet', 25, getRegisteredSets()[0][1], 1])
+})
+
+test('event listeners that depend on the instance get their own set', async () => {
+  jest.mocked(RendererProcess.invoke).mockResolvedValue(undefined)
+  const mockModule = createListenerModule((state) => [{ name: 'handleClick', params: ['handleClickInstance', state.uid] }])
+
+  const firstCommands = await loadListenerViewlet('InstanceListenerTest', 26, mockModule)
+  const secondCommands = await loadListenerViewlet('InstanceListenerTest', 27, mockModule)
+
+  const [first, second] = getRegisteredSets()
+  expect(first[2]).toEqual([{ name: 'handleClick', params: ['handleClickInstance', 26] }])
+  expect(second[2]).toEqual([{ name: 'handleClick', params: ['handleClickInstance', 27] }])
+  expect(first[1]).not.toBe(second[1])
+  expect(firstCommands[0][2]).toBe(first[1])
+  expect(secondCommands[0][2]).toBe(second[1])
 })
 
 test('load restores state from a viewlet instance storage key', async () => {
@@ -495,7 +567,6 @@ test('load restores state from a viewlet instance storage key', async () => {
     disposed: false,
     getModule: async () => mockModule,
     id: 'Search',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 12,
@@ -536,7 +607,6 @@ test.each([
     disposed: false,
     getModule: async () => mockModule,
     id: 'ExtensionView',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 12,
@@ -578,7 +648,6 @@ test('load reconciles widget declarations before returning initial render comman
     disposed: false,
     getModule: async () => mockModule,
     id: 'WidgetOwnerTest',
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 9,

@@ -3,6 +3,7 @@ import * as WebStorageType from '../src/parts/WebStorageType/WebStorageType.js'
 
 beforeEach(() => {
   jest.resetAllMocks()
+  WebStorageWrites.reset()
 })
 
 jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => {
@@ -14,6 +15,7 @@ jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () =
 })
 
 const WebStorage = await import('../src/parts/WebStorage/WebStorage.js')
+const WebStorageWrites = await import('../src/parts/WebStorageWrites/WebStorageWrites.js')
 const RendererProcess = await import('../src/parts/RendererProcess/RendererProcess.js')
 
 test('getJson - localStorage - number', async () => {
@@ -50,7 +52,8 @@ test('setJson - localStorage', async () => {
   // @ts-ignore
   RendererProcess.invoke.mockImplementation(() => {})
   await WebStorage.setJson(WebStorageType.LocalStorage, 'item-1', 43)
-  expect(RendererProcess.invoke).toHaveBeenCalledTimes(1)
+  expect(RendererProcess.invoke).toHaveBeenCalledTimes(2)
+  expect(RendererProcess.invoke).toHaveBeenCalledWith('WebStorage.observeChanges')
   expect(RendererProcess.invoke).toHaveBeenCalledWith('WebStorage.setItem', 1, 'item-1', '43')
 })
 
@@ -70,4 +73,12 @@ test('clear - localStorage', async () => {
   await WebStorage.clear(WebStorageType.LocalStorage)
   expect(RendererProcess.invoke).toHaveBeenCalledTimes(1)
   expect(RendererProcess.invoke).toHaveBeenCalledWith('WebStorage.clear', 1)
+})
+
+test('getJsonItems - missing item and invalid json', async () => {
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation(() => ['{"a":1}', undefined, '{', ''])
+  expect(await WebStorage.getJsonItems(WebStorageType.LocalStorage, ['a', 'b', 'c', 'd'])).toEqual([{ a: 1 }, undefined, undefined, undefined])
+  expect(RendererProcess.invoke).toHaveBeenCalledTimes(1)
+  expect(RendererProcess.invoke).toHaveBeenCalledWith('WebStorage.getItems', 1, ['a', 'b', 'c', 'd'])
 })

@@ -17,6 +17,7 @@ import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
 import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
 import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
+import * as EventListenerSets from '../EventListenerSets/EventListenerSets.ts'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
@@ -1991,7 +1992,7 @@ export const setActionsDom = (state: LayoutState, actionsDom: readonly unknown[]
     const listenersChanged = !AreEventListenersEqual.areEventListenersEqual(currentEventListeners, nextEventListeners)
     const commands: any[] = []
     if (listenersChanged) {
-      commands.push(['Viewlet.registerEventListeners', actionsUid, nextEventListeners])
+      commands.push(EventListenerSets.getSetCommand(actionsUid, nextEventListeners))
     }
     commands.push(['Viewlet.setDom2', actionsUid, actionsDom])
     return {
@@ -2018,7 +2019,7 @@ export const setActionsDom = (state: LayoutState, actionsDom: readonly unknown[]
   const newActionsUid = Id.create()
   const commands: any[] = [['Viewlet.createFunctionalRoot', viewletId, newActionsUid, true]]
   if (nextEventListeners.length > 0) {
-    commands.push(['Viewlet.registerEventListeners', newActionsUid, nextEventListeners])
+    commands.push(EventListenerSets.getSetCommand(newActionsUid, nextEventListeners))
   }
   commands.push(['Viewlet.setDom2', newActionsUid, actionsDom], ['Viewlet.setUid', newActionsUid, childUid])
   return {
@@ -2055,8 +2056,6 @@ export const createViewlet = async (
       ...(actionsUid !== undefined && {
         actionsUid,
         ownsActionsRoot: true,
-        // The actions root needs the editor's event listeners, see addActionsRootCommands.
-        shouldRenderEvents: false,
       }),
       deferLoadContentLater: args[0]?.deferLoadContentLater === true,
       show: false,
@@ -2113,11 +2112,10 @@ const addActionsRootCommands = (commands: any[], viewletModuleId: string, childU
   if (actionsDomIndex !== -1) {
     commands.splice(actionsDomIndex, 1)
   }
-  const eventsIndex = commands.findIndex((command) => command[0] === 'Viewlet.registerEventListeners')
-  const events = eventsIndex === -1 ? [] : commands[eventsIndex][2]
+  const eventsCommand = commands.find((command) => command[0] === 'Viewlet.setEventListenerSet' && command[1] === childUid)
   commands.push(['Viewlet.createFunctionalRoot', viewletModuleId, actionsUid, true])
-  if (events.length > 0) {
-    commands.push(['Viewlet.registerEventListeners', actionsUid, events])
+  if (eventsCommand) {
+    commands.push(['Viewlet.setEventListenerSet', actionsUid, eventsCommand[2]])
   }
   commands.push(['Viewlet.setDom2', actionsUid, renderedActionsDom], ['Viewlet.setUid', actionsUid, childUid])
 }
@@ -2141,6 +2139,8 @@ export const createPanelViewlet = async (
       uri,
       uid: editorUid,
       actionsUid,
+      // The panel worker replaces this view by disposing the viewlet, which must also dispose its actions root.
+      ownsActionsRoot: true,
       show: false,
       focus,
       setBounds: false,
@@ -2152,7 +2152,6 @@ export const createPanelViewlet = async (
       append: false,
       args: [],
       applicationId: state.applicationId,
-      shouldRenderEvents: false,
     },
     focus,
     true,
@@ -2215,6 +2214,8 @@ export const createSideBarViewlet = async (
       uri: moduleId,
       uid: childUid,
       actionsUid,
+      // Superseded or replaced views dispose through the viewlet, which must also dispose its actions root.
+      ownsActionsRoot: true,
       show: false,
       focus,
       setBounds: false,
@@ -2226,7 +2227,6 @@ export const createSideBarViewlet = async (
       append: false,
       args,
       applicationId: state.applicationId,
-      shouldRenderEvents: false,
     },
     focus,
     restore,

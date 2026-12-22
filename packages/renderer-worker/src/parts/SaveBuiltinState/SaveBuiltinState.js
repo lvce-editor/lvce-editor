@@ -5,8 +5,7 @@ import * as SessionStorage from '../SessionStorage/SessionStorage.js'
 export const saveBuiltinState = async () => {
   const stateToSave = await GetStateToSave.getStateToSave()
   await Promise.all([
-    InstanceStorage.setJson('workspace', stateToSave.workspace),
-    InstanceStorage.setJsonObjects(stateToSave.instances),
+    InstanceStorage.setJsonObjects({ workspace: stateToSave.workspace, ...stateToSave.instances }),
     SessionStorage.setJson('workspace', stateToSave.workspace),
   ])
 }

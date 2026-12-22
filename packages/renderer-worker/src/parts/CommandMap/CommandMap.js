@@ -45,6 +45,8 @@ export const commandMap = {
   'Application.executeForView': lazy('Application.executeForView'),
   'Application.resize': lazy('Application.resize'),
   'Application.waitForHost': waitForHost,
+  'WebStorage.handleExternalChange': async (storageType, key) =>
+    (await import('../WebStorageWrites/WebStorageWrites.js')).handleExternalChange(storageType, key),
   'About.showAbout': lazy('About.showAbout'),
   'Ajax.getBlob': lazy('Ajax.getBlob'),
   'Ajax.getJson': lazy('Ajax.getJson'),

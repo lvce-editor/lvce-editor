@@ -1,5 +1,6 @@
 import * as IsTest from '../IsTest/IsTest.js'
 import * as NormalizeRendererCommands from '../NormalizeRendererCommands/NormalizeRendererCommands.js'
+import * as RendererConnection from '../RendererConnection/RendererConnection.js'
 import * as RequestAnimationFrame from '../RequestAnimationFrame/RequestAnimationFrame.js'
 import * as Timestamp from '../Timestamp/Timestamp.js'
 
@@ -113,6 +114,7 @@ export const reset = (rpc) => {
   state.pendingFrame = undefined
   state.rpc = rpc
   state.tail = Promise.resolve()
+  RendererConnection.handleReplaced()
 }
 
 export const sendMultiple = (commands, immediate = false) => {

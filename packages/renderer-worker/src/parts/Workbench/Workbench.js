@@ -248,7 +248,7 @@ export const startup = async (initData, platform, assetDir) => {
   layout.uid = Id.create()
   const { uid } = layout
   const layoutState = canDeferRemoteSsh ? startupLayout : cpuProfile ? undefined : await SaveState.getSavedViewletState(ViewletModuleId.Layout)
-  const commands = await ViewletManager.load(
+  const loadCommands = await ViewletManager.load(
     {
       getModule: ViewletModule.load,
       id: ViewletModuleId.Layout,
@@ -263,7 +263,7 @@ export const startup = async (initData, platform, assetDir) => {
     false,
     { ...initData, ...layoutState, restore: restoreLayout && !isTestRun, detachedEditor, initialLayoutMode },
   )
-  commands.splice(1, 1)
+  const commands = loadCommands.filter((command) => command[0] !== 'Viewlet.setDom2')
 
   // TODO add back placeholder rendering
   // const layoutModule = ViewletStates.getInstance(ViewletModuleId.Layout)

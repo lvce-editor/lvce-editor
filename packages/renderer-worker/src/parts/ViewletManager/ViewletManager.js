@@ -8,6 +8,7 @@ import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry
 import * as FilterFocusCommands from '../FilterFocusCommands/FilterFocusCommands.js'
 import * as Command from '../Command/Command.js'
 import * as ErrorHandling from '../ErrorHandling/ErrorHandling.js'
+import * as EventListenerSets from '../EventListenerSets/EventListenerSets.ts'
 import { CancelationError } from '../Errors/CancelationError.js'
 import * as GlobalEventBus from '../GlobalEventBus/GlobalEventBus.js'
 import * as GetViewletErrorMessage from '../GetViewletErrorMessage/GetViewletErrorMessage.js'
@@ -570,15 +571,32 @@ const maybeRegisterWrappedCommands = async (id, module) => {
   }
 }
 
+const workspaceChangeEvent = 'workspace.change'
+const workspaceChangeModuleNames = new Set()
+
+const getSavedStateAfterWorkspaceChange = (event, name) => {
+  // Other events, e.g. workspace.titleChange, are sent before the workspace has changed,
+  // when only the state of the previous workspace could be read.
+  if (event !== workspaceChangeEvent) {
+    return undefined
+  }
+  const activeNames = [...workspaceChangeModuleNames].filter((name) => ViewletStates.getInstance(name))
+  return SaveState.getSavedViewletStateAfterWorkspaceChange(name, activeNames)
+}
+
 const maybeRegisterEvents = (module) => {
   if (module.Commands && module.Commands.handleWorkspaceChange) {
     const value = module.Commands.handleWorkspaceChange
+    const event = module.workspaceChangeEvent || workspaceChangeEvent
+    if (event === workspaceChangeEvent) {
+      workspaceChangeModuleNames.add(module.name)
+    }
     const handleUpdate = async (...params) => {
       const instance = ViewletStates.getInstance(module.name)
       if (!instance) {
         return
       }
-      const savedState = await SaveState.getSavedViewletState(module.name)
+      const savedState = await getSavedStateAfterWorkspaceChange(event, module.name)
       const newState = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params, savedState)
       if (!newState) {
         return
@@ -595,7 +613,7 @@ const maybeRegisterEvents = (module) => {
       updateDynamicFocusContext(commands)
       await RendererProcess.invoke(/* Viewlet.sendMultiple */ kSendMultiple, /* commands */ commands)
     }
-    GlobalEventBus.addListener(module.workspaceChangeEvent || 'workspace.change', handleUpdate, { prepend: module.workspaceChangeEventPrepend })
+    GlobalEventBus.addListener(event, handleUpdate, { prepend: module.workspaceChangeEventPrepend })
   }
 
   if (module.Commands && module.Commands.handleWorkspaceProgress && module.workspaceProgressEvent) {
@@ -778,7 +796,6 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
     throw new Error('viewlet must be empty')
   }
   const shouldRender = viewlet.render ?? true
-  const shouldRenderEvents = viewlet.shouldRenderEvents ?? true
   let state = ViewletState.Default
   // @ts-ignore
   const viewletUid = viewlet.uid || Id.create()
@@ -844,16 +861,9 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
 
     let eventListeners = []
     if (module.renderEventListeners) {
-      // TODO reuse event listeners between components
       eventListeners = await module.renderEventListeners(newState)
       if (eventListeners.length > 0) {
-        const preferences = applicationId === undefined ? Preferences.getAll() : ApplicationPreferences.getAll(applicationId)
-        const scrollSpeed = GetScrollSpeed.getScrollSpeed(preferences)
-        if (shouldRenderEvents === false) {
-          commands.push(['Viewlet.registerEventListeners', viewletUid, eventListeners, scrollSpeed])
-        } else {
-          await RendererProcess.invoke('Viewlet.registerEventListeners', viewletUid, eventListeners, scrollSpeed)
-        }
+        await EventListenerSets.register(eventListeners)
       }
     }
     if ((viewlet.visible === undefined || viewlet.visible === true) && module.show) {
@@ -971,6 +981,10 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
     }
     if (newState.badgeCount) {
       await Command.execute('Layout.handleBadgeCountChange')
+    }
+    if (eventListeners.length > 0) {
+      const preferences = applicationId === undefined ? Preferences.getAll() : ApplicationPreferences.getAll(applicationId)
+      commands.push(EventListenerSets.getSetCommand(viewletUid, eventListeners, GetScrollSpeed.getScrollSpeed(preferences)))
     }
     if (module.hasFunctionalRootRender) {
       if (module.hasDirectRender) {

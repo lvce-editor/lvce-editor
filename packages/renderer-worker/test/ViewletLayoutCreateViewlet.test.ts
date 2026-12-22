@@ -64,7 +64,6 @@ test('does not create an actions root for editors without editor actions', async
   const viewlet: any = jest.mocked(ViewletManager.load).mock.calls[0][0]
   expect(viewlet.actionsUid).toBeUndefined()
   expect(viewlet.ownsActionsRoot).toBeUndefined()
-  expect(viewlet.shouldRenderEvents).toBeUndefined()
   expect(result.commands).toEqual([])
 })
 
@@ -72,10 +71,9 @@ test('creates an actions root for editors with editor actions', async () => {
   const state = ViewletLayout.create(1)
   const bounds = { height: 600, width: 800, x: 0, y: 35 }
   const actionsDom = [{ childCount: 0, type: 1 }]
-  const eventListeners = [{ name: 'HandleClickAction', params: ['handleClickAction', 'event.target.name'] }]
   jest.mocked(ViewletModule.load).mockResolvedValue({ hasEditorActions: true })
   jest.mocked(ViewletManager.load).mockResolvedValue([
-    ['Viewlet.registerEventListeners', 2, eventListeners, undefined],
+    ['Viewlet.setEventListenerSet', 2, 5, 3],
     ['Viewlet.createFunctionalRoot', 'DiffView', 2, true],
     ['Viewlet.setDom2', 99, actionsDom],
   ])
@@ -87,17 +85,16 @@ test('creates an actions root for editors with editor actions', async () => {
       actionsUid: 99,
       id: 'DiffView',
       ownsActionsRoot: true,
-      shouldRenderEvents: false,
       uid: 2,
     }),
     false,
     true,
   )
   expect(result.commands).toEqual([
-    ['Viewlet.registerEventListeners', 2, eventListeners, undefined],
+    ['Viewlet.setEventListenerSet', 2, 5, 3],
     ['Viewlet.createFunctionalRoot', 'DiffView', 2, true],
     ['Viewlet.createFunctionalRoot', 'DiffView', 99, true],
-    ['Viewlet.registerEventListeners', 99, eventListeners],
+    ['Viewlet.setEventListenerSet', 99, 5],
     ['Viewlet.setDom2', 99, actionsDom],
     ['Viewlet.setUid', 99, 2],
   ])
