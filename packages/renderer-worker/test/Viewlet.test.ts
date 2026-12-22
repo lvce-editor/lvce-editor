@@ -1242,3 +1242,28 @@ test('disposeFunctional - disposes the actions root owned by the editor', () => 
     ['Viewlet.dispose', 2],
   ])
 })
+
+test('hide - disposes the owned actions root with the hidden view and not again on a later dispose', async () => {
+  ViewletStates.set(2, {
+    actionsUid: 7,
+    ownsActionsRoot: true,
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'Output',
+    factory: {
+      hide: async () => {},
+    },
+  })
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation(async () => {})
+
+  expect(await Viewlet.hide(2)).toEqual([
+    ['Viewlet.dispose', 7],
+    ['Viewlet.dispose', 2],
+  ])
+
+  await Viewlet.dispose(2)
+
+  expect(RendererProcess.invoke).toHaveBeenCalledTimes(1)
+  expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.dispose', 2)
+})

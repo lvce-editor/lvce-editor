@@ -552,6 +552,7 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
   expect(ViewletManager.load).toHaveBeenCalledWith(
     expect.objectContaining({
       actionsUid: 33,
+      ownsActionsRoot: true,
     }),
     false,
     true,
@@ -1671,6 +1672,7 @@ test('createSideBarViewlet loads extension views with their side bar as parent a
       actionsUid: 33,
       args: ['file:///test.ts'],
       id: 'ExtensionView',
+      ownsActionsRoot: true,
       parentUid: 5,
       uid: 11,
       uri: 'sample.views.testing',
