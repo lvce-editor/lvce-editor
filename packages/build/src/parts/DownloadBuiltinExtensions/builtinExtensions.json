@@ -239,8 +239,8 @@
   {
     "name": "builtin.language-basics-elm",
     "repository": "github.com/lvce-editor/language-basics-elm",
-    "version": "0.15.6",
-    "sha256": "fe0b55c82c595c9bea81dc5ff7dc6c1b186fb37f0166f865de4d6697fc396ca6",
+    "version": "0.18.0",
+    "sha256": "5c2a64d77e46660700ee893b22005387a778f7b6cf03ae01f0f03cb3a6ffa4ba",
     "created": "2022-10-05"
   },
   {
