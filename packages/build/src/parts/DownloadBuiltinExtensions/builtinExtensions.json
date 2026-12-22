@@ -594,8 +594,8 @@
   {
     "name": "builtin.theme-material",
     "repository": "github.com/lvce-editor/theme-material",
-    "version": "0.16.0",
-    "sha256": "16f1569256f2f474290e7ddb90c40e2d9303289d60758577e1c4809aa9f94722",
+    "version": "0.17.0",
+    "sha256": "9221faa58a40cead76982393d39636033e648a5f71cc9cb5edc274070478cb59",
     "created": "2026-12-19"
   },
   {
