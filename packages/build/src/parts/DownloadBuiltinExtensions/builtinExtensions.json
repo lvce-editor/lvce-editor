@@ -379,8 +379,8 @@
   {
     "name": "builtin.language-basics-nvmrc",
     "repository": "github.com/lvce-editor/language-basics-nvmrc",
-    "version": "0.16.0",
-    "sha256": "5dd3fe9e554c387163136ed915b7fa175018197040aff78aa5d0e0df9ae55f0d",
+    "version": "0.17.0",
+    "sha256": "923683f2e0b46b73866067da79e4830cceca5920156bccfc00d667fe53945c8d",
     "created": "2022-09-20"
   },
   {
