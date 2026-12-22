@@ -172,6 +172,7 @@ const getCss = (newState: LayoutState) => {
   const sashSideBarLeft = newState.sideBarLeft
   const secondarySideBarLeft = newState.secondarySideBarLeft
   const sashPanelTop = newState.panelTop
+  const sashPanelLeft = newState.panelLeft
   Assert.number(activityBarWidth)
   Assert.number(panelHeight)
   Assert.number(panelWidth)
@@ -189,6 +190,7 @@ const getCss = (newState: LayoutState) => {
   Assert.number(sashSideBarLeft)
   Assert.number(secondarySideBarLeft)
   Assert.number(sashPanelTop)
+  Assert.number(sashPanelLeft)
   if (explicitBounds) {
     Assert.number(windowWidth)
     Assert.number(windowHeight)
@@ -226,6 +228,7 @@ const getCss = (newState: LayoutState) => {
   --SashSideBarLeft: ${getRoundedPixelValue(sashSideBarLeft)};
   --SashSecondarySideBarLeft: ${getRoundedPixelValue(sashSecondarySideBarLeft)};
   --SashPanelTop: ${getRoundedPixelValue(sashPanelTop)};
+  --SashPanelLeft: ${getRoundedPixelValue(sashPanelLeft)};
 }`
 }
 

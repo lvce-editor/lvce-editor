@@ -32,6 +32,7 @@ test('renderCss serializes valid layout bounds', () => {
     secondarySideBarWidth: 299.6,
     titleBarHeight: 35,
     panelTop: 200,
+    panelLeft: 0,
     previewLeft: 799.6,
     previewHeight: 765,
     previewWidth: 400,
@@ -77,6 +78,7 @@ test('renderCss serializes valid layout bounds', () => {
   --SashSideBarLeft: 48px;
   --SashSecondarySideBarLeft: 1000px;
   --SashPanelTop: 200px;
+  --SashPanelLeft: 0px;
 }`,
     ],
   ])
@@ -97,6 +99,7 @@ test('renderCss serializes explicit application bounds', () => {
     secondarySideBarWidth: 299.6,
     titleBarHeight: 35,
     panelTop: 200,
+    panelLeft: 0,
     previewLeft: 799.6,
     previewHeight: 285,
     previewWidth: 400,
@@ -143,6 +146,7 @@ test('renderCss serializes explicit application bounds', () => {
   --SashSideBarLeft: 48px;
   --SashSecondarySideBarLeft: 1000px;
   --SashPanelTop: 200px;
+  --SashPanelLeft: 0px;
 }`,
     ],
   ])

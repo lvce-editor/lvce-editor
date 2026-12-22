@@ -1,6 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
 import * as LayoutPoints from '../src/parts/ViewletLayout/LayoutPoints.ts'
 import * as SideBarLocationType from '../src/parts/SideBarLocationType/SideBarLocationType.js'
+import type { LayoutState } from '../src/parts/ViewletLayout/LayoutState.ts'
 
 const getPreference = jest.fn()
 const updatePreferences = jest.fn(async (_settings: Record<string, string>) => undefined)
@@ -12,10 +13,16 @@ jest.unstable_mockModule('../src/parts/Preferences/Preferences.js', () => ({
 
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
 
-const createState = (sideBarLocation: number, panelAlignment: 'center' | 'justify' | 'left' | 'right', sideBarsVisible = true, windowWidth = 1200) => {
+const createState = (
+  sideBarLocation: number,
+  panelAlignment: 'center' | 'justify' | 'left' | 'right',
+  sideBarsVisible = true,
+  windowWidth = 1200,
+  activityBarVisible = true,
+) => {
   return LayoutPoints.getPoints({
     ...ViewletLayout.create(1),
-    activityBarVisible: true,
+    activityBarVisible,
     activityBarWidth: 48,
     panelAlignment,
     panelHeight: 200,
@@ -45,63 +52,64 @@ beforeEach(() => {
   updatePreferences.mockClear()
 })
 
+// The horizontal span the panel may cover: the window minus a visible activity bar.
+const getPanelContentEdges = (state: LayoutState) => {
+  const availableWidth = state.statusBarWidth
+  if (state.activityBarVisible && state.activityBarLeft === 0) {
+    return { left: state.activityBarWidth, right: availableWidth }
+  }
+  if (state.activityBarVisible) {
+    return { left: 0, right: state.activityBarLeft }
+  }
+  return { left: 0, right: availableWidth }
+}
+
+const getExpectedPanelBounds = (state: LayoutState, alignment: 'center' | 'justify' | 'left' | 'right') => {
+  const edges = getPanelContentEdges(state)
+  const mainRight = state.mainLeft + state.mainWidth
+  switch (alignment) {
+    case 'center':
+      return { panelLeft: state.mainLeft, panelWidth: state.mainWidth }
+    case 'justify':
+      return { panelLeft: edges.left, panelWidth: edges.right - edges.left }
+    case 'left':
+      return { panelLeft: edges.left, panelWidth: mainRight - edges.left }
+    case 'right':
+      return { panelLeft: state.mainLeft, panelWidth: edges.right - state.mainLeft }
+  }
+}
+
 for (const [locationName, location] of [
   ['left', SideBarLocationType.Left],
   ['right', SideBarLocationType.Right],
 ] as const) {
-  test.each(['center', 'justify', 'left', 'right'] as const)(`panel alignment %s places bounds and sidebars correctly with primary sidebar on the ${locationName}`, (alignment) => {
-    const state = createState(location, alignment)
-    const full = createState(location, 'justify')
-    const mainRight = full.mainLeft + full.mainWidth
-    const contentBottom = full.panelTop + full.panelHeight
+  test.each(['center', 'justify', 'left', 'right'] as const)(
+    `panel alignment %s places bounds and sidebars correctly with primary sidebar on the ${locationName}`,
+    (alignment) => {
+      const state = createState(location, alignment)
+      const contentBottom = state.panelTop + state.panelHeight
 
-    switch (alignment) {
-      case 'center':
-        expect(state).toMatchObject({ panelLeft: full.mainLeft, panelWidth: full.mainWidth })
-        break
-      case 'justify':
-        expect(state).toMatchObject({ panelLeft: 0, panelWidth: full.panelWidth })
-        break
-      case 'left':
-        expect(state).toMatchObject({ panelLeft: 0, panelWidth: mainRight })
-        break
-      case 'right':
-        expect(state).toMatchObject({ panelLeft: full.mainLeft, panelWidth: full.panelWidth - full.mainLeft })
-        break
-    }
+      expect(state).toMatchObject(getExpectedPanelBounds(state, alignment))
 
-    const leftSideBarHeight = alignment === 'left' || alignment === 'justify' ? state.panelTop - state.sideBarTop : contentBottom - state.sideBarTop
-    const rightSideBarHeight = alignment === 'right' || alignment === 'justify' ? state.panelTop - state.secondarySideBarTop : contentBottom - state.secondarySideBarTop
-    expect(state.sideBarHeight).toBe(location === SideBarLocationType.Left ? leftSideBarHeight : rightSideBarHeight)
-    expect(state.secondarySideBarHeight).toBe(location === SideBarLocationType.Left ? rightSideBarHeight : leftSideBarHeight)
-  })
+      const leftSideBarHeight = alignment === 'left' || alignment === 'justify' ? state.panelTop - state.sideBarTop : contentBottom - state.sideBarTop
+      const rightSideBarHeight =
+        alignment === 'right' || alignment === 'justify' ? state.panelTop - state.secondarySideBarTop : contentBottom - state.secondarySideBarTop
+      expect(state.sideBarHeight).toBe(location === SideBarLocationType.Left ? leftSideBarHeight : rightSideBarHeight)
+      expect(state.secondarySideBarHeight).toBe(location === SideBarLocationType.Left ? rightSideBarHeight : leftSideBarHeight)
+    },
+  )
 }
 
 test('panel alignment keeps sensible bounds at narrow widths with hidden sidebars', () => {
   for (const location of [SideBarLocationType.Left, SideBarLocationType.Right]) {
     for (const alignment of ['center', 'justify', 'left', 'right'] as const) {
       const state = createState(location, alignment, false, 420)
-      const fullWidth = createState(location, 'justify', false, 420)
-      const mainRight = state.mainLeft + state.mainWidth
       expect(state.sideBarVisible).toBe(false)
       expect(state.secondarySideBarVisible).toBe(false)
       expect(state.panelLeft).toBeGreaterThanOrEqual(0)
       expect(state.panelWidth).toBeGreaterThanOrEqual(0)
       expect(state.panelLeft + state.panelWidth).toBeLessThanOrEqual(state.windowWidth)
-      switch (alignment) {
-        case 'center':
-          expect(state).toMatchObject({ panelLeft: state.mainLeft, panelWidth: state.mainWidth })
-          break
-        case 'justify':
-          expect(state).toMatchObject({ panelLeft: 0, panelWidth: fullWidth.panelWidth })
-          break
-        case 'left':
-          expect(state).toMatchObject({ panelLeft: 0, panelWidth: mainRight })
-          break
-        case 'right':
-          expect(state).toMatchObject({ panelLeft: state.mainLeft, panelWidth: fullWidth.panelWidth - state.mainLeft })
-          break
-      }
+      expect(state).toMatchObject(getExpectedPanelBounds(state, alignment))
     }
   }
 })
@@ -152,3 +160,43 @@ test('setPanelAlignment recalculates panel bounds immediately', async () => {
   expect(result.newState.panelWidth).toBe(state.mainWidth)
   expect(updatePreferences).toHaveBeenCalledWith({ 'workbench.panel.alignment': 'center' })
 })
+
+for (const [locationName, location] of [
+  ['left', SideBarLocationType.Left],
+  ['right', SideBarLocationType.Right],
+] as const) {
+  test(`default justify panel stops at the activity bar edge with primary sidebar on the ${locationName}`, () => {
+    const state = createState(location, 'justify')
+    const edges = getPanelContentEdges(state)
+    // The activity bar keeps its 48px column, and the panel never covers it.
+    expect(state.activityBarWidth).toBe(48)
+    expect(edges.right - edges.left).toBe(state.statusBarWidth - 48)
+    expect(state.panelLeft).toBeGreaterThanOrEqual(edges.left)
+    expect(state.panelLeft + state.panelWidth).toBeLessThanOrEqual(edges.right)
+    expect(state.panelLeft).toBe(edges.left)
+    expect(state.panelWidth).toBe(edges.right - edges.left)
+  })
+
+  test(`activity bar extends from the top down to the status bar with the panel open on the ${locationName}`, () => {
+    const state = createState(location, 'justify')
+    // The Right branch replaces titleBarHeight with the default height, so use the source value (35).
+    expect(state.activityBarTop).toBe(35)
+    expect(state.activityBarTop + state.activityBarHeight).toBe(state.statusBarTop)
+    expect(state.activityBarHeight).toBeGreaterThan(state.panelHeight)
+    // The sidebar still ends where the panel begins.
+    expect(state.sideBarTop + state.sideBarHeight).toBe(state.panelTop)
+  })
+
+  test.each(['center', 'justify', 'left', 'right'] as const)(
+    `hidden activity bar gives the panel the full width with alignment %s on the ${locationName}`,
+    (alignment) => {
+      const state = createState(location, alignment, true, 1200, false)
+      expect(state.activityBarVisible).toBe(false)
+      expect(getPanelContentEdges(state)).toEqual({ left: 0, right: state.statusBarWidth })
+      if (alignment === 'justify') {
+        expect(state).toMatchObject({ panelLeft: 0, panelWidth: state.statusBarWidth })
+      }
+      expect(state).toMatchObject(getExpectedPanelBounds(state, alignment))
+    },
+  )
+}
