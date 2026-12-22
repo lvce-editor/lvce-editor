@@ -1,6 +1,7 @@
 import { expect, test } from '@jest/globals'
 import * as DomEventListenerFunctions from '../src/parts/DomEventListenerFunctions/DomEventListenerFunctions.js'
 import * as SideBarLocationType from '../src/parts/SideBarLocationType/SideBarLocationType.js'
+import * as VirtualDomElements from '../src/parts/VirtualDomElements/VirtualDomElements.js'
 import { getLayoutVirtualDom } from '../src/parts/GetLayoutVirtualDom/GetLayoutVirtualDom.ts'
 
 const getProgressDom = (workspaceProgressMessage: string, workspaceProgressKind?: 'container') => {
@@ -36,6 +37,10 @@ const getProgressDom = (workspaceProgressMessage: string, workspaceProgressKind?
   // @ts-ignore
   return getLayoutVirtualDom(state)
 }
+
+const isPlaceholder = ({ node }): boolean => node.type === VirtualDomElements.Text && node.text === ''
+
+const getVisibleChildren = ({ children }): readonly any[] => children.filter((child) => !isPlaceholder(child))
 
 const parseVirtualDom = (dom: readonly any[]) => {
   let index = 0
@@ -304,7 +309,7 @@ test.each([
   expect(workbench.children.map(({ node }) => node.uid ?? node.className)).toEqual([10, 'WorkbenchBody'])
   expect(body.children.map(({ node }) => node.className)).toEqual(['WorkbenchMain', 'Viewlet Sash SashVertical SashPreview', 'PreviewArea'])
   expect(mainColumn.children.map(({ node }) => node.uid ?? node.className)).toEqual(['ContentArea', 4, 5])
-  expect(contentArea.children.map(({ node }) => node.uid)).toEqual([1])
+  expect(getVisibleChildren(contentArea).map(({ node }) => node.uid)).toEqual([1])
   expect(previewArea.children.map(({ node }) => node.uid ?? node.className)).toEqual(['PreviewAreaContent', 3, 'IconButton PreviewCloseButton'])
   expect(previewArea.children[0].children.map(({ node }) => node.uid)).toEqual([2])
 })
@@ -387,7 +392,7 @@ test('getLayoutVirtualDom groups vertically stacked preview areas', () => {
 
   // @ts-ignore
   const workbench = parseVirtualDom(getLayoutVirtualDom(state))
-  const body = workbench.children[0]
+  const [body] = getVisibleChildren(workbench)
   const previewAreas = body.children[2]
 
   expect(body.children.map(({ node }) => node.className)).toEqual([
@@ -435,7 +440,7 @@ test('getLayoutVirtualDom renders visible widgets as the final Workbench childre
 
   expect(dom.at(-1)).toEqual({ type: 100, uid: 20 })
   expect(dom.some((node) => node.uid === 21)).toBe(false)
-  expect(dom[0].childCount).toBe(2)
+  expect(getVisibleChildren(parseVirtualDom(dom))).toHaveLength(2)
 })
 
 test('getLayoutVirtualDom keeps title bar widgets mounted after editor mount references are published', () => {
@@ -471,7 +476,7 @@ test('getLayoutVirtualDom keeps title bar widgets mounted after editor mount ref
 
   expect(dom.at(-1)).toEqual({ type: 100, uid: 20 })
   expect(dom.some((node) => node.uid === 21)).toBe(false)
-  expect(dom[0].childCount).toBe(3)
+  expect(getVisibleChildren(parseVirtualDom(dom))).toHaveLength(3)
 
   // @ts-ignore
   const hiddenDom = getLayoutVirtualDom({ ...state, titleBarVisible: false })
@@ -506,4 +511,80 @@ test('getLayoutVirtualDom keeps widgets visible before mounted viewlets are firs
   const dom = getLayoutVirtualDom(state)
 
   expect(dom.at(-1)).toEqual({ type: 100, uid: 20 })
+})
+
+const workbenchState = {
+  activityBarVisible: true,
+  activityBarId: 1,
+  mainVisible: true,
+  mainId: 2,
+  mountedViewletsBySource: {},
+  panelSashVisible: true,
+  panelVisible: true,
+  panelId: 3,
+  previewActionsUid: 4,
+  previewSashVisible: true,
+  previewVisible: true,
+  previewId: 5,
+  secondaryPreviewActionsUid: -1,
+  secondaryPreviewSashVisible: true,
+  secondaryPreviewVisible: true,
+  secondaryPreviewId: 6,
+  secondarySideBarVisible: true,
+  secondarySideBarId: 7,
+  sideBarSashVisible: true,
+  sideBarVisible: true,
+  sideBarId: 8,
+  statusBarVisible: true,
+  statusBarId: 9,
+  titleBarVisible: true,
+  titleBarId: 10,
+  widgetReferences: [{ parentUid: 2, uid: 11 }],
+}
+
+const getReferencePaths = (tree: any): Record<number, string> => {
+  const paths: Record<number, string> = {}
+  const visit = ({ children, node }, path: string): void => {
+    if (node.type === VirtualDomElements.Reference) {
+      paths[node.uid] = path
+    }
+    for (const [index, child] of children.entries()) {
+      visit(child, `${path}/${index}`)
+    }
+  }
+  visit(tree, '')
+  return paths
+}
+
+test.each(
+  [SideBarLocationType.Left, SideBarLocationType.Right].flatMap((sideBarLocation) =>
+    [
+      { titleBarVisible: false },
+      { activityBarVisible: false },
+      { sideBarVisible: false, sideBarSashVisible: false },
+      { secondarySideBarVisible: false },
+      { panelVisible: false },
+      { panelSashVisible: false },
+      { statusBarVisible: false },
+      { previewVisible: false, previewSashVisible: false },
+      { secondaryPreviewVisible: false, secondaryPreviewSashVisible: false },
+    ].map((hidden) => ({ sideBarLocation, hidden })),
+  ),
+)('getLayoutVirtualDom keeps the position of other views when hiding a part: %j', ({ sideBarLocation, hidden }) => {
+  const state = { ...workbenchState, sideBarLocation }
+  // @ts-ignore
+  const visiblePaths = getReferencePaths(parseVirtualDom(getLayoutVirtualDom(state)))
+  // @ts-ignore
+  const hiddenPaths = getReferencePaths(parseVirtualDom(getLayoutVirtualDom({ ...state, ...hidden })))
+
+  expect(Object.keys(visiblePaths)).toHaveLength(11)
+  expect(Object.keys(hiddenPaths).length).toBeGreaterThan(8)
+  expect(visiblePaths).toMatchObject(hiddenPaths)
+})
+
+test('getLayoutVirtualDom does not add placeholders after the last visible part', () => {
+  const state = { ...workbenchState, sideBarLocation: SideBarLocationType.Left, secondarySideBarVisible: false, secondaryPreviewVisible: false }
+  // @ts-ignore
+  const dom = getLayoutVirtualDom({ ...state, secondaryPreviewSashVisible: false })
+  expect(dom.filter((node) => node.type === VirtualDomElements.Text)).toEqual([])
 })

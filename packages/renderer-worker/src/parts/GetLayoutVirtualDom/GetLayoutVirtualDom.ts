@@ -6,6 +6,21 @@ import * as PreviewOrientation from '../PreviewOrientation/PreviewOrientation.js
 import type { LayoutState } from '../ViewletLayout/LayoutState.ts'
 import { text } from '../VirtualDomHelpers/VirtualDomHelpers.js'
 
+type Part = readonly any[]
+
+/**
+ * Every optional part of the layout has a fixed position. A hidden part that is followed by
+ * a visible one leaves an empty text node, so that toggling it doesn't move its siblings and
+ * they can stay mounted while the layout is patched.
+ */
+const getPartsDom = (parts: readonly Part[]): { readonly childCount: number; readonly children: readonly any[] } => {
+  const childCount = parts.findLastIndex((part) => part.length > 0) + 1
+  return {
+    childCount,
+    children: parts.slice(0, childCount).flatMap((part) => (part.length > 0 ? part : [text('')])),
+  }
+}
+
 const getMainContentsVirtualDom = (state: LayoutState) => {
   const { mainVisible, mainId, panelSashVisible, panelVisible, panelId } = state
   const children: any[] = []
@@ -282,106 +297,49 @@ const getVerticalPreviewAreasDom = (state: LayoutState) => {
   ]
 }
 
-const getContentAreaVirtualDomLeft = (state: LayoutState) => {
-  const {
-    activityBarVisible,
-    activityBarId,
-    sideBarVisible,
-    sideBarId,
-    sideBarSashVisible,
-    mainVisible,
-    mainId,
-    secondarySideBarVisible,
-    secondarySideBarId,
-  } = state
-  const children: any[] = []
-
-  let delta = 0
-  // Add components based on sidebar location
-  if (activityBarVisible && activityBarId !== -1) {
-    children.push(...getActivityBarDom(activityBarId))
-    delta--
-  }
-  if (sideBarVisible) {
-    children.push(getSideBarDom(sideBarId))
-  }
-  if (sideBarSashVisible) {
-    children.push(...getSashSideBarDom())
-    delta--
-  }
-  if (state.aiNativeSettingsId !== undefined) {
-    children.push(...getSettingsDom(state.aiNativeSettingsId))
-    delta -= 6
-  } else if (mainVisible) {
-    children.push(getMainDom(mainId))
-  }
-
-  if (secondarySideBarVisible) {
-    children.push(...getSashSecondarySideBarDom())
-    delta--
-  }
-
-  if (secondarySideBarVisible) {
-    children.push(getSecondarySideBarDom(secondarySideBarId))
-  }
-
+const getContentAreaDom = (parts: readonly Part[]) => {
+  const { childCount, children } = getPartsDom(parts)
   return [
     {
       type: VirtualDomElements.Div,
       className: 'ContentArea',
-      childCount: children.length + delta,
+      childCount,
     },
     ...children,
   ]
 }
 
-const getContentAreaVirtualDomRight = (state: LayoutState) => {
-  const {
-    secondarySideBarVisible,
-    secondarySideBarId,
-    mainVisible,
-    mainId,
-    sideBarSashVisible,
-    sideBarVisible,
-    sideBarId,
-    activityBarVisible,
-    activityBarId,
-  } = state
-  const children: any[] = []
-  let delta = 0
-  if (secondarySideBarVisible && state.aiNativeSettingsId === undefined) {
-    children.push(getSecondarySideBarDom(secondarySideBarId))
-    children.push(...getSashSecondarySideBarDom())
-    delta--
-  }
+const getMainPart = (state: LayoutState): Part => {
   if (state.aiNativeSettingsId !== undefined) {
-    children.push(...getSettingsDom(state.aiNativeSettingsId))
-    delta -= 6
-  } else if (mainVisible) {
-    children.push(getMainDom(mainId))
+    return getSettingsDom(state.aiNativeSettingsId)
   }
-  if (secondarySideBarVisible && state.aiNativeSettingsId !== undefined) {
-    children.push(getSecondarySideBarDom(secondarySideBarId))
-  }
-  if (sideBarSashVisible) {
-    children.push(...getSashSideBarDom())
-    delta--
-  }
-  if (sideBarVisible) {
-    children.push(getSideBarDom(sideBarId))
-  }
-  if (activityBarVisible) {
-    children.push(...getActivityBarDom(activityBarId))
-    delta--
-  }
-  return [
-    {
-      type: VirtualDomElements.Div,
-      className: 'ContentArea',
-      childCount: children.length + delta,
-    },
-    ...children,
-  ]
+  return state.mainVisible ? [getMainDom(state.mainId)] : []
+}
+
+const getContentAreaVirtualDomLeft = (state: LayoutState) => {
+  const { activityBarVisible, activityBarId, sideBarVisible, sideBarId, sideBarSashVisible, secondarySideBarVisible, secondarySideBarId } = state
+  return getContentAreaDom([
+    activityBarVisible && activityBarId !== -1 ? getActivityBarDom(activityBarId) : [],
+    sideBarVisible ? [getSideBarDom(sideBarId)] : [],
+    sideBarSashVisible ? getSashSideBarDom() : [],
+    getMainPart(state),
+    secondarySideBarVisible ? getSashSecondarySideBarDom() : [],
+    secondarySideBarVisible ? [getSecondarySideBarDom(secondarySideBarId)] : [],
+  ])
+}
+
+const getContentAreaVirtualDomRight = (state: LayoutState) => {
+  const { secondarySideBarVisible, secondarySideBarId, sideBarSashVisible, sideBarVisible, sideBarId, activityBarVisible, activityBarId } = state
+  const settingsVisible = state.aiNativeSettingsId !== undefined
+  return getContentAreaDom([
+    secondarySideBarVisible && !settingsVisible ? [getSecondarySideBarDom(secondarySideBarId)] : [],
+    secondarySideBarVisible && !settingsVisible ? getSashSecondarySideBarDom() : [],
+    getMainPart(state),
+    secondarySideBarVisible && settingsVisible ? [getSecondarySideBarDom(secondarySideBarId)] : [],
+    sideBarSashVisible ? getSashSideBarDom() : [],
+    sideBarVisible ? [getSideBarDom(sideBarId)] : [],
+    activityBarVisible ? getActivityBarDom(activityBarId) : [],
+  ])
 }
 
 const getTitleBarDom = (titleBarId: number) => {
@@ -438,19 +396,11 @@ const getContentAreaVirtualDom = (state: LayoutState) => {
 
 const getWorkbenchMainDom = (state: LayoutState) => {
   const { panelVisible, panelId, statusBarVisible, statusBarId } = state
-  const children: any[] = [...getContentAreaVirtualDom(state)]
-  let childCount = 1
-
-  if (panelVisible) {
-    childCount++
-    children.push(getPanelDom(panelId))
-  }
-
-  if (statusBarVisible) {
-    childCount++
-    children.push(getStatusBarDom(statusBarId))
-  }
-
+  const { childCount, children } = getPartsDom([
+    getContentAreaVirtualDom(state),
+    panelVisible ? [getPanelDom(panelId)] : [],
+    statusBarVisible ? [getStatusBarDom(statusBarId)] : [],
+  ])
   return [
     {
       childCount,
@@ -488,47 +438,15 @@ const getWorkbenchBodyDom = (state: LayoutState) => {
       ...right,
     ]
   }
-  const children: any[] = [...getWorkbenchMainDom(state)]
-  let childCount = 1
-  const previewsAreVertical = state.previewOrientation === PreviewOrientation.Vertical && state.previewVisible && state.secondaryPreviewVisible
-
-  if (previewsAreVertical) {
-    if (previewSashVisible) {
-      childCount++
-      children.push(getSashPreviewDom())
-    }
-    childCount++
-    children.push(...getVerticalPreviewAreasDom(state))
-    return [
-      {
-        childCount,
-        className: 'WorkbenchBody',
-        type: VirtualDomElements.Div,
-      },
-      ...children,
-    ]
-  }
-
-  if (previewSashVisible) {
-    childCount++
-    children.push(getSashPreviewDom())
-  }
-
-  if (previewVisible) {
-    childCount++
-    children.push(...getPreviewAreaDom(previewId, previewActionsUid, false))
-  }
-
-  if (secondaryPreviewSashVisible) {
-    childCount++
-    children.push(getSashSecondaryPreviewDom())
-  }
-
-  if (secondaryPreviewVisible) {
-    childCount++
-    children.push(...getPreviewAreaDom(secondaryPreviewId, secondaryPreviewActionsUid, true))
-  }
-
+  const previewsAreVertical = state.previewOrientation === PreviewOrientation.Vertical && previewVisible && secondaryPreviewVisible
+  const previewParts: readonly Part[] = previewsAreVertical
+    ? [getVerticalPreviewAreasDom(state)]
+    : [
+        previewVisible ? getPreviewAreaDom(previewId, previewActionsUid, false) : [],
+        secondaryPreviewSashVisible ? [getSashSecondaryPreviewDom()] : [],
+        secondaryPreviewVisible ? getPreviewAreaDom(secondaryPreviewId, secondaryPreviewActionsUid, true) : [],
+      ]
+  const { childCount, children } = getPartsDom([getWorkbenchMainDom(state), previewSashVisible ? [getSashPreviewDom()] : [], ...previewParts])
   return [
     {
       childCount,
@@ -542,7 +460,6 @@ const getWorkbenchBodyDom = (state: LayoutState) => {
 export const getLayoutVirtualDom = (state: LayoutState) => {
   const { titleBarVisible, titleBarId, panelSashVisible, widgetReferences = [], mountedViewletsBySource = {} } = state
   const dom: any[] = []
-  let workbenchChildCount = 0
 
   dom.push({
     type: VirtualDomElements.Div,
@@ -558,63 +475,59 @@ export const getLayoutVirtualDom = (state: LayoutState) => {
     if (state.sideBarLocation === SideBarLocationType.Right) dom[0].className += ' AiNativeLayoutRight'
   } else if (state.aiNativeLayoutExited) dom[0].className += ' IdeLayoutFromAi'
 
-  if (titleBarVisible) {
-    workbenchChildCount++
-    dom.push(getTitleBarDom(titleBarId))
-  }
+  const titleBarPart: Part = titleBarVisible ? [getTitleBarDom(titleBarId)] : []
 
   if (state.browserFullWidth) {
     dom[0].className += ` BrowserFullWidth${state.browserFullWidth.hideTitleBar ? ' BrowserFullWidthHideTitleBar' : ''}`
-    dom[0].childCount = workbenchChildCount + 1
-    dom.push({ type: VirtualDomElements.Reference, uid: state.browserFullWidth.browserUid })
+    const { childCount, children } = getPartsDom([titleBarPart, [{ type: VirtualDomElements.Reference, uid: state.browserFullWidth.browserUid }]])
+    dom[0].childCount = childCount
+    dom.push(...children)
     return dom
   }
 
-  workbenchChildCount++
-  dom.push(...getWorkbenchBodyDom(state))
-
-  if (panelSashVisible) {
-    workbenchChildCount++
-    dom.push(getSashPanelDom())
-  }
+  const parts: Part[] = [titleBarPart, getWorkbenchBodyDom(state), panelSashVisible ? [getSashPanelDom()] : []]
 
   const mountedSources = Object.values(mountedViewletsBySource)
   const mountedViewlets = new Set([
     ...mountedSources.flat(),
-    ...dom.filter((node) => node.type === VirtualDomElements.Reference).map((node) => node.uid),
+    ...parts
+      .flat()
+      .filter((node) => node.type === VirtualDomElements.Reference)
+      .map((node) => node.uid),
   ])
   const showAllWidgets = mountedSources.length === 0
   for (const widget of widgetReferences) {
     if (showAllWidgets || mountedViewlets.has(widget.parentUid)) {
-      workbenchChildCount++
-      dom.push({
-        type: VirtualDomElements.Reference,
-        uid: widget.uid,
-      })
+      parts.push([
+        {
+          type: VirtualDomElements.Reference,
+          uid: widget.uid,
+        },
+      ])
     }
   }
 
   if (state.browserTabDragSource !== undefined) {
-    workbenchChildCount++
     const returningToPreview = state.browserTabDragSource === state.secondaryPreviewId && state.secondaryPreviewPlacement === 'bottomLeft'
-    dom.push({
-      type: VirtualDomElements.Div,
-      className: returningToPreview ? 'BrowserPreviewDropTarget' : 'BrowserBottomLeftDropTarget',
-      childCount: 0,
-      onDragOver: 'handleBrowserTabDragOver',
-      onDragLeave: 'handleBrowserTabDragLeave',
-      onDrop: 'handleBrowserTabDrop',
-      role: 'region',
-      ariaLabel: returningToPreview ? 'Move browser tab to preview' : 'Move browser tab below editor',
-    })
+    parts.push([
+      {
+        type: VirtualDomElements.Div,
+        className: returningToPreview ? 'BrowserPreviewDropTarget' : 'BrowserBottomLeftDropTarget',
+        childCount: 0,
+        onDragOver: 'handleBrowserTabDragOver',
+        onDragLeave: 'handleBrowserTabDragLeave',
+        onDrop: 'handleBrowserTabDrop',
+        role: 'region',
+        ariaLabel: returningToPreview ? 'Move browser tab to preview' : 'Move browser tab below editor',
+      },
+    ])
   }
 
   if (state.workspaceProgressMessage) {
     const isContainerProgress = state.workspaceProgressKind === 'container'
     const progressTitle = isContainerProgress ? 'Reopening in Container…' : 'Loading Remote SSH Workspace…'
     const cancelLabel = isContainerProgress ? 'Cancel reopening in container' : 'Cancel opening Remote SSH workspace'
-    workbenchChildCount++
-    dom.push(
+    parts.push([
       {
         type: VirtualDomElements.Div,
         className: 'WorkspaceProgressOverlay',
@@ -645,11 +558,12 @@ export const getLayoutVirtualDom = (state: LayoutState) => {
       text(progressTitle),
       { type: VirtualDomElements.Span, className: 'WorkspaceProgressStage', childCount: 1 },
       text(state.workspaceProgressMessage),
-    )
+    ])
   }
 
-  // Update workbench childCount
-  dom[0].childCount = workbenchChildCount
+  const { childCount, children } = getPartsDom(parts)
+  dom[0].childCount = childCount
+  dom.push(...children)
 
   return dom
 }

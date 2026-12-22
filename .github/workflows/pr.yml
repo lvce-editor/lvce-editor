@@ -140,6 +140,10 @@ jobs:
         run: node --test scripts/test/side-bar-last-item.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test layout patches in the real workbench
+        run: node --test scripts/test/layout-patches.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test editor tab scroll position in the real workbench
         run: node --test scripts/test/editor-tab-scroll.test.mjs
         env:
