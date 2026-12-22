@@ -34,7 +34,6 @@ test('initialize - creates Layout without rendering child components', async () 
     getModule: ViewletModule.load,
     id: 'Layout',
     render: false,
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid: 42,

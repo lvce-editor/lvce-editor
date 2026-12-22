@@ -8,6 +8,7 @@ import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry
 import * as FilterFocusCommands from '../FilterFocusCommands/FilterFocusCommands.js'
 import * as Command from '../Command/Command.js'
 import * as ErrorHandling from '../ErrorHandling/ErrorHandling.js'
+import * as EventListenerSets from '../EventListenerSets/EventListenerSets.ts'
 import { CancelationError } from '../Errors/CancelationError.js'
 import * as GlobalEventBus from '../GlobalEventBus/GlobalEventBus.js'
 import * as GetViewletErrorMessage from '../GetViewletErrorMessage/GetViewletErrorMessage.js'
@@ -778,7 +779,6 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
     throw new Error('viewlet must be empty')
   }
   const shouldRender = viewlet.render ?? true
-  const shouldRenderEvents = viewlet.shouldRenderEvents ?? true
   let state = ViewletState.Default
   // @ts-ignore
   const viewletUid = viewlet.uid || Id.create()
@@ -844,16 +844,9 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
 
     let eventListeners = []
     if (module.renderEventListeners) {
-      // TODO reuse event listeners between components
       eventListeners = await module.renderEventListeners(newState)
       if (eventListeners.length > 0) {
-        const preferences = applicationId === undefined ? Preferences.getAll() : ApplicationPreferences.getAll(applicationId)
-        const scrollSpeed = GetScrollSpeed.getScrollSpeed(preferences)
-        if (shouldRenderEvents === false) {
-          commands.push(['Viewlet.registerEventListeners', viewletUid, eventListeners, scrollSpeed])
-        } else {
-          await RendererProcess.invoke('Viewlet.registerEventListeners', viewletUid, eventListeners, scrollSpeed)
-        }
+        await EventListenerSets.register(eventListeners)
       }
     }
     if ((viewlet.visible === undefined || viewlet.visible === true) && module.show) {
@@ -971,6 +964,10 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
     }
     if (newState.badgeCount) {
       await Command.execute('Layout.handleBadgeCountChange')
+    }
+    if (eventListeners.length > 0) {
+      const preferences = applicationId === undefined ? Preferences.getAll() : ApplicationPreferences.getAll(applicationId)
+      commands.push(EventListenerSets.getSetCommand(viewletUid, eventListeners, GetScrollSpeed.getScrollSpeed(preferences)))
     }
     if (module.hasFunctionalRootRender) {
       if (module.hasDirectRender) {

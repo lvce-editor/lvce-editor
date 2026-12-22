@@ -524,12 +524,11 @@ test('loadSideBarIfVisible disables child restore when layout restore is disable
 
 test('createPanelViewlet creates a linked actions root for child-contributed actions', async () => {
   const state = ViewletLayout.create(1)
-  const events = [{ name: 'handleClickAction', params: ['run'] }]
   const actionsDom = [{ type: 'Button', childCount: 0 }]
   // @ts-ignore
-  ViewletManager.load.mockImplementation(async (viewlet) => [
+  ViewletManager.load.mockImplementation(async () => [
+    ['Viewlet.setEventListenerSet', 11, 5, 3],
     ['Viewlet.create', 'Output', 11],
-    ...(viewlet.shouldRenderEvents === false ? [['Viewlet.registerEventListeners', 11, events]] : []),
     ['Viewlet.send', -1, 'setActionsDom', actionsDom, 11],
   ])
 
@@ -559,10 +558,10 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
   expect(result).toEqual({
     newState: state,
     commands: [
+      ['Viewlet.setEventListenerSet', 11, 5, 3],
       ['Viewlet.create', 'Output', 11],
-      ['Viewlet.registerEventListeners', 11, events],
       ['Viewlet.createFunctionalRoot', 'Output', 33, true],
-      ['Viewlet.registerEventListeners', 33, events],
+      ['Viewlet.setEventListenerSet', 33, 5],
       ['Viewlet.setDom2', 33, actionsDom],
       ['Viewlet.setUid', 33, 11],
     ],
