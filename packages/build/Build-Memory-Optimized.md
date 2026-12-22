@@ -1,8 +1,9 @@
 # Memory optimized build (experimental)
 
 The `--memory-optimized` build flag combines several processes and workers to
-measure how much memory the separation costs. Regular and development builds
-keep every process and worker separate.
+measure how much memory the separation costs. Development, web and server builds
+keep every process and worker separate. Regular Electron builds only combine the
+workers listed under [Workers](#workers).
 
 ```sh
 node packages/build/bin/build.ts --target=static --memory-optimized
@@ -35,6 +36,9 @@ build and verify the memory optimized dmg without a release.
 
 ## Workers
 
+All Electron builds include this part, also without `--memory-optimized`. Static
+builds only include it with the flag, and server builds never do.
+
 These workers are bundled into the renderer worker file
 (`packages/renderer-worker/dist/rendererWorkerMain.js`) and run inside the
 renderer worker instead of in separate Workers:
@@ -61,7 +65,8 @@ the other workers still talk to it through message ports, using the same
 handshake as for a separate worker. The renderer process does not preload
 these workers. A worker loaded from a custom worker path still runs as a
 separate Worker. An in-process worker cannot be terminated, so restarting it
-keeps the previous instance in memory.
+keeps the previous instance in memory. The workers also share the content security
+policy of the renderer worker instead of having their own.
 
 ## Electron: main process and shared process
 
@@ -104,6 +109,9 @@ process id of their own, so the process explorer counts their memory in the
 main process.
 
 ## Builtin extensions in the renderer worker
+
+Only with `--memory-optimized`; regular Electron builds run the extension in its
+own Worker.
 
 The builtin Git extension, an isolated extension which would run in a Worker of
 its own, is bundled into the renderer worker file and runs inside the renderer

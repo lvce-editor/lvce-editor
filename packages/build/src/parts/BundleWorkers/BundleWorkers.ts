@@ -24,6 +24,15 @@ export const shouldCopyWorkerEntryOnly = ({ platform, workerId }) => {
   return platform === 'electron' && workerId === 'editor'
 }
 
+/**
+ * The Electron app has no download cost for unused worker code, so it always
+ * runs these workers inside the renderer worker to need fewer threads. Web and
+ * server builds keep separate workers unless `--memory-optimized` is used.
+ */
+export const shouldBundleInProcessWorkers = ({ platform, memoryOptimized }) => {
+  return platform === 'electron' || memoryOptimized
+}
+
 export const getWorkerSourcePath = (defaultPath) => {
   const sourcePath = stripLeadingSlash(defaultPath)
   if (existsSync(Path.absolute(sourcePath))) {
@@ -100,12 +109,13 @@ export const bundleWorkers = async ({ commitHash, platform, assetDir, version, d
   })
 
   await copyWorkers({ platform, product, toRoot, workers })
-  if (memoryOptimized) {
+  if (shouldBundleInProcessWorkers({ platform, memoryOptimized })) {
     console.time('bundleInProcessWorkers')
     await BundleInProcessWorkers.bundleInProcessWorkers({
       toRoot,
       workers,
       extensionsPath: Path.absolute('extensions'),
+      includeExtensions: memoryOptimized,
       getWorkerSourcePath: (worker) => {
         const sourcePath = getWorkerSourcePath(worker.defaultPath)
         return sourcePath ? Path.absolute(sourcePath) : ''

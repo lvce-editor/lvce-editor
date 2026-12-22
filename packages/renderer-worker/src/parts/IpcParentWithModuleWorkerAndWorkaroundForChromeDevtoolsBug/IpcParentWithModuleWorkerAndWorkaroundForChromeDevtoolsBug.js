@@ -17,7 +17,7 @@ export const create = async (options) => {
     port: port2,
     traceId,
   })
-  // Only defined in the experimental memory optimized build.
+  // Only defined in electron builds and memory optimized builds.
   const inProcessWorker = rpcId === undefined ? InProcessWorker.getEntry(url) : undefined
   if (inProcessWorker) {
     await InProcessWorker.launch({ entry: inProcessWorker, name, port: workerPort })

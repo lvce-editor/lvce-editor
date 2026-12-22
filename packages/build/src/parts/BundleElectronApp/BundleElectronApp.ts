@@ -366,11 +366,9 @@ export const build = async ({
   await copyStaticFiles({ resourcesPath, commitHash })
   console.timeEnd('copyStaticFiles')
 
-  if (memoryOptimized) {
-    const staticRoot = Path.absolute(`${resourcesPath}/app/static`)
-    const htmlFiles = (await readdir(staticRoot)).filter((file) => file.endsWith('.html')).map((file) => Path.join(staticRoot, file))
-    await BundleInProcessWorkers.removeInProcessPreloadWorkers(htmlFiles)
-  }
+  const staticRoot = Path.absolute(`${resourcesPath}/app/static`)
+  const htmlFiles = (await readdir(staticRoot)).filter((file) => file.endsWith('.html')).map((file) => Path.join(staticRoot, file))
+  await BundleInProcessWorkers.removeInProcessPreloadWorkers(htmlFiles)
 
   console.time('copyCss')
   await copyCss({ resourcesPath, commitHash })

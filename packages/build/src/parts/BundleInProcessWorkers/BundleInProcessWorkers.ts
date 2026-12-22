@@ -2,9 +2,9 @@ import { build, transform } from 'esbuild'
 import { readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path'
 
-// Experimental memory optimized build (`--memory-optimized`): these workers
-// are bundled into the renderer worker file and run in the renderer worker
-// realm. They communicate with message ports exactly like separate workers,
+// Electron builds and experimental memory optimized builds
+// (`--memory-optimized`): these workers are bundled into the renderer worker
+// file and run in the renderer worker realm. They communicate with message ports exactly like separate workers,
 // see packages/renderer-worker/src/parts/InProcessWorker/InProcessWorker.ts.
 export const inProcessWorkers: readonly { readonly id: string; readonly preloadId?: string }[] = [
   { id: 'problemsViewWorker' },
@@ -25,8 +25,8 @@ export const inProcessWorkers: readonly { readonly id: string; readonly preloadI
   { id: 'clipBoard' },
 ]
 
-// Builtin isolated extensions which run in the renderer worker realm instead
-// of in a separate Worker. Only first-party extensions are allowed here: the
+// Only in memory optimized builds: builtin isolated extensions which run in the
+// renderer worker realm instead of in a separate Worker. Only first-party extensions are allowed here: the
 // extension shares the realm of the renderer worker and its worker content
 // security policy does not apply.
 export const inProcessExtensions: readonly { readonly id: string }[] = [{ id: 'builtin.git' }]
@@ -127,7 +127,7 @@ export const getInProcessWorkersPrelude = (entries: readonly { path: string; pre
 }
 
 /**
- * The memory optimized renderer worker contains the code of many workers.
+ * The renderer worker with bundled workers contains the code of many workers.
  * Minifying it lowers the memory that V8 needs for the source and the
  * compiled code. Names are kept, because some code reads `constructor.name`.
  */
@@ -165,12 +165,15 @@ export const bundleInProcessWorkers = async ({
   workers,
   getWorkerSourcePath,
   extensionsPath,
+  includeExtensions,
 }: {
   toRoot: string
   workers: readonly WorkerInfo[]
   getWorkerSourcePath: (worker: any) => string
   /** Folder with the builtin extensions, e.g. `extensions` */
   extensionsPath: string
+  /** Whether to also run `inProcessExtensions` in the renderer worker */
+  includeExtensions: boolean
 }): Promise<void> => {
   const entries: { path: string; preloadId?: string; factory: string }[] = []
   for (const { id, preloadId } of inProcessWorkers) {
@@ -185,7 +188,8 @@ export const bundleInProcessWorkers = async ({
     const factory = await bundleInProcessWorker({ id, sourcePath, productionPath: worker.productionPath })
     entries.push({ path: worker.productionPath, preloadId, factory })
   }
-  for (const { id } of inProcessExtensions) {
+  const extensions = includeExtensions ? inProcessExtensions : []
+  for (const { id } of extensions) {
     const manifest = JSON.parse(await readFile(join(extensionsPath, id, 'extension.json'), 'utf8'))
     const entryPath = getExtensionEntryPath(id, manifest)
     const productionPath = `/extensions/${entryPath}`
@@ -211,7 +215,7 @@ const defaultPreloadWorkers = [
 
 const inProcessPreloadIds = new Set(inProcessWorkers.map((worker) => worker.preloadId).filter(Boolean))
 
-export const getMemoryOptimizedPreloadWorkers = (preloadWorkers: readonly string[] | undefined): string[] => {
+export const getRemainingPreloadWorkers = (preloadWorkers: readonly string[] | undefined): string[] => {
   const ids = Array.isArray(preloadWorkers) ? preloadWorkers : defaultPreloadWorkers
   return ids.filter((id) => !inProcessPreloadIds.has(id))
 }
@@ -228,7 +232,7 @@ export const removeInProcessPreloadWorkersFromHtml = (html: string): string => {
     throw new Error('Missing runtime configuration')
   }
   const config = JSON.parse(match[2])
-  const preloadWorkers = getMemoryOptimizedPreloadWorkers(config.preloadWorkers)
+  const preloadWorkers = getRemainingPreloadWorkers(config.preloadWorkers)
   const json = JSON.stringify(preloadWorkers)
   const configText = match[2]
   const newConfigText = /"preloadWorkers"\s*:\s*\[[^\]]*\]/.test(configText)
