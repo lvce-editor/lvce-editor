@@ -498,8 +498,8 @@
   {
     "name": "builtin.language-basics-xml",
     "repository": "github.com/lvce-editor/language-basics-xml",
-    "version": "1.13.0",
-    "sha256": "08a8a88fc874144ca3df2bb2c0ddd251e175cf3206a574836afbe3e64991e072",
+    "version": "1.14.0",
+    "sha256": "02490d9ba294b15661160f29ba6a9b9b0852536e41ae98e659a1d34fbba991cb",
     "created": "2022-08-20"
   },
   {
