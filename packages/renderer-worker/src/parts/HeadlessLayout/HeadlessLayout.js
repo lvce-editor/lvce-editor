@@ -11,7 +11,6 @@ export const initialize = async (initData) => {
     getModule: ViewletModule.load,
     id: ViewletModuleId.Layout,
     render: false,
-    shouldRenderEvents: false,
     show: false,
     type: 0,
     uid,
