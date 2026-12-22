@@ -580,8 +580,8 @@
   {
     "name": "builtin.theme-gruvbox",
     "repository": "github.com/lvce-editor/theme-gruvbox",
-    "version": "1.20.0",
-    "sha256": "37d69ff18c2fc13ed1a6bb6a44793b1329cb070740d851f90d362e02576722d8",
+    "version": "1.21.0",
+    "sha256": "332894a95b39a2daefa64d5592ba2c8b8895b56ab7fa49771b9ed66e4459240b",
     "created": "2026-12-19"
   },
   {
