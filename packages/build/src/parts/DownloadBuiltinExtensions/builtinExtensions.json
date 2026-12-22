@@ -225,8 +225,8 @@
   {
     "name": "builtin.language-basics-erlang",
     "repository": "github.com/lvce-editor/language-basics-erlang",
-    "version": "0.0.3",
-    "sha256": "1d3df942b33a93a6123db7c6f56ea0390e21019a589a4a62bba7d82377865846",
+    "version": "0.2.0",
+    "sha256": "487b07c767822740e91543e531349d1fdd16a1cbf5f735800a15133b670339ea",
     "created": "2023-07-05"
   },
   {
