@@ -1161,3 +1161,84 @@ test('worker commands reconcile widget removal before the caller continues', asy
   expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', expect.arrayContaining([['Viewlet.dispose', 20]]))
   expect(ViewletStates.getInstance(1).state.widgetReferences).toEqual([])
 })
+
+test('getActionsUid - returns the actions root owned by an editor', () => {
+  ViewletStates.set(2, {
+    actionsUid: 7,
+    ownsActionsRoot: true,
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'DiffView',
+    factory: {},
+  })
+
+  expect(Viewlet.getActionsUid(2)).toBe(7)
+})
+
+test('getActionsUid - ignores actions roots owned by a parent view', () => {
+  ViewletStates.set(2, {
+    actionsUid: 7,
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'Explorer',
+    factory: {},
+  })
+
+  expect(Viewlet.getActionsUid(2)).toBe(0)
+})
+
+test('getActionsUid - no instance', () => {
+  expect(Viewlet.getActionsUid(2)).toBe(0)
+})
+
+test('dispose - disposes the actions root owned by the editor', async () => {
+  ViewletStates.set(2, {
+    actionsUid: 7,
+    ownsActionsRoot: true,
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'DiffView',
+    factory: {},
+  })
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation(async () => {})
+
+  await Viewlet.dispose(2)
+
+  expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', [
+    ['Viewlet.dispose', 7],
+    ['Viewlet.dispose', 2],
+  ])
+})
+
+test('dispose - keeps actions roots owned by a parent view', async () => {
+  ViewletStates.set(2, {
+    actionsUid: 7,
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'Explorer',
+    factory: {},
+  })
+  // @ts-ignore
+  RendererProcess.invoke.mockImplementation(async () => {})
+
+  await Viewlet.dispose(2)
+
+  expect(RendererProcess.invoke).toHaveBeenCalledWith('Viewlet.dispose', 2)
+})
+
+test('disposeFunctional - disposes the actions root owned by the editor', () => {
+  ViewletStates.set(2, {
+    actionsUid: 7,
+    ownsActionsRoot: true,
+    state: { uid: 2 },
+    renderedState: { uid: 2 },
+    moduleId: 'DiffView',
+    factory: {},
+  })
+
+  expect(Viewlet.disposeFunctional(2)).toEqual([
+    ['Viewlet.dispose', 7],
+    ['Viewlet.dispose', 2],
+  ])
+})

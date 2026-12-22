@@ -938,6 +938,7 @@ const loadInternal = async (viewlet, focus, restore, restoreState) => {
 
     const instance = {
       actionsUid: viewlet.actionsUid,
+      ownsActionsRoot: viewlet.ownsActionsRoot === true,
       deferLoadContentLater: viewlet.deferLoadContentLater === true,
       cssLoaded: true,
       state: newState,

@@ -1,6 +1,15 @@
 {
   "type": "dark",
   "colors": {
+    "DiffEditorInsertedLineBackground": "rgba(46, 160, 67, 0.22)",
+    "DiffEditorRemovedLineBackground": "rgba(248, 81, 73, 0.2)",
+    "DiffEditorInsertedTextBackground": "rgba(46, 160, 67, 0.45)",
+    "DiffEditorRemovedTextBackground": "rgba(248, 81, 73, 0.4)",
+    "DiffEditorDiagonalFill": "#cccccc33",
+    "DiffEditorGutterInsertedLineBackground": "rgba(46, 160, 67, 0.22)",
+    "DiffEditorGutterRemovedLineBackground": "rgba(248, 81, 73, 0.2)",
+    "DiffEditorOverviewInsertedForeground": "#3fb950",
+    "DiffEditorOverviewRemovedForeground": "#ff5f6d",
     "ActivityBarBackground": "rgb(41, 48, 48)",
     "ActivityBarForeground": "rgba(135, 143, 140, 0.4)",
     "ActivityBarActiveBackground": "#1f2727",

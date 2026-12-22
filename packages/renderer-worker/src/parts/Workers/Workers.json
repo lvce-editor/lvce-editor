@@ -538,9 +538,16 @@
     "contentSecurityPolicy": ["default-src 'none'", "sandbox allow-same-origin"],
     "viewlet": {
       "name": "DiffView",
-      "css": ["/css/parts/ViewletDiffEditor.css", "/css/parts/ViewletEditor.css"],
-      "state": { "idKey": "uid", "fields": ["id", "parentUid", "uri", "x", "y", "width", "height"], "contextFields": ["platform", "assetDir"] },
+      "css": [
+        "/css/parts/Actions.css", "/css/parts/IconButton.css", "/css/parts/MaskIcon.css", "/css/parts/ViewletDiffEditor.css",
+        "/css/parts/ViewletEditor.css"
+      ],
+      "state": {
+        "idKey": "uid", "fields": ["id", "parentUid", "uri", "x", "y", "width", "height"], "contextFields": ["platform", "assetDir"],
+        "defaults": { "actionsDom": [] }
+      },
       "commandPrefix": "DiffView",
+      "editorActions": true,
       "methods": {
         "create": { "name": "DiffView.create", "parameters": [
           { "source": "state", "name": "uid" }, { "source": "state", "name": "uri" }, { "source": "state", "name": "x" },
@@ -563,8 +570,15 @@
         "getKeyBindings": { "name": "DiffView.getKeyBindings", "parameters": [] },
         "getMenuEntryIds": { "name": "DiffView.getMenuIds", "parameters": [] },
         "getMenuEntries": { "name": "DiffView.getMenuEntries", "parameters": [{ "source": "argument", "name": "args", "spread": true }] },
+        "getQuickPickMenuEntries": { "name": "DiffView.getQuickPickMenuEntries", "parameters": [], "fallback": [] },
         "renderEventListeners": { "name": "DiffView.renderEventListeners", "parameters": [] }
       },
+      "outputs": [
+        {
+          "stateField": "actionsDom", "hotReload": false,
+          "method": { "name": "DiffView.renderActions2", "parameters": [{ "source": "state", "name": "uid" }], "fallback": [] }
+        }
+      ],
       "capabilities": { "directRender": true, "events": true, "render": true, "resize": true, "rootRender": true },
       "ignoreKeyBindingErrors": true,
       "ignoreEventListenerErrors": true

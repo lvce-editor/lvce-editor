@@ -406,6 +406,107 @@ jobs:
           asset_name: ${{ env.ASSET_MEMORY_OPTIMIZED_DEB_X64 }}
           asset_content_type: application/octet-stream
 
+  build-memory-optimized-dmg:
+    name: build-memory-optimized-dmg
+    needs: ['create-release']
+    runs-on: macos-26
+    timeout-minutes: 80
+    # The --memory-optimized build is experimental: a failure here only omits
+    # its asset and does not block the release.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+      - name: Setup Python 3
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Compute node modules cache key
+        id: nodeModulesCacheKey
+        run: echo "value=$(node packages/build/src/parts/ComputeNodeModulesCacheKey/ComputeNodeModulesCacheKey.ts)" >> $GITHUB_OUTPUT
+        shell: bash
+      - uses: actions/cache@v6
+        id: npm-cache
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        with:
+          path: '**/node_modules'
+          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - uses: actions/cache@v6
+        id: electron-builder-cache
+        with:
+          path: '~/.cache/electron-builder'
+          key: ${{ runner.os }}-cacheElectronBuilder-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - uses: actions/cache@v6
+        id: build-cache
+        with:
+          path: '.tmp/native'
+          key: ${{ runner.os }}-build-cache-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - name: npm ci
+        run: node packages/build/src/parts/InstallDependencies/InstallDependencies.ts
+        if: steps.npm-cache.outputs.cache-hit != 'true'
+        env:
+          DOWNLOAD_BUILTIN_EXTENSIONS: 0
+          PYTHON: ${{ steps.python.outputs.python-path }}
+      - name: Compute builtin extensions cache key
+        id: builtinExtensionsCacheKey
+        run: echo "value=$(node packages/build/src/parts/ComputeBuiltinExtensionsCacheKey/ComputeBuiltinExtensionsCacheKey.ts)" >> $GITHUB_OUTPUT
+        shell: bash
+      - uses: actions/cache@v6
+        id: builtin-extensions-cache
+        with:
+          path: extensions
+          key: builtinExtensions-${{ steps.builtinExtensionsCacheKey.outputs.value }}
+      - name: Download Builtin Extensions
+        run: node packages/build/src/parts/DownloadBuiltinExtensions/DownloadBuiltinExtensions.ts
+        if: steps.builtin-extensions-cache.outputs.cache-hit != 'true'
+      - name: Prepare Apple signing credentials
+        shell: bash
+        env:
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: bash packages/build/scripts/github-actions/prepare-macos-signing.sh required
+      - name: Build signed memory optimized Electron App (Macos dmg, arm64)
+        run: npm run build:electron:mac:arm64 -- --product=lvce --memory-optimized
+        env:
+          CSC_KEYCHAIN: ${{ env.CSC_KEYCHAIN_PATH }}
+          APPLE_API_KEY: ${{ env.APPLE_API_KEY_PATH }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Notarize memory optimized macOS installer
+        shell: bash
+        env:
+          APPLE_API_KEY: ${{ env.APPLE_API_KEY_PATH }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: bash packages/build/scripts/github-actions/notarize-macos-dmg.sh
+      - name: Verify signed, notarized and memory optimized macOS installer
+        shell: bash
+        run: bash packages/build/scripts/github-actions/verify-macos-dmg.sh packages/build/.tmp/releases/lvce-arm64.dmg lvce packages/shared-process/dist-memory-optimized/mainProcessMain.js
+      - name: Rename memory optimized Electron App (Macos dmg, arm64)
+        shell: bash
+        run: |
+          staging="lvce-memory-optimized-${{ needs.create-release.outputs.rg_version }}_arm64.dmg"
+          mv "packages/build/.tmp/releases/lvce-arm64.dmg" "$staging"
+          echo "ASSET_MEMORY_OPTIMIZED_DMG_ARM64=$staging" >> $GITHUB_ENV
+      - name: Release memory optimized Electron App (Macos dmg, arm64)
+        uses: actions/upload-release-asset@v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ needs.create-release.outputs.upload_url }}
+          asset_path: ${{ env.ASSET_MEMORY_OPTIMIZED_DMG_ARM64 }}
+          asset_name: ${{ env.ASSET_MEMORY_OPTIMIZED_DMG_ARM64 }}
+          asset_content_type: application/octet-stream
+
   publish-packages:
     name: publish-packages
     needs: ['create-release', 'build-release']
@@ -453,8 +554,8 @@ jobs:
 
   publish-release:
     name: publish-release
-    needs: ['create-release', 'build-release', 'build-memory-optimized-deb', 'publish-packages', 'publish-cloudsmith']
-    # Wait for the experimental memory optimized asset, but publish even if it failed.
+    needs: ['create-release', 'build-release', 'build-memory-optimized-deb', 'build-memory-optimized-dmg', 'publish-packages', 'publish-cloudsmith']
+    # Wait for the experimental memory optimized assets, but publish even if they failed.
     if: ${{ !cancelled() && needs.create-release.result == 'success' && needs.build-release.result == 'success' && needs.publish-packages.result == 'success' && needs.publish-cloudsmith.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:

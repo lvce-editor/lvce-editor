@@ -10,6 +10,7 @@ export const Commands = {
   executeViewletCommand: Viewlet.executeViewletCommand,
   focus: Viewlet.focus,
   focusSelector: Viewlet.focusSelector,
+  getActionsUid: Viewlet.getActionsUid,
   getMainAreaUid: GetMainAreaUid.getMainAreaUid,
   getAllStates: Viewlet.getAllStates,
   getDragData: Viewlet.getDragData,

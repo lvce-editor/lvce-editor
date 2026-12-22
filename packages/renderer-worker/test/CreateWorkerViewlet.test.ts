@@ -849,3 +849,68 @@ test('passes application ownership to Problems creation', async () => {
   await viewlet.loadContent(state, {})
   expect(invoke).toHaveBeenCalledWith('Problems.create', 7, '', 1, 2, 300, 200, 'memfs:///preview', 'preview')
 })
+
+test('reports editor actions only for editors with an actions output', () => {
+  const actionsOutput = {
+    hotReload: false,
+    method: { name: 'Example.renderActions2', parameters: [stateParameter('uid')] },
+    stateField: 'actionsDom',
+  }
+  const createViewlet = (overrides: Record<string, unknown>) =>
+    createWorkerViewletWithDependencies({
+      config: createConfig(overrides),
+      context: { platform: 2 },
+      worker: { invoke: jest.fn(async () => undefined), restart: jest.fn() },
+    })
+
+  expect(createViewlet({ editorActions: true, outputs: [actionsOutput] }).hasEditorActions).toBe(true)
+  expect(createViewlet({ outputs: [actionsOutput] }).hasEditorActions).toBe(false)
+  expect(createViewlet({ editorActions: true }).hasEditorActions).toBe(false)
+})
+
+test('diff view renders its actions into the editor group header', () => {
+  const config = getWorkerViewletConfig('diffView')
+
+  expect(config.editorActions).toBe(true)
+  expect(config.outputs).toContainEqual({
+    hotReload: false,
+    method: { fallback: [], name: 'DiffView.renderActions2', parameters: [stateParameter('uid')] },
+    stateField: 'actionsDom',
+  })
+})
+
+test('diff view contributes its commands to the command palette', async () => {
+  const config = getWorkerViewletConfig('diffView')
+  const entries = [{ id: 'DiffView.toggleDiffMode', label: 'Compare: Toggle Inline View' }]
+  const invoke = jest.fn(async (method: string) => {
+    if (method === 'DiffView.getQuickPickMenuEntries') {
+      return entries
+    }
+    return undefined
+  })
+  const viewlet = createWorkerViewletWithDependencies({
+    adapter: getWorkerViewletAdapter('diffView'),
+    config,
+    context: {},
+    worker: { invoke, restart: jest.fn() },
+  })
+
+  expect(await viewlet.getQuickPickMenuEntries()).toEqual(entries)
+  expect(invoke).toHaveBeenCalledWith('DiffView.getQuickPickMenuEntries')
+})
+
+test('diff view command palette entries are empty for diff view workers without them', async () => {
+  const viewlet = createWorkerViewletWithDependencies({
+    adapter: getWorkerViewletAdapter('diffView'),
+    config: getWorkerViewletConfig('diffView'),
+    context: {},
+    worker: {
+      invoke: jest.fn(async () => {
+        throw new Error('method not found: DiffView.getQuickPickMenuEntries')
+      }),
+      restart: jest.fn(),
+    },
+  })
+
+  expect(await viewlet.getQuickPickMenuEntries()).toEqual([])
+})

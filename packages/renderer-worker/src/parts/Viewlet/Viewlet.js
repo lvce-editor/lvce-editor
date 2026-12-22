@@ -51,6 +51,22 @@ export const getTitle = (id) => {
   return instance.factory.getTitle(instance.state.uid)
 }
 
+// The root an editor renders its actions into, referenced by the main area's editor group header.
+export const getActionsUid = (id) => {
+  const instance = ViewletStates.getInstance(id)
+  if (!instance || !instance.ownsActionsRoot || typeof instance.actionsUid !== 'number') {
+    return 0
+  }
+  return instance.actionsUid
+}
+
+const getActionsRootDisposeCommands = (instance) => {
+  if (!instance.ownsActionsRoot || typeof instance.actionsUid !== 'number' || instance.actionsUid <= 0) {
+    return []
+  }
+  return [['Viewlet.dispose', instance.actionsUid]]
+}
+
 export const getDragData = () => {
   return RendererProcess.invoke('Viewlet.getDragData')
 }
@@ -211,10 +227,16 @@ export const dispose = async (id, deferDom = false) => {
       await instance.factory.dispose(instance.state)
     }
     const cssDisposeCommands = getCssDisposeCommands(instance)
+    const actionsDisposeCommands = getActionsRootDisposeCommands(instance)
     if (deferDom) {
-      deferredCommands = [...widgetDisposeCommands, ['Viewlet.dispose', instanceUid], ...cssDisposeCommands]
-    } else if (widgetDisposeCommands.length > 0 || cssDisposeCommands.length > 0) {
-      await RendererProcess.invoke('Viewlet.sendMultiple', [...widgetDisposeCommands, ['Viewlet.dispose', instanceUid], ...cssDisposeCommands])
+      deferredCommands = [...widgetDisposeCommands, ...actionsDisposeCommands, ['Viewlet.dispose', instanceUid], ...cssDisposeCommands]
+    } else if (widgetDisposeCommands.length > 0 || actionsDisposeCommands.length > 0 || cssDisposeCommands.length > 0) {
+      await RendererProcess.invoke('Viewlet.sendMultiple', [
+        ...widgetDisposeCommands,
+        ...actionsDisposeCommands,
+        ['Viewlet.dispose', instanceUid],
+        ...cssDisposeCommands,
+      ])
     } else {
       await RendererProcess.invoke(/* Viewlet.dispose */ 'Viewlet.dispose', /* id */ instanceUid)
     }
@@ -266,6 +288,7 @@ export const disposeFunctional = (id) => {
     Assert.number(uid)
     const commands = [
       ...LayoutWidgets.removeOwnedWidgets(uid),
+      ...getActionsRootDisposeCommands(instance),
       [/* Viewlet.dispose */ 'Viewlet.dispose', /* id */ uid],
       ...getCssDisposeCommands(instance),
     ]

@@ -2,6 +2,7 @@ import * as ActionType from '../ActionType/ActionType.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as Command from '../Command/Command.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
+import * as ExtensionViewContext from '../ExtensionViewContext/ExtensionViewContext.js'
 import * as Focus from '../Focus/Focus.js'
 import type { ExtensionView } from '../GetExtensionViews/GetExtensionViews.ts'
 import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
@@ -276,6 +277,8 @@ export const loadContent = async (
   savedState: unknown,
   options: ExtensionViewOptions = {},
 ): Promise<ViewletExtensionViewState> => {
+  // A reload disposes the view and loads it again with the same uid.
+  ExtensionViewContext.handleViewLoaded(state.uid)
   // Simple Browser reuses the existing sandboxed iframe host in the web editor.
   if (state.uri.startsWith('browser-iframe:///')) {
     const src = decodeURIComponent(state.uri.slice('browser-iframe:///'.length))
@@ -421,17 +424,73 @@ export const handleViewCommand = (
   })
 }
 
+const rerenderWithResult = async (state: ViewletExtensionViewState, result: ViewRenderResult | undefined): Promise<ViewletExtensionViewState> => {
+  if (isExtensionDisabled(state)) {
+    return getDisabledState(state)
+  }
+  const newState = renderVirtualDomResult(state, result)
+  if (isExtensionDisabled(state)) {
+    return getDisabledState(state)
+  }
+  const updatedState = {
+    ...newState,
+    actionsDom: await getActionsDom(newState),
+  }
+  return isExtensionDisabled(updatedState) ? getDisabledState(updatedState) : updatedState
+}
+
 export const rerender = async (state: ViewletExtensionViewState): Promise<ViewletExtensionViewState> => {
   if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
     return state
   }
   const result = await ExtensionManagementWorker.invoke('Extensions.renderViewInstance', state.viewId, state.uid, assetDir, getPlatform())
+  return rerenderWithResult(state, result as ViewRenderResult | undefined)
+}
+
+const getRecreateErrorMessage = (error: CreateViewInstanceError['error']): string => {
+  return `This view could not be restored after the workspace changed: ${error.message}`
+}
+
+/**
+Extension runtimes are retired before the workspace changes (see Extensions.disposeAllRuntimes).
+Their open views keep showing the old workspace, but every event and rerender is dropped because
+the view instance is gone. Create those views again in a new runtime, so that they show and handle
+the new workspace. Views of runtimes that were kept only rerender.
+*/
+export const handleExtensionRuntimesDisposed = async (state: ViewletExtensionViewState): Promise<ViewletExtensionViewState> => {
+  if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
+    return state
+  }
+  const rendered = await ExtensionManagementWorker.invoke('Extensions.renderViewInstance', state.viewId, state.uid, assetDir, getPlatform())
+  if (rendered) {
+    return rerenderWithResult(state, rendered as ViewRenderResult)
+  }
+  // Remove the retired instance before a new runtime creates the view with the same uid.
+  await ExtensionManagementWorker.invoke('Extensions.disposeViewInstance', state.viewId, state.uid, assetDir, getPlatform())
+  // The retired runtime cannot clear the keybinding context of the view anymore.
+  ExtensionViewContext.handleViewContextChange(state.uid, state.viewId, {})
   if (isExtensionDisabled(state)) {
     return getDisabledState(state)
   }
-  const newState = renderVirtualDomResult(state, result as ViewRenderResult)
+  const result = (await ExtensionManagementWorker.invoke(
+    'Extensions.createViewInstance',
+    state.viewId,
+    state.uid,
+    createContext(state, undefined),
+    assetDir,
+    getPlatform(),
+    state.applicationId,
+  )) as CreateViewInstanceResult
   if (isExtensionDisabled(state)) {
     return getDisabledState(state)
+  }
+  if (result.ok === false) {
+    return getDisabledState(state, getRecreateErrorMessage(result.error))
+  }
+  const newState = {
+    ...renderVirtualDomResult(state, result.result),
+    eventListeners: result.eventListeners || state.eventListeners,
+    stateful: result.stateful === true,
   }
   const updatedState = {
     ...newState,
@@ -551,6 +610,7 @@ export const Commands = {
   handleContextMenu,
   handleClick,
   handleClickAction,
+  handleExtensionRuntimesDisposed,
   handleFocus,
   handleInput,
   handleSubmit,
@@ -576,6 +636,9 @@ export function handleExtensionsChanged(state: ViewletExtensionViewState, extens
 }
 
 export const dispose = async (state: ViewletExtensionViewState): Promise<void> => {
+  // Clear the keybinding context right away: the extension might not clear it,
+  // and dispose is not always awaited.
+  ExtensionViewContext.handleViewDisposed(state.uid)
   if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
     return
   }

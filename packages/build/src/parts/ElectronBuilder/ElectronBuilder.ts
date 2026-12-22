@@ -3,6 +3,7 @@ import * as ElectronBuilder from 'electron-builder'
 import { readdir } from 'node:fs/promises'
 import * as AddRootPackageJson from '../AddRootPackageJson/AddRootPackageJson.ts'
 import * as Assert from '../Assert/Assert.ts'
+import * as BundleMemoryOptimizedMainProcess from '../BundleMemoryOptimizedMainProcess/BundleMemoryOptimizedMainProcess.ts'
 import * as BundleOptions from '../BundleOptions/BundleOptions.ts'
 import * as Copy from '../Copy/Copy.ts'
 import * as CreatePlaceholderElectronApp from '../CreatePlaceholderElectronApp/CreatePlaceholderElectronApp.ts'
@@ -37,6 +38,7 @@ const bundleElectronMaybe = async ({
   platform,
   isArchLinux,
   isAppImage,
+  memoryOptimized,
 }) => {
   // if (existsSync(Path.absolute(`packages/build/.tmp/electron-bundle`))) {
   //   Logger.info('[electron build skipped]')
@@ -44,7 +46,19 @@ const bundleElectronMaybe = async ({
   // }
   const { build } = await import('../BundleElectronApp/BundleElectronApp.ts')
   const target = getBundleTarget(config)
-  await build({ product, version, supportsAutoUpdate, shouldRemoveUnusedLocales, isMacos, arch, platform, isArchLinux, isAppImage, target })
+  await build({
+    product,
+    version,
+    supportsAutoUpdate,
+    shouldRemoveUnusedLocales,
+    isMacos,
+    arch,
+    platform,
+    isArchLinux,
+    isAppImage,
+    target,
+    memoryOptimized,
+  })
 }
 
 const getBundleTarget = (config) => {
@@ -66,11 +80,18 @@ const getBundleTarget = (config) => {
   }
 }
 
-const copyElectronBuilderConfig = async ({ config, version, product, electronVersion, bundleMainProcess, asar }) => {
+export const getMainPath = ({ bundleMainProcess, memoryOptimized }) => {
+  if (memoryOptimized) {
+    return BundleMemoryOptimizedMainProcess.memoryOptimizedMainProcessPath
+  }
+  return bundleMainProcess ? `packages/main-process/dist/mainProcessMain.js` : `packages/main-process/src/mainProcessMain.js`
+}
+
+const copyElectronBuilderConfig = async ({ config, version, product, electronVersion, bundleMainProcess, asar, memoryOptimized }) => {
   // if (config === 'electron_builder_arch_linux') {
   //   version = version.replaceAll('-', '_') // https://wiki.archlinux.org/title/creating_packages#pkgver()
   // }
-  const mainProcessPath = bundleMainProcess ? `packages/main-process/dist/mainProcessMain.js` : `packages/main-process/src/mainProcessMain.js`
+  const mainProcessPath = getMainPath({ bundleMainProcess, memoryOptimized })
   await Template.write(config, 'packages/build/.tmp/electron-builder/package.json', {
     '@@SNAP_NAME@@': product.snapName,
     '@@NAME@@': product.applicationName,
@@ -290,6 +311,7 @@ const copyElectronResult = async ({
   platform,
   isArchLinux,
   isAppImage,
+  memoryOptimized = false,
 }) => {
   await bundleElectronMaybe({
     product,
@@ -302,6 +324,7 @@ const copyElectronResult = async ({
     platform,
     isArchLinux,
     isAppImage,
+    memoryOptimized,
   })
   const debArch = 'amd64'
   const resourcesPath = isMacos
@@ -318,6 +341,8 @@ const copyElectronResult = async ({
     product,
     bundleMainProcess,
     electronVersion,
+    // The memory optimized build starts from its combined main process file.
+    mainPath: memoryOptimized ? getMainPath({ bundleMainProcess, memoryOptimized }) : '',
   })
   if (supportsAutoUpdate) {
     await Replace.replace({
@@ -376,6 +401,7 @@ export const build = async ({
   platform = process.platform,
   isArchLinux,
   isAppImage,
+  memoryOptimized = false,
 }) => {
   Assert.string(config)
   Assert.object(product)
@@ -404,6 +430,7 @@ export const build = async ({
     platform,
     isArchLinux,
     isAppImage,
+    memoryOptimized,
   })
   console.timeEnd('copyElectronResult')
 
@@ -418,7 +445,7 @@ export const build = async ({
   }
 
   console.time('copyElectronBuilderConfig')
-  await copyElectronBuilderConfig({ config, version, product, electronVersion, bundleMainProcess, asar })
+  await copyElectronBuilderConfig({ config, version, product, electronVersion, bundleMainProcess, asar, memoryOptimized })
   console.timeEnd('copyElectronBuilderConfig')
 
   console.time('copyBuildResources')

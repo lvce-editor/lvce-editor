@@ -51,3 +51,53 @@ testPosix.each(['lvce', 'lvce-oss'])('verifies the %s installer CLI and signing'
     await rm(root, { recursive: true, force: true })
   }
 })
+
+const createFixture = async (root: string, main: string, files: string[]) => {
+  const app = join(root, 'Fixture.app')
+  const appRoot = join(app, 'Contents/Resources/app')
+  const bin = join(appRoot, 'bin')
+  await mkdir(bin, { recursive: true })
+  const cli = join(bin, 'lvce')
+  await writeFile(cli, '#!/bin/sh\ncase "$1" in -v|--version) echo 1.2.3 ;; *) exit 1 ;; esac\n')
+  await chmod(cli, 0o755)
+  await writeFile(join(appRoot, 'package.json'), JSON.stringify({ main }))
+  for (const file of files) {
+    await mkdir(join(appRoot, file, '..'), { recursive: true })
+    await writeFile(join(appRoot, file), '')
+  }
+  const dmg = join(root, 'fixture.dmg')
+  await writeFile(dmg, '')
+  return { app, dmg }
+}
+
+const memoryOptimizedMain = 'packages/shared-process/dist-memory-optimized/mainProcessMain.js'
+
+testPosix('verifies the expected application entry point', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'verify-macos-dmg-'))
+  try {
+    const { app, dmg } = await createFixture(root, memoryOptimizedMain, [memoryOptimizedMain])
+    const { stdout } = await execFileAsync('bash', ['-c', harness, 'verify-macos-dmg', scriptPath, dmg, 'lvce', memoryOptimizedMain], {
+      env: { ...process.env, FIXTURE_APP: app, RUNNER_TEMP: root },
+    })
+    expect(stdout).toBe('codesign\nspctl\nstapler\n')
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+testPosix.each([
+  ['a different entry point', 'packages/main-process/dist/mainProcessMain.js', [memoryOptimizedMain], 'instead of'],
+  ['a missing entry point file', memoryOptimizedMain, [], 'entry point is missing'],
+])('rejects %s', async (_name, main, files, message) => {
+  const root = await mkdtemp(join(tmpdir(), 'verify-macos-dmg-'))
+  try {
+    const { app, dmg } = await createFixture(root, main, files)
+    await expect(
+      execFileAsync('bash', ['-c', harness, 'verify-macos-dmg', scriptPath, dmg, 'lvce', memoryOptimizedMain], {
+        env: { ...process.env, FIXTURE_APP: app, RUNNER_TEMP: root },
+      }),
+    ).rejects.toMatchObject({ stderr: expect.stringContaining(message) })
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

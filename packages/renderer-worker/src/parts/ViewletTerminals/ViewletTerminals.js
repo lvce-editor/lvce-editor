@@ -50,6 +50,8 @@ const getShellIcon = (shellName) => {
     case 'sh':
     case 'zsh':
       return 'terminal-bash'
+    case 'claude':
+      return 'claude'
     case 'cmd':
       return 'terminal-cmd'
     case 'powershell':

@@ -51,39 +51,6 @@
   border-color: rgba(116, 178, 255, 0.72);
 }
 
-.DiffEditorButtons {
-  align-items: center;
-  display: inline-flex;
-  gap: 8px;
-  position: absolute;
-  right: 14px;
-  top: 8px;
-  z-index: 2;
-}
-
-.DiffEditorModeToggle,
-.DiffEditorWhitespaceToggle {
-  align-items: center;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 4px;
-  cursor: pointer;
-  display: inline-flex;
-  font: 12px system-ui, sans-serif;
-  height: 28px;
-  padding: 0 10px;
-}
-
-.DiffEditorModeToggle:hover,
-.DiffEditorWhitespaceToggle:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.DiffEditorWhitespaceToggleActive {
-  background: rgba(74, 144, 226, 0.24);
-  border-color: rgba(116, 178, 255, 0.58);
-}
-
 .DiffEditorHorizontal {
   flex-direction: row;
 }

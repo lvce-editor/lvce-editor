@@ -8,6 +8,13 @@ jest.unstable_mockModule('../src/parts/ActivityBarWorker/ActivityBarWorker.js', 
   }
 })
 
+jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => {
+  return {
+    invoke: jest.fn(() => Promise.resolve(undefined)),
+    isConnected: jest.fn(() => false),
+  }
+})
+
 jest.unstable_mockModule('../src/parts/GetExtensionViews/GetExtensionViews.ts', () => {
   return {
     getExtensionView: jest.fn(() => undefined),
@@ -1008,6 +1015,175 @@ test('toggleSideBarView moves an already open chat 2 out of the primary side bar
   })
 })
 
+test('toggleSideBarView opens a secondary-side-bar-preferred extension view in the secondary side bar', async () => {
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([])
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'builtin.claude',
+    icon: '',
+    id: 'claude.views.chat',
+    preferredLocation: 'secondarySideBar',
+    title: 'Claude Code',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    secondarySideBarViewlets: ['chat2.views.chat'],
+    secondarySideBarVisible: false,
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  }
+
+  const result = await ViewletLayout.toggleSideBarView(state, 'claude.views.chat')
+
+  expect(GetExtensionViews.getExtensionView).toHaveBeenCalledWith('claude.views.chat')
+  expect(result.newState).toMatchObject({
+    secondarySideBarView: 'claude.views.chat',
+    secondarySideBarViewlets: ['chat2.views.chat', 'claude.views.chat'],
+    secondarySideBarVisible: true,
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  })
+})
+
+test('toggleSideBarView hides the secondary side bar when its preferred view is clicked again', async () => {
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'builtin.claude',
+    icon: '',
+    id: 'claude.views.chat',
+    preferredLocation: 'secondarySideBar',
+    title: 'Claude Code',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    secondarySideBarView: 'claude.views.chat',
+    secondarySideBarViewlets: [],
+    secondarySideBarVisible: true,
+  }
+
+  const result = await ViewletLayout.toggleSideBarView(state, 'claude.views.chat')
+
+  expect(result.newState).toMatchObject({
+    secondarySideBarView: 'claude.views.chat',
+    secondarySideBarViewlets: ['claude.views.chat'],
+    secondarySideBarVisible: false,
+  })
+})
+
+test('toggleSideBarView moves a secondary-side-bar-preferred view restored in the primary side bar', async () => {
+  mockActivityBarRender()
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([])
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'builtin.claude',
+    icon: '',
+    id: 'claude.views.chat',
+    preferredLocation: 'secondarySideBar',
+    title: 'Claude Code',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    secondarySideBarVisible: false,
+    sideBarView: 'claude.views.chat',
+    sideBarVisible: true,
+  }
+
+  const result = await ViewletLayout.toggleSideBarView(state, 'claude.views.chat')
+
+  expect(result.newState).toMatchObject({
+    secondarySideBarView: 'claude.views.chat',
+    secondarySideBarVisible: true,
+    sideBarView: 'Explorer',
+  })
+})
+
+test('toggleSideBarView keeps side-bar-preferred extension views in the primary side bar', async () => {
+  mockActivityBarRender()
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'sample.extension',
+    icon: '',
+    id: 'sample.views.counter',
+    preferredLocation: 'sideBar',
+    title: 'Counter',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    secondarySideBarVisible: false,
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  }
+
+  const result = await ViewletLayout.toggleSideBarView(state, 'sample.views.counter')
+
+  expect(result.newState).toMatchObject({
+    secondarySideBarVisible: false,
+    sideBarView: 'sample.views.counter',
+    sideBarVisible: true,
+  })
+  expect(result.newState.secondarySideBarViewlets).toEqual([])
+})
+
+test('openSideBarView opens a secondary-side-bar-preferred view in the secondary side bar and focuses it', async () => {
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([])
+  // @ts-ignore
+  Viewlet.getFocusCommands.mockResolvedValue([['Viewlet.focusSelector', 21, '.ClaudeInput']])
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'builtin.claude',
+    icon: '',
+    id: 'claude.views.chat',
+    preferredLocation: 'secondarySideBar',
+    title: 'Claude Code',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    secondarySideBarVisible: false,
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  }
+
+  const result = await ViewletLayout.openSideBarView(state, 'claude.views.chat', true, undefined)
+
+  expect(ViewletManager.waitForLoadContentLater).toHaveBeenCalledWith('claude.views.chat')
+  expect(Viewlet.getFocusCommands).toHaveBeenCalledWith('claude.views.chat')
+  expect(result.commands).toContainEqual(['Viewlet.focusSelector', 21, '.ClaudeInput'])
+  expect(result.newState).toMatchObject({
+    secondarySideBarView: 'claude.views.chat',
+    secondarySideBarViewlets: ['claude.views.chat'],
+    secondarySideBarVisible: true,
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  })
+})
+
+test('openSideBarView keeps an already open secondary-side-bar-preferred view open', async () => {
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'builtin.claude',
+    icon: '',
+    id: 'claude.views.chat',
+    preferredLocation: 'secondarySideBar',
+    title: 'Claude Code',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    secondarySideBarView: 'claude.views.chat',
+    secondarySideBarViewlets: ['claude.views.chat'],
+    secondarySideBarVisible: true,
+  }
+
+  const result = await ViewletLayout.openSideBarView(state, 'claude.views.chat', false, undefined)
+
+  expect(ViewletManager.load).not.toHaveBeenCalled()
+  expect(result).toEqual({ newState: state, commands: [] })
+})
+
 test('toggleSideBarView opens a preview-preferred extension view alongside the sidebar', async () => {
   mockActivityBarRender()
   // @ts-ignore
@@ -1373,6 +1549,72 @@ test('double clicking the side bar sash resets the side bar width', async () => 
     mainWidth: 912,
     sideBarWidth: 240,
   })
+})
+
+test('dragging the side bar closed returns the activity bar render commands', async () => {
+  mockActivityBarRender()
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    sashId: 'SideBar',
+    sideBarId: 12,
+    sideBarLocation: SideBarLocationType.Left,
+    sideBarMaxWidth: 9_999_999,
+    sideBarMinWidth: 170,
+    sideBarView: 'SourceControl',
+    sideBarVisible: true,
+    sideBarWidth: 240,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+
+  const result = await ViewletLayout.handleSashPointerMove(state, 0, 400)
+
+  expect(activityBarInvokeMock.mock.calls).toEqual([
+    ['ActivityBar.handleSideBarStateChange', 7, 'SourceControl', false],
+    ['ActivityBar.diff2', 7],
+    ['ActivityBar.render2', 7, 'diff-1'],
+  ])
+  expect(result.newState).toMatchObject({
+    sideBarView: 'SourceControl',
+    sideBarVisible: false,
+  })
+  expect(result.commands).toContainEqual(['activity-bar.render2'])
+})
+
+test('dragging the side bar open returns the activity bar render commands', async () => {
+  mockActivityBarRender()
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    activityBarVisible: true,
+    activityBarWidth: 48,
+    sashId: 'SideBar',
+    sideBarId: 12,
+    sideBarLocation: SideBarLocationType.Left,
+    sideBarMaxWidth: 9_999_999,
+    sideBarMinWidth: 170,
+    sideBarView: 'SourceControl',
+    sideBarVisible: false,
+    sideBarWidth: 240,
+    windowHeight: 800,
+    windowWidth: 1200,
+  }
+
+  const result = await ViewletLayout.handleSashPointerMove(state, 400, 400)
+
+  expect(activityBarInvokeMock.mock.calls).toEqual([
+    ['ActivityBar.handleSideBarStateChange', 7, 'SourceControl', true],
+    ['ActivityBar.diff2', 7],
+    ['ActivityBar.render2', 7, 'diff-1'],
+  ])
+  expect(result.newState).toMatchObject({
+    sideBarView: 'SourceControl',
+    sideBarVisible: true,
+  })
+  expect(result.commands).toContainEqual(['activity-bar.render2'])
 })
 
 test('getSideBarViewInfo shows the header for built-in views without querying extensions', async () => {

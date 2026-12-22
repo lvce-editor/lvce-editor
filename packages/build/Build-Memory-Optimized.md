@@ -8,19 +8,30 @@ keep every process and worker separate.
 node packages/build/bin/build.ts --target=static --memory-optimized
 node packages/build/bin/build.ts --target=bundle/electron --memory-optimized
 node packages/build/bin/build.ts --target=electron-deb --memory-optimized
+node packages/build/bin/build.ts --target=electron-builder-mac --arch=arm64 --memory-optimized
 ```
 
 Other targets reject the flag.
 
-## Release asset
+## Release assets
 
-Each release also publishes a Linux x64 Debian package built with this flag,
-`lvce-memory-optimized-<version>_amd64.deb`, so benchmarks can compare it with
-the regular `lvce-<version>_amd64.deb` of the same version. The package is
-built in a separate release job. Because the flag is experimental, a failure
-in that job does not block the release; the asset is then missing for that
-version. The auto updater and the Cloudsmith repository only use the regular
-package.
+Each release also publishes two packages built with this flag, so benchmarks
+can compare them with the regular packages of the same version:
+
+- `lvce-memory-optimized-<version>_amd64.deb`, next to the regular
+  `lvce-<version>_amd64.deb`
+- `lvce-memory-optimized-<version>_arm64.dmg`, next to the regular
+  `lvce-<version>_arm64.dmg`. It is signed and notarized like the regular dmg,
+  and the release checks that the app starts from the combined main process
+  file described below.
+
+Each package is built in a separate release job. Because the flag is
+experimental, a failure in such a job does not block the release; the asset is
+then missing for that version. The auto updater and the Cloudsmith repository
+only use the regular packages.
+
+The manual `macos-signing-smoke` workflow has a `memory-optimized` input to
+build and verify the memory optimized dmg without a release.
 
 ## Workers
 

@@ -388,6 +388,32 @@ test('loadContent derives the terminal label and icon from the shell executable'
   expect(newState.tabs).toEqual([{ icon: 'terminal-bash', label: 'zsh', terminalUids: [42], uid: 42 }])
 })
 
+test('addTerminal shows the Claude icon for a terminal running the Claude CLI', async () => {
+  const state = createLoadedState()
+
+  const newState = await ViewletTerminals.addTerminal(state, '/workspace/folder', {
+    args: ['--resume', 'session-1'],
+    command: '/home/user/.local/bin/claude',
+    cwd: '/workspace/folder',
+    keepOpen: true,
+  })
+
+  expect(newState.tabs.at(-1)).toEqual({ icon: 'claude', label: 'claude', terminalUids: [42], uid: 42 })
+})
+
+test('addTerminal shows the Claude icon for the Windows Claude CLI executable', async () => {
+  const state = createLoadedState()
+
+  const newState = await ViewletTerminals.addTerminal(state, 'C:\\workspace', {
+    args: [],
+    command: 'C:\\Users\\user\\.local\\bin\\claude.exe',
+    cwd: 'C:\\workspace',
+    keepOpen: true,
+  })
+
+  expect(newState.tabs.at(-1)).toEqual({ icon: 'claude', label: 'claude', terminalUids: [42], uid: 42 })
+})
+
 test('addTerminal opens a new terminal tab without disposing the current terminal', async () => {
   const state = createLoadedState()
 

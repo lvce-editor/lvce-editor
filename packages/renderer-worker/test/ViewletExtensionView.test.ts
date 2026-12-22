@@ -21,6 +21,8 @@ const Focus = await import('../src/parts/Focus/Focus.js')
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
 const ViewletExtensionView = await import('../src/parts/ViewletExtensionView/ViewletExtensionView.ts')
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
+const Context = await import('../src/parts/Context/Context.js')
+const ExtensionViewContext = await import('../src/parts/ExtensionViewContext/ExtensionViewContext.js')
 
 const createState = () => {
   return {
@@ -550,4 +552,133 @@ test('rerender restores text selections after applying patches', async () => {
   ])
   const renderers = ViewletExtensionViewRender.render.filter((renderer) => !renderer.isEqual(oldState, newState))
   expect(renderers.map((renderer) => renderer.apply(oldState, newState))).toEqual([['Viewlet.setPatches', newState.patches], newState.commands])
+})
+
+const mockRecreation = (createResult: unknown, renderResult?: unknown) => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockImplementation((method) => {
+    switch (method) {
+      case 'Extensions.renderViewInstance':
+        return renderResult
+      case 'Extensions.disposeViewInstance':
+        return undefined
+      case 'Extensions.createViewInstance':
+        return createResult
+      case 'Extensions.getViewActionsDom':
+        return undefined
+      case 'Extensions.getViewActions':
+        return []
+      default:
+        throw new Error(`unexpected method ${method}`)
+    }
+  })
+  return invoke
+}
+
+test('commands exports handleExtensionRuntimesDisposed', () => {
+  expect(ViewletExtensionView.Commands.handleExtensionRuntimesDisposed).toBe(ViewletExtensionView.handleExtensionRuntimesDisposed)
+})
+
+test('handleExtensionRuntimesDisposed creates a retired view again with its full dom', async () => {
+  const dom = [{ childCount: 0, className: 'Fresh', type: VirtualDomElements.Div }]
+  const eventListeners = [{ name: 'handleScroll' }]
+  const invoke = mockRecreation({ eventListeners, ok: true, result: { dom, type: 'setDom' }, stateful: true })
+  const state = {
+    ...createState(),
+    applicationId: 'app-1',
+    dom: [{ childCount: 0, className: 'Stale', type: VirtualDomElements.Div }],
+  }
+
+  const newState = await ViewletExtensionView.handleExtensionRuntimesDisposed(state)
+
+  expect(newState).toMatchObject({ dom, eventListeners, patches: [], stateful: true })
+  expect(invoke.mock.calls.map(([method]) => method)).toEqual([
+    'Extensions.renderViewInstance',
+    'Extensions.disposeViewInstance',
+    'Extensions.createViewInstance',
+    'Extensions.getViewActionsDom',
+    'Extensions.getViewActions',
+  ])
+  expect(invoke).toHaveBeenCalledWith(
+    'Extensions.createViewInstance',
+    'sample.views.testing',
+    1,
+    { state: undefined, uid: 1, uri: 'sample.views.testing', viewId: 'sample.views.testing' },
+    expect.any(String),
+    expect.any(Number),
+    'app-1',
+  )
+})
+
+test('handleExtensionRuntimesDisposed only rerenders a view whose runtime was kept', async () => {
+  const patches = [['setText', 0, 'updated']]
+  const invoke = mockRecreation(undefined, { patches, type: 'setPatches' })
+  const state = createState()
+
+  await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(state)).resolves.toMatchObject({ dom: state.dom, patches })
+
+  expect(invoke).not.toHaveBeenCalledWith(
+    'Extensions.disposeViewInstance',
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+  )
+  expect(invoke).not.toHaveBeenCalledWith(
+    'Extensions.createViewInstance',
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+  )
+})
+
+test('handleExtensionRuntimesDisposed explains when the view cannot be created again', async () => {
+  mockRecreation({ error: { message: 'view sample.views.testing not found', name: 'Error' }, ok: false })
+
+  await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(createState())).resolves.toMatchObject({
+    disabled: true,
+    dom: [
+      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
+      { text: 'This view could not be restored after the workspace changed: view sample.views.testing not found', type: 12 },
+    ],
+  })
+})
+
+test('handleExtensionRuntimesDisposed ignores iframe, loading and disabled views', async () => {
+  const iframe = { ...createState(), kind: 'iframe' }
+  const loading = { ...createState(), kind: '' }
+  const disabled = ViewletExtensionView.handleExtensionsChanged(createState(), 'sample.extension', true)
+
+  await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(iframe)).resolves.toBe(iframe)
+  await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(loading)).resolves.toBe(loading)
+  await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(disabled)).resolves.toBe(disabled)
+  expect(ExtensionManagementWorker.invoke).not.toHaveBeenCalled()
+})
+
+test('dispose clears the keybinding context of the view even when the extension does not answer', () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockReturnValue(new Promise(() => {}))
+  const state = { ...createState(), uid: 41 }
+  ExtensionViewContext.handleViewLoaded(41)
+  ExtensionViewContext.handleViewContextChange(41, 'sample.views.testing', { 'sample.composerFocus': true })
+
+  void ViewletExtensionView.dispose(state)
+
+  expect(Context.get('sample.composerFocus')).toBeUndefined()
+  ExtensionViewContext.handleViewContextChange(41, 'sample.views.testing', { 'sample.composerFocus': true })
+  expect(Context.get('sample.composerFocus')).toBeUndefined()
+})
+
+test('handleExtensionRuntimesDisposed clears the keybinding context of the retired view', async () => {
+  mockRecreation({ ok: true, result: { dom: [], type: 'setDom' } })
+  const state = { ...createState(), uid: 42 }
+  ExtensionViewContext.handleViewLoaded(42)
+  ExtensionViewContext.handleViewContextChange(42, 'sample.views.testing', { 'sample.composerFocus': true })
+
+  await ViewletExtensionView.handleExtensionRuntimesDisposed(state)
+
+  expect(Context.get('sample.composerFocus')).toBeUndefined()
 })
