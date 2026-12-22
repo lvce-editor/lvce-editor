@@ -233,6 +233,10 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 5
         run: xvfb-run -a node --test scripts/test/electron-simple-browser.test.mjs
+      - name: Test extension web contents views in Electron (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run -a node --test scripts/test/electron-extension-views.test.mjs
       - name: Test Board window colors in Electron (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 5

@@ -446,6 +446,7 @@ export const commandMap = {
   'SaveState.saveViewletStateWithStorageId': lazy('SaveState.saveViewletStateWithStorageId'),
   'SearchProcess.invoke': lazy('SearchProcess.invoke'),
   'SendMessagePortToElectron.sendMessagePortToElectron': lazy('SendMessagePortToElectron.sendMessagePortToElectron'),
+  'SendMessagePortToEmbedsWorker.sendMessagePortToEmbedsWorker': lazy('SendMessagePortToEmbedsWorker.sendMessagePortToEmbedsWorker'),
   'SendMessagePortToExtensionHostWorker.sendMessagePortToEditorWorker': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToEditorWorker'),
   'SendMessagePortToExtensionHostWorker.sendMessagePortToCacheWorker': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToCacheWorker'),
   'SendMessagePortToExtensionHostWorker.sendMessagePortToOpenerWorker': lazy('SendMessagePortToExtensionHostWorker.sendMessagePortToOpenerWorker'),

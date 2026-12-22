@@ -18,6 +18,7 @@ test('getModule', () => {
   expect(ModuleMap.getModuleId('License.openLicense')).toBe(ModuleId.License)
   expect(ModuleMap.getModuleId('RevealInExplorer.reveal')).toBe(ModuleId.RevealInExplorer)
   expect(ModuleMap.getModuleId('SideBar.show')).toBe(ModuleId.SideBar)
+  expect(ModuleMap.getModuleId('SendMessagePortToEmbedsWorker.sendMessagePortToEmbedsWorker')).toBe(ModuleId.SendMessagePortToEmbedsWorker)
   expect(ModuleMap.getModuleId('SendMessagePortToMainProcess.sendMessagePortToMainProcess')).toBe(ModuleId.SendMessagePortToMainProcess)
 })
 

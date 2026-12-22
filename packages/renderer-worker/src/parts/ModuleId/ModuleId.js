@@ -113,6 +113,7 @@ export const LaunchIsolatedExtensionHostWorker = 148
 export const ExtensionNodeRpc = 149
 export const License = 150
 export const SendMessagePortToMainProcess = 151
+export const SendMessagePortToEmbedsWorker = 166
 export const FileSystemMemory = 152
 export const WebSocketCapability = 153
 export const ExtensionHotReload = 154

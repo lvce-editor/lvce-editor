@@ -220,6 +220,8 @@ export const getModuleId = (commandId) => {
       return ModuleId.ExtensionHostWorkerContentSecurityPolicy
     case 'SendMessagePortToElectron':
       return ModuleId.SendMessagePortToElectron
+    case 'SendMessagePortToEmbedsWorker':
+      return ModuleId.SendMessagePortToEmbedsWorker
     case 'SendMessagePortToMainProcess':
       return ModuleId.SendMessagePortToMainProcess
     case 'ExtensionHostBraceCompletion':
