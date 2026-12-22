@@ -1,9 +1,10 @@
 import * as Json from '../Json/Json.js'
 import * as RendererProcess from '../RendererProcess/RendererProcess.js'
 import * as SerializeObjects from '../SerializeObjects/SerializeObjects.js'
+import * as WebStorageWrites from '../WebStorageWrites/WebStorageWrites.js'
 
 export const clear = async (storageType) => {
-  await RendererProcess.invoke(/* WebStorage.clear */ 'WebStorage.clear', /* StorageType */ storageType)
+  await WebStorageWrites.clear(storageType)
 }
 
 export const getAll = (storageType) => {
@@ -15,8 +16,7 @@ export const getText = async (storageType, key) => {
   return item || ''
 }
 
-export const getJson = async (storageType, key) => {
-  const item = await getText(storageType, key)
+const parseItem = (item) => {
   if (!item) {
     return undefined
   }
@@ -27,8 +27,24 @@ export const getJson = async (storageType, key) => {
   }
 }
 
+export const getJson = async (storageType, key) => {
+  const item = await getText(storageType, key)
+  return parseItem(item)
+}
+
+/**
+ * Reads several items with one message
+ * @param {number} storageType
+ * @param {readonly string[]} keys
+ * @returns {Promise<readonly any[]>} the values in the order of the keys
+ */
+export const getJsonItems = async (storageType, keys) => {
+  const items = await RendererProcess.invoke('WebStorage.getItems', storageType, keys)
+  return items.map(parseItem)
+}
+
 export const setText = async (storageType, key, value) => {
-  await RendererProcess.invoke(/* WebStorage.setItem */ 'WebStorage.setItem', /* storageType */ storageType, /* key */ key, /* value */ value)
+  await WebStorageWrites.write(storageType, [[key, value]])
 }
 
 export const setJson = async (storageType, key, value) => {
@@ -38,5 +54,5 @@ export const setJson = async (storageType, key, value) => {
 
 export const setJsonObjects = async (storageType, objects) => {
   const serializedObjects = SerializeObjects.serializeObjects(objects)
-  await RendererProcess.invoke('WebStorage.setJsonObjects', storageType, serializedObjects)
+  await WebStorageWrites.write(storageType, Object.entries(serializedObjects))
 }

@@ -571,15 +571,32 @@ const maybeRegisterWrappedCommands = async (id, module) => {
   }
 }
 
+const workspaceChangeEvent = 'workspace.change'
+const workspaceChangeModuleNames = new Set()
+
+const getSavedStateAfterWorkspaceChange = (event, name) => {
+  // Other events, e.g. workspace.titleChange, are sent before the workspace has changed,
+  // when only the state of the previous workspace could be read.
+  if (event !== workspaceChangeEvent) {
+    return undefined
+  }
+  const activeNames = [...workspaceChangeModuleNames].filter((name) => ViewletStates.getInstance(name))
+  return SaveState.getSavedViewletStateAfterWorkspaceChange(name, activeNames)
+}
+
 const maybeRegisterEvents = (module) => {
   if (module.Commands && module.Commands.handleWorkspaceChange) {
     const value = module.Commands.handleWorkspaceChange
+    const event = module.workspaceChangeEvent || workspaceChangeEvent
+    if (event === workspaceChangeEvent) {
+      workspaceChangeModuleNames.add(module.name)
+    }
     const handleUpdate = async (...params) => {
       const instance = ViewletStates.getInstance(module.name)
       if (!instance) {
         return
       }
-      const savedState = await SaveState.getSavedViewletState(module.name)
+      const savedState = await getSavedStateAfterWorkspaceChange(event, module.name)
       const newState = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params, savedState)
       if (!newState) {
         return
@@ -596,7 +613,7 @@ const maybeRegisterEvents = (module) => {
       updateDynamicFocusContext(commands)
       await RendererProcess.invoke(/* Viewlet.sendMultiple */ kSendMultiple, /* commands */ commands)
     }
-    GlobalEventBus.addListener(module.workspaceChangeEvent || 'workspace.change', handleUpdate, { prepend: module.workspaceChangeEventPrepend })
+    GlobalEventBus.addListener(event, handleUpdate, { prepend: module.workspaceChangeEventPrepend })
   }
 
   if (module.Commands && module.Commands.handleWorkspaceProgress && module.workspaceProgressEvent) {
