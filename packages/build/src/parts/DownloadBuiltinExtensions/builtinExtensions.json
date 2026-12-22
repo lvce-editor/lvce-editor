@@ -90,8 +90,8 @@
   {
     "name": "builtin.language-basics-bat",
     "repository": "github.com/lvce-editor/language-basics-bat",
-    "version": "0.14.0",
-    "sha256": "886b539b8ed188059dadc9414d1cf4338e499973f65bcf795cf7a0d15d46ab72",
+    "version": "0.15.0",
+    "sha256": "0fa4e1be733fc7f5512b1256989ec3cf986201b993f9816a6b803a67895aad6b",
     "created": "2022-08-20"
   },
   {
