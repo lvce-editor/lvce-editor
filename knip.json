@@ -5,7 +5,7 @@
     ".": {
       "entry": ["scripts/**/*.js"],
       "project": ["eslint.config.js", "scripts/**/*.js"],
-      "ignoreDependencies": ["prettier"],
+      "ignoreDependencies": ["@lvce-editor/api", "prettier"],
       "ignoreUnresolved": ["../build/src/parts/Format/Format.js"]
     },
     "packages/build": {

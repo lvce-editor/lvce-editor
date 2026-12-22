@@ -180,6 +180,8 @@ export const load = (moduleId) => {
       return import('../ExtensionHost/ExtensionHostWorkerContentSecurityPolicy.ipc.js')
     case ModuleId.SendMessagePortToElectron:
       return import('../SendMessagePortToElectron/SendMessagePortToElectron.ipc.js')
+    case ModuleId.SendMessagePortToEmbedsWorker:
+      return import('../SendMessagePortToEmbedsWorker/SendMessagePortToEmbedsWorker.ipc.js')
     case ModuleId.SendMessagePortToMainProcess:
       return import('../SendMessagePortToMainProcess/SendMessagePortToMainProcess.ipc.js')
     case ModuleId.OffscreenCanvas:
