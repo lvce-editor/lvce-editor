@@ -100,12 +100,18 @@ export const explorer = {
   extendModule(_workerViewlet, { worker }) {
     const resizeWithDependencies = async (state, dimensions, invoke) => {
       await invoke('Explorer.handleResize', state.uid, dimensions)
-      const diff = await invoke('Explorer.diff2', state.uid)
-      if (diff.length === 0) {
+      const result = await invoke('Explorer.renderWithHeader', state.uid)
+      if (!result.changed) {
         return state
       }
-      const commands = await invoke('Explorer.render2', state.uid, diff)
-      return { ...state, ...dimensions, commands }
+      const { actionsDom, title } = result
+      return {
+        ...state,
+        ...dimensions,
+        ...(actionsDom === undefined ? {} : { actionsDom }),
+        ...(title === undefined ? {} : { title }),
+        commands: result.commands,
+      }
     }
     return {
       async dispose(state) {
