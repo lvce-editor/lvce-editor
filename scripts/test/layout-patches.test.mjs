@@ -167,10 +167,19 @@ test('toggling layout parts keeps the other views mounted, focused and scrolled'
     await execute('Layout.toggleSideBarPosition')
     await expect.poll(getParts).toEqual(initialParts)
 
-    // A widget that is appended to the layout outside of its dom
+    // A widget that is appended to the layout outside of its dom stays open and focused
     await execute('QuickPick.showEverything')
-    await expect(page.locator('.QuickPick')).toBeVisible()
+    const quickPickInput = page.locator('.QuickPick input')
+    await expect(quickPickInput).toBeFocused()
+    await quickPickInput.evaluate((element) => Object.assign(globalThis, { quickPickInput: element }))
+    await execute('Layout.toggleStatusBar')
+    await expect.poll(getParts).toEqual(initialParts.filter((part) => part !== 'StatusBar'))
+    await execute('Layout.toggleStatusBar')
+    await expect.poll(getParts).toEqual(initialParts)
     await execute('Layout.toggleSideBar')
+    await expect.poll(getParts).toEqual(initialParts.filter((part) => part !== 'SideBar' && part !== 'SashSideBar'))
+    assert.ok(await quickPickInput.evaluate((element) => element === globalThis.quickPickInput))
+    await expect(quickPickInput).toBeFocused()
     await execute('Viewlet.closeWidget', 'QuickPick')
     await execute('Layout.toggleSideBar')
     await expect.poll(getParts).toEqual(initialParts)

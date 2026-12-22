@@ -62,20 +62,34 @@ const canPatch = (oldReferences: ReadonlyMap<number, string>, newReferences: Rea
   return true
 }
 
+/**
+ * Appended views, for example quick pick, come after the children of the layout dom. Positions stay
+ * valid as long as the layout element doesn't get more or fewer children of its own.
+ */
+const canKeepAppended = ({ appendedUids, dom: oldDom }: RenderedDom, newDom: Dom, newReferences: ReadonlyMap<number, string>): boolean => {
+  return oldDom[0].childCount === newDom[0].childCount && [...appendedUids].every((uid) => !newReferences.has(uid))
+}
+
 const renderLayout = (command: Command): readonly Command[] => {
   const [, uid, dom] = command
   const rendered = renderedDoms.get(uid)
   const references = getReferences(dom)
   renderedDoms.set(uid, { dom, appendedUids: new Set(), references })
-  if (!rendered || rendered.appendedUids.size > 0 || !rendered.references || !references || !canPatch(rendered.references, references)) {
+  if (!rendered?.references || !references || !canPatch(rendered.references, references)) {
+    return [command]
+  }
+  const hasAppended = rendered.appendedUids.size > 0
+  if (hasAppended && !canKeepAppended(rendered, dom, references)) {
     return [command]
   }
   const patches = diffTree(rendered.dom, dom)
+  // A full render would remove the appended views
+  if (!hasAppended && patches.length > 0 && JSON.stringify(patches).length >= JSON.stringify(dom).length) {
+    return [command]
+  }
+  renderedDoms.set(uid, { dom, appendedUids: rendered.appendedUids, references })
   if (patches.length === 0) {
     return []
-  }
-  if (JSON.stringify(patches).length >= JSON.stringify(dom).length) {
-    return [command]
   }
   // Viewlet.setPatches would treat a single added node as a new root
   return [['Viewlet.setTreePatches', uid, patches]]
@@ -109,8 +123,13 @@ const handleDispose = (uid: number): void => {
   }
 }
 
-const handleAppend = (parentUid: number, uid: number): void => {
+const handleAppend = (parentUid: number, uid: number, referenceNodes: readonly number[] | undefined): void => {
   forgetLayoutsReferencing(uid)
+  if (referenceNodes) {
+    // The view can be inserted between the children of the layout
+    renderedDoms.delete(parentUid)
+    return
+  }
   renderedDoms.get(parentUid)?.appendedUids.add(uid)
 }
 
@@ -118,7 +137,7 @@ const trackCommand = (command: Command): void => {
   switch (command[0]) {
     case 'Viewlet.append':
     case 'Viewlet.appendViewlet':
-      handleAppend(command[1], command[2])
+      handleAppend(command[1], command[2], command[3])
       break
     case 'Viewlet.create':
     case 'Viewlet.createFunctionalRoot':

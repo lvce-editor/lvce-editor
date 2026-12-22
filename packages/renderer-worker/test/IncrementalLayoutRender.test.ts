@@ -140,8 +140,34 @@ test('a view that is disposed while it is still referenced is not deferred', () 
   expect(apply(...commands)).toEqual(commands)
 })
 
-test('sends the full dom while an appended widget is open', () => {
-  apply(getRender(visibleDom), getCreate(widgetUid), ['Viewlet.append', layoutUid, widgetUid])
+const getAppend = (...args: readonly any[]) => ['Viewlet.append', layoutUid, widgetUid, ...args]
+
+test('keeps an appended widget when a part of the layout changes', () => {
+  apply(getRender(visibleDom), getCreate(widgetUid), getAppend())
+  expect(apply(getRender(hiddenDom))).toEqual([['Viewlet.setTreePatches', layoutUid, hidePatches]])
+  expect(getMethods(apply(getCreate(newSideBarUid), getRender(shownDom)))).toEqual(['Viewlet.createFunctionalRoot', 'Viewlet.setTreePatches'])
+})
+
+test('keeps an appended widget when the patches are larger than the dom', () => {
+  const emptyDom = getDom(placeholder, placeholder, placeholder)
+  apply(getRender(visibleDom), getCreate(widgetUid), getAppend())
+  expect(getMethods(apply(getRender(emptyDom)))).toEqual(['Viewlet.setTreePatches'])
+})
+
+test('sends the full dom when the layout gets another child while an appended widget is open', () => {
+  apply(getRender(visibleDom), getCreate(widgetUid), getAppend())
+  const dom = getDom(...visibleDom.slice(1), placeholder)
+  expect(apply(getRender(dom))).toEqual([getRender(dom)])
+})
+
+test('sends the full dom when an appended widget becomes part of the layout', () => {
+  apply(getRender(hiddenDom), getCreate(widgetUid), getAppend())
+  const dom = getDom(getReference(activityBarUid), getReference(widgetUid), getReference(mainUid))
+  expect(apply(getRender(dom))).toEqual([getRender(dom)])
+})
+
+test('sends the full dom after a widget was inserted at an unknown position', () => {
+  apply(getRender(visibleDom), getCreate(widgetUid), getAppend([widgetUid, mainUid]))
   expect(apply(getRender(hiddenDom))).toEqual([getRender(hiddenDom)])
 })
 
