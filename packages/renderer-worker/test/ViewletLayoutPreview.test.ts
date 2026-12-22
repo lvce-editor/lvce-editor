@@ -1064,10 +1064,11 @@ test('resizing the preview updates the adjoining layout and preserves its vertic
 
   const result = await ViewletLayout.handleSashPointerMove(state, 700, 400)
 
+  // The panel stops at the activity bar (652 to 700), so it spans the main area and not the activity bar.
   expect(result.newState).toMatchObject({
     activityBarLeft: 652,
     mainWidth: 652,
-    panelWidth: 700,
+    panelWidth: 652,
     previewHeight: 765,
     previewLeft: 700,
     previewTop: 35,

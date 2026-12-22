@@ -8,16 +8,24 @@ import type { LayoutState } from './LayoutState.ts'
 
 const mainMinWidth = 100
 
-const getPanelHorizontalBounds = (alignment: LayoutState['panelAlignment'], mainLeft: number, mainWidth: number, availableWidth: number) => {
+// contentLeft and contentRight are the edges the panel may cover. They exclude a visible
+// activity bar, which runs down to the status bar and stays beside the panel row.
+const getPanelHorizontalBounds = (
+  alignment: LayoutState['panelAlignment'],
+  mainLeft: number,
+  mainWidth: number,
+  contentLeft: number,
+  contentRight: number,
+) => {
   switch (alignment) {
     case 'center':
       return { left: mainLeft, width: mainWidth }
     case 'left':
-      return { left: 0, width: mainLeft + mainWidth }
+      return { left: contentLeft, width: mainLeft + mainWidth - contentLeft }
     case 'right':
-      return { left: mainLeft, width: availableWidth - mainLeft }
+      return { left: mainLeft, width: contentRight - mainLeft }
     default:
-      return { left: 0, width: availableWidth }
+      return { left: contentLeft, width: contentRight - contentLeft }
   }
 }
 
@@ -232,7 +240,8 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const destinationActivityBarLeft = p8
     const destinationActivityBarTop = p2 + titleBarlessClearance
     const destinationActivityBarWidth = 48
-    const destinationActivityBarHeight = p3 - destinationActivityBarTop
+    // The activity bar runs past the panel row down to the status bar.
+    const destinationActivityBarHeight = p4 - destinationActivityBarTop
     const destinationActivityBarVisible = activityBarVisible
 
     // Calculate sidebar width for left section
@@ -257,7 +266,8 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
       source.panelAlignment,
       destinationMainLeft,
       destinationMainWidth,
-      availableWidth,
+      p6,
+      p8,
     )
     const destinationpanelTop = p3
     const destinationPanelHeight = p4 - p3
@@ -389,7 +399,8 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
     const destinationActivityBarLeft = p6
     const destinationActivityBarTop = p2 + titleBarlessClearance
     const destinationActivityBarWidth = 48
-    const destinationActivityBarHeight = p3 - destinationActivityBarTop
+    // The activity bar runs past the panel row down to the status bar.
+    const destinationActivityBarHeight = p4 - destinationActivityBarTop
     const destinationActivityBarVisible = activityBarVisible
 
     const maxSecondarySideBarWidth = Math.max(0, availableWidth - p8 - mainMinWidth)
@@ -409,6 +420,7 @@ export const getPoints = (source: LayoutState, sideBarLocation = source.sideBarL
       source.panelAlignment,
       destinationMainLeft,
       destinationMainWidth,
+      p7,
       availableWidth,
     )
     const destinationpanelTop = p3

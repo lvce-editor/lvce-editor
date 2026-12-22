@@ -294,6 +294,12 @@
   flex: 0 0 48px;
   min-height: 0;
 }
+
+/* The activity bar runs down to the status bar, so it extends past the content area over the panel row. */
+.WorkbenchMain:has(> .Panel) > .ContentArea > .ActivityBarLayout {
+  margin-bottom: calc(-1 * var(--PanelHeight));
+}
+
 .AiNativeLayout {
   background: #ffffff;
   color: #202124;

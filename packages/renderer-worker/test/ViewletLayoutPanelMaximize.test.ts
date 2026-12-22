@@ -147,7 +147,7 @@ test('create initializes panelHeightBeforeMaximize to 0', () => {
   expect(state.panelHeightBeforeMaximize).toBe(0)
 })
 
-test('resizing the panel updates the activity bar height', async () => {
+test('resizing the panel keeps the activity bar running down to the status bar', async () => {
   createActivityBarInstance()
   const state = LayoutPoints.getPoints({
     ...ViewletLayout.create(1),
@@ -165,15 +165,16 @@ test('resizing the panel updates the activity bar height', async () => {
     windowWidth: 1200,
   })
 
+  // The status bar top is 780 (windowHeight 800 minus statusBarHeight 20), independent of the panel height.
   const shrunken = await ViewletLayout.handleSashPointerMove(state, 0, 400)
 
-  expect(shrunken.newState.activityBarHeight).toBe(400)
-  expect(shrunken.commands).toContainEqual(['Viewlet.setBounds', 88, 1152, 0, 48, 400])
+  expect(shrunken.newState.activityBarTop).toBe(0)
+  expect(shrunken.newState.activityBarHeight).toBe(780)
 
   const expanded = await ViewletLayout.handleSashPointerMove(shrunken.newState, 0, 600)
 
-  expect(expanded.newState.activityBarHeight).toBe(600)
-  expect(expanded.commands).toContainEqual(['Viewlet.setBounds', 88, 1152, 0, 48, 600])
+  expect(expanded.newState.activityBarTop).toBe(0)
+  expect(expanded.newState.activityBarHeight).toBe(780)
 })
 
 test('maximizePanel enlarges panel and sets panelMaximized to true', async () => {

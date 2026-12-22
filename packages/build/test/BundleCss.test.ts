@@ -352,6 +352,7 @@ test('bundleCss keeps the main workbench column separate from the full-height pr
 }`)
     expect(css).toContain(`.SashPanel {
   top: calc(var(--SashPanelTop) - 2px);
+  left: var(--SashPanelLeft);
   width: var(--PanelWidth);
 }`)
     expect(css).toContain(`.SashHorizontal.SashSecondaryPreview {
