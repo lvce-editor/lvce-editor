@@ -470,8 +470,8 @@
   {
     "name": "builtin.language-basics-toml",
     "repository": "github.com/lvce-editor/language-basics-toml",
-    "version": "2.16.0",
-    "sha256": "3301b77672d4f3d23da5d625b8d360f48f96c3fede35c34c2889d6edbfcf5181",
+    "version": "2.17.0",
+    "sha256": "e7601ef6e2d5195b81c1e69899888a0ff63a6e292034a329f3d3243d8f4deabb",
     "created": "2022-08-20"
   },
   {
