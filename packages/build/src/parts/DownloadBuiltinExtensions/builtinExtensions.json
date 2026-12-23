@@ -559,8 +559,8 @@
   {
     "name": "builtin.theme-atom-one-dark",
     "repository": "github.com/lvce-editor/theme-atom-one-dark",
-    "version": "1.12.0",
-    "sha256": "d3f2ab3c9652b43ff6b5c593dd5507199365dbb2bb64ddd097ad049d40f797ea",
+    "version": "1.13.0",
+    "sha256": "4f517959659fdb17fbc9ac34338fca8462ce8e6e9d7ba5055ec1c8a362341aaf",
     "created": "2026-12-19"
   },
   {
