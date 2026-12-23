@@ -566,8 +566,8 @@
   {
     "name": "builtin.theme-ayu",
     "repository": "github.com/lvce-editor/theme-ayu",
-    "version": "1.18.0",
-    "sha256": "8b7ffe7c7f556c2961152a534d4d7b5194be93dff9d2565ecf9b80070c524fe4",
+    "version": "1.20.0",
+    "sha256": "43e3892b23a8d48eaada4b13d27ef2f311929b8569bce5a9ce7e5fb9b6689b9a",
     "created": "2026-12-19"
   },
   {
