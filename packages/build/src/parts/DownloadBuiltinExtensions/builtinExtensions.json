@@ -505,8 +505,8 @@
   {
     "name": "builtin.language-basics-yaml",
     "repository": "github.com/lvce-editor/language-basics-yaml",
-    "version": "1.19.0",
-    "sha256": "454ab06bde58f6d4f482fb0b0ab04c0e4ab7ba7c6af8a29ae49b3465d125387a",
+    "version": "1.20.0",
+    "sha256": "a17de277112c8927c41b0f1c39755828c3db2cba57be8820f635780a3819e377",
     "created": "2022-06-16"
   },
   {
