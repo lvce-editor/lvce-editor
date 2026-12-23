@@ -204,8 +204,8 @@
   {
     "name": "builtin.language-basics-dotenv",
     "repository": "github.com/lvce-editor/language-basics-dotenv",
-    "version": "1.21.0",
-    "sha256": "30bdcd1e41fe220c9ff6371d3e05b190b46574630e36f96df2a54f249cc56e0a",
+    "version": "1.23.0",
+    "sha256": "64871985e31690f3a795fc81838685367c8fd167f967db3b283d02dc36affb02",
     "created": "2022-06-16"
   },
   {
