@@ -309,8 +309,8 @@
   {
     "name": "builtin.language-basics-javascript",
     "repository": "github.com/lvce-editor/language-basics-javascript",
-    "version": "1.19.0",
-    "sha256": "0f03c7721520131f62d775402ec01512a31bec617eb006e7eb0cdfcfac753520",
+    "version": "1.20.0",
+    "sha256": "0518c149ffc2505bd19593db4f2cd8499c22b73a5c2d1a3e558291ef26802b38",
     "created": "2022-06-16"
   },
   {
