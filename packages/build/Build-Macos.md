@@ -43,8 +43,12 @@ Only Mach-O files and nested app/framework bundles are signed. Signing binary-lo
 The GitHub Actions shell logic is shared by the scripts in `scripts/github-actions`:
 
 - `prepare-macos-signing.sh` validates the secrets and creates the temporary signing keychain.
-- `notarize-macos-dmg.sh` submits the DMG to Apple and staples the accepted ticket.
+- `notarize-macos-dmg.sh` submits the DMG to Apple and staples the accepted ticket. If Apple does not accept the DMG, it prints the notary log and fails.
 - `verify-macos-dmg.sh` mounts the DMG and verifies its app signature, Gatekeeper assessment, and stapled ticket.
+
+### Rejected notarization
+
+The notary log contains the reason for a rejection. Status code `7000` (`Team is not yet configured for notarization`) concerns the Apple Developer account, not the DMG, and cannot be fixed by a code change. The Account Holder needs to check the membership and pending agreements at <https://developer.apple.com/account>, and contact Apple Developer Support if nothing is pending.
 
 ### Bundle identifiers
 
