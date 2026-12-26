@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   macos-signing-smoke:
+    if: vars.MACOS_SIGNING_ENABLED == 'true'
     strategy:
       fail-fast: false
       matrix:

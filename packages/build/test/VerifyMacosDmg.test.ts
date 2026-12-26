@@ -72,14 +72,17 @@ const createFixture = async (root: string, main: string, files: string[]) => {
 
 const memoryOptimizedMain = 'packages/shared-process/dist-memory-optimized/mainProcessMain.js'
 
-testPosix('verifies the expected application entry point', async () => {
+testPosix.each([
+  ['true', 'codesign\nspctl\nstapler\n'],
+  ['false', ''],
+])('verifies the expected application entry point with MACOS_SIGNING_ENABLED=%s', async (signingEnabled, expectedOutput) => {
   const root = await mkdtemp(join(tmpdir(), 'verify-macos-dmg-'))
   try {
     const { app, dmg } = await createFixture(root, memoryOptimizedMain, [memoryOptimizedMain])
     const { stdout } = await execFileAsync('bash', ['-c', harness, 'verify-macos-dmg', scriptPath, dmg, 'lvce', memoryOptimizedMain], {
-      env: { ...process.env, FIXTURE_APP: app, RUNNER_TEMP: root },
+      env: { ...process.env, FIXTURE_APP: app, RUNNER_TEMP: root, MACOS_SIGNING_ENABLED: signingEnabled },
     })
-    expect(stdout).toBe('codesign\nspctl\nstapler\n')
+    expect(stdout).toBe(expectedOutput)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

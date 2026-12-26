@@ -49,6 +49,10 @@ if [[ -n "$expected_main" ]]; then
   fi
 fi
 
+if [[ "${MACOS_SIGNING_ENABLED:-true}" == 'false' ]]; then
+  exit 0
+fi
+
 signed_resources="$(find "$app_path" -type f -exec sh -c '
   for resource_path do
     if xattr -p com.apple.cs.CodeSignature "$resource_path" >/dev/null 2>&1; then
