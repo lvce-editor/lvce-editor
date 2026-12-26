@@ -24,7 +24,7 @@ test('release workflow publishes the memory optimized deb without blocking the r
   )
 })
 
-test('release workflow publishes a signed memory optimized macOS dmg without blocking the release', async () => {
+test('release workflow publishes a memory optimized macOS dmg without blocking the release', async () => {
   const releaseWorkflowUrl = new URL('../../../.github/workflows/release.yml', import.meta.url)
   const releaseWorkflow = await readFile(releaseWorkflowUrl, 'utf8')
   const job = releaseWorkflow.slice(releaseWorkflow.indexOf('  build-memory-optimized-dmg:'), releaseWorkflow.indexOf('  publish-packages:'))

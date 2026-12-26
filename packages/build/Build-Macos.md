@@ -8,7 +8,9 @@ node bin/build.js --target=electron-builder-mac
 
 ## Code signing and notarization
 
-Release DMGs must be signed and notarized. The release workflow fails before building the macOS artifact when a signing secret is missing, and verifies the signature and notarization ticket before uploading the DMG. Builds from the trusted `main` CI workflow are also signed when all credentials are present. Pull-request builds intentionally remain unsigned.
+Developer ID signing and notarization are paused due to Apple service issues. While paused, releases publish unsigned regular and memory-optimized DMGs after verifying the packaged app. Main CI builds an unsigned DMG, and the signing smoke job is skipped.
+
+When Apple's service recovers, set the GitHub Actions repository variable `MACOS_SIGNING_ENABLED` to `true`. Releases then require the signing secrets and verify signatures and notarization before upload. Main CI signs when all credentials are available. Pull-request builds remain unsigned.
 
 ### Apple setup
 
@@ -57,7 +59,7 @@ The notary log contains the reason for a rejection. Status code `7000` (`Team is
 
 ### Smoke test
 
-Run the `macos-signing-smoke` workflow manually from GitHub Actions after adding or rotating secrets. It builds the signed DMG and verifies the app and DMG with:
+With `MACOS_SIGNING_ENABLED` set to `true`, run the `macos-signing-smoke` workflow manually from GitHub Actions after adding or rotating secrets. It builds the signed DMG and verifies the app and DMG with:
 
 ```sh
 codesign --verify --deep --strict --verbose=2 path/to/Lvce.app

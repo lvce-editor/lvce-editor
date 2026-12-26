@@ -22,9 +22,8 @@ can compare them with the regular packages of the same version:
 - `lvce-memory-optimized-<version>_amd64.deb`, next to the regular
   `lvce-<version>_amd64.deb`
 - `lvce-memory-optimized-<version>_arm64.dmg`, next to the regular
-  `lvce-<version>_arm64.dmg`. It is signed and notarized like the regular dmg,
-  and the release checks that the app starts from the combined main process
-  file described below.
+  `lvce-<version>_arm64.dmg`. It follows the regular DMG's [signing and notarization settings](Build-Macos.md#code-signing-and-notarization).
+  The release checks that the app starts from the combined main process file described below.
 
 Each package is built in a separate release job. Because the flag is
 experimental, a failure in such a job does not block the release; the asset is
