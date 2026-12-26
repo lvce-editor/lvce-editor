@@ -1,8 +1,8 @@
-// Experimental memory optimized build (`--memory-optimized`):
+// Electron builds and memory optimized builds (`--memory-optimized`):
 // selected workers are bundled into the renderer worker file and run inside
 // the renderer worker realm instead of in separate Workers. The build defines
 // `globalThis.lvceInProcessWorkers` before the renderer worker code runs.
-// Regular builds do not define it, so every worker keeps its own thread.
+// Development, web and server builds do not define it, so every worker keeps its own thread.
 
 export interface InProcessWorkerEntry {
   /** Production path suffix of the worker url, e.g. `/packages/panel-worker/dist/panelWorkerMain.js` */

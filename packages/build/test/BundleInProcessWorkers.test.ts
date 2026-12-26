@@ -103,6 +103,7 @@ export { activate }
       toRoot,
       workers,
       extensionsPath,
+      includeExtensions: true,
       getWorkerSourcePath: (worker) => join(root, worker.id, 'main.js'),
     })
     const content = await readFile(join(toRoot, 'packages', 'renderer-worker', 'dist', 'rendererWorkerMain.js'), 'utf8')
@@ -131,12 +132,38 @@ export { activate }
   }
 })
 
+test('bundleInProcessWorkers keeps extensions separate without includeExtensions', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'lvce-in-process-workers-'))
+  try {
+    const rendererWorkerPath = join(root, 'packages', 'renderer-worker', 'dist', 'rendererWorkerMain.js')
+    await mkdir(join(root, 'packages', 'renderer-worker', 'dist'), { recursive: true })
+    await writeFile(rendererWorkerPath, '')
+    const workerPath = join(root, 'worker.js')
+    await writeFile(workerPath, 'globalThis.postMessage("ready")\n')
+    await BundleInProcessWorkers.bundleInProcessWorkers({
+      toRoot: root,
+      workers: BundleInProcessWorkers.inProcessWorkers.map(({ id }) => ({ id, productionPath: `/packages/${id}/dist/main.js` })),
+      extensionsPath: '/does-not-exist/extensions',
+      includeExtensions: false,
+      getWorkerSourcePath: () => workerPath,
+    })
+    const scope: any = {}
+    new Function('globalThis', await readFile(rendererWorkerPath, 'utf8'))(scope)
+    expect(scope.lvceInProcessWorkers.map(({ path }: any) => path)).toEqual(
+      BundleInProcessWorkers.inProcessWorkers.map(({ id }) => `/packages/${id}/dist/main.js`),
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('bundleInProcessWorkers fails for missing worker artifacts', async () => {
   await expect(
     BundleInProcessWorkers.bundleInProcessWorkers({
       toRoot: '/does-not-exist',
       workers: BundleInProcessWorkers.inProcessWorkers.map(({ id }) => ({ id, productionPath: `/packages/${id}/main.js` })),
       extensionsPath: '/does-not-exist/extensions',
+      includeExtensions: true,
       getWorkerSourcePath: () => '',
     }),
   ).rejects.toThrow('Missing worker artifact for in-process worker problemsViewWorker')
@@ -150,9 +177,9 @@ test('getExtensionEntryPath', () => {
   expect(BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: 'dist/gitMain.js', isolated: true })).toBe(
     'builtin.git/dist/gitMain.js',
   )
-  expect(BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: './dist/../dist/gitMain.js', isolated: true })).toBe(
-    'builtin.git/dist/gitMain.js',
-  )
+  expect(
+    BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: './dist/../dist/gitMain.js', isolated: true }),
+  ).toBe('builtin.git/dist/gitMain.js')
   // Extensions which are not isolated run in the extension host worker.
   expect(() => BundleInProcessWorkers.getExtensionEntryPath('builtin.git', { id: 'builtin.git', browser: 'dist/gitMain.js' })).toThrow(
     'expected an isolated extension',
@@ -165,9 +192,9 @@ test('getExtensionEntryPath', () => {
   )
 })
 
-test('getMemoryOptimizedPreloadWorkers keeps workers which still run in their own thread', () => {
-  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(undefined)).toEqual(['rendererWorker'])
-  expect(BundleInProcessWorkers.getMemoryOptimizedPreloadWorkers(['rendererWorker', 'mainAreaWorker', 'customWorker'])).toEqual([
+test('getRemainingPreloadWorkers keeps workers which still run in their own thread', () => {
+  expect(BundleInProcessWorkers.getRemainingPreloadWorkers(undefined)).toEqual(['rendererWorker'])
+  expect(BundleInProcessWorkers.getRemainingPreloadWorkers(['rendererWorker', 'mainAreaWorker', 'customWorker'])).toEqual([
     'rendererWorker',
     'customWorker',
   ])
