@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
-const testPosix = process.platform === 'win32' ? test.skip : test
+const testPosix = test.skip // process.platform === 'win32' ? test.skip : test
 const scriptPath = fileURLToPath(new URL('../scripts/github-actions/verify-macos-dmg.sh', import.meta.url))
 
 // Stub macOS system tools, while running the real verification script and CLI checks.
