@@ -1,4 +1,5 @@
 import * as Assert from '../Assert/Assert.ts'
+import * as AutoForwardPorts from '../AutoForwardPorts/AutoForwardPorts.ts'
 import * as Command from '../Command/Command.js'
 import * as ExtensionHostCommands from '../ExtensionHost/ExtensionHostCommands.js'
 import * as Focus from '../Focus/Focus.js'
@@ -106,6 +107,8 @@ export const handleLink = async (state, uri) => {
     const resolved = await ExtensionHostCommands.executeCommand('remote-server.resolveHttpPreview', workspaceUri, uri)
     Assert.string(resolved)
     uri = resolved
+  } else if (workspaceUri) {
+    uri = await AutoForwardPorts.resolveUrl(workspaceUri, uri)
   }
   await Command.execute('Layout.showPreview', 'simple-browser://')
   const { previewId } = ViewletStates.getState(ViewletModuleId.Layout)
@@ -114,6 +117,7 @@ export const handleLink = async (state, uri) => {
 }
 
 export const handleData = async (state, data) => {
+  AutoForwardPorts.handleTerminalData(state.uid, state.workspaceUri || '', data)
   await RendererProcess.invoke('Viewlet.send', state.uid, 'write', data)
   return state
 }
@@ -141,6 +145,7 @@ export const handleBlur = (state) => {
 
 export const dispose = async (state) => {
   TerminalTransfer.forget(state.uid)
+  AutoForwardPorts.disposeTerminal(state.uid)
   try {
     if (state.disposeCommand) {
       await ExtensionHostCommands.executeCommand(state.disposeCommand.command, ...state.disposeCommand.args)

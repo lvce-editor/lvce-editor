@@ -54,6 +54,8 @@
 
   "icon-theme.cache": true,
 
+  "ports.autoForward": false,
+
   "search.threads": 1,
 
   "sessionReplay.enabled": false,

@@ -224,6 +224,14 @@
   },
   {
     "category": "features",
+    "description": "Forwards ports automatically in Remote SSH workspaces when a localhost link is printed or opened in the terminal",
+    "heading": "Auto Forward Ports",
+    "id": "ports.autoForward",
+    "type": "boolean",
+    "value": false
+  },
+  {
+    "category": "features",
     "description": "Selects the terminal backend",
     "heading": "Terminal Backend",
     "id": "terminal.backend",
