@@ -118,9 +118,9 @@
   {
     "name": "builtin.eslint",
     "repository": "github.com/lvce-editor/eslint",
-    "version": "1.27.0",
-    "sha256": "ace843f2260f716aa0ebe9e8bca43af97ca6238a469c7e57c3ebc6904fa58c60",
-    "created": "2026-08-01"
+    "version": "1.27.1",
+    "sha256": "535adf063b712447bf189c800340b767da16b7d18d87fecbb3e8df01bf6e403a",
+    "created": "2026-12-28"
   },
   {
     "name": "builtin.rest-client",
