@@ -6,6 +6,9 @@ const getViewletState = jest.fn((_key: string) => ({ previewId: 71 }))
 const focusSetFocus = jest.fn()
 const rendererProcessInvoke = jest.fn()
 const terminalWorkerInvoke = jest.fn<(...args: unknown[]) => Promise<void>>()
+const handleTerminalData = jest.fn()
+const disposeTerminal = jest.fn()
+const resolveUrl = jest.fn(async (_workspaceUri: string, uri: string) => uri)
 const extensionHostExecute = jest.fn<(...args: unknown[]) => Promise<void>>()
 
 beforeEach(() => {
@@ -17,6 +20,8 @@ beforeEach(() => {
   terminalWorkerInvoke.mockClear()
   extensionHostExecute.mockReset()
 })
+
+jest.unstable_mockModule('../src/parts/AutoForwardPorts/AutoForwardPorts.ts', () => ({ disposeTerminal, handleTerminalData, resolveUrl }))
 
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
   return {
@@ -374,4 +379,28 @@ test('resolves the captured workspace URI when the remote shell cwd is an OS pat
   extensionHostExecute.mockResolvedValue('https://tunnel.example/preview/grant/' as never)
   await ViewletTerminal2.handleLink(state, 'http://localhost:8080/')
   expect(extensionHostExecute).toHaveBeenCalledWith('remote-server.resolveHttpPreview', state.workspaceUri, 'http://localhost:8080/')
+})
+
+test('opens the forwarded address of Remote SSH terminal links', async () => {
+  const state = { ...ViewletTerminal2.create(1), workspaceUri: 'remote-ssh://host/work' }
+  resolveUrl.mockResolvedValueOnce('http://localhost:40000/')
+  await ViewletTerminal2.handleLink(state, 'http://localhost:5173/')
+  expect(resolveUrl).toHaveBeenCalledWith('remote-ssh://host/work', 'http://localhost:5173/')
+  expect(executeViewletCommand).toHaveBeenCalledWith(71, 'openTab', 'http://localhost:40000/', 'foreground-tab')
+})
+
+test('does not open a Remote SSH link when its port cannot be forwarded', async () => {
+  const state = { ...ViewletTerminal2.create(1), workspaceUri: 'remote-ssh://host/work' }
+  resolveUrl.mockRejectedValueOnce(new Error('forwarding is disabled'))
+  await expect(ViewletTerminal2.handleLink(state, 'http://localhost:5173/')).rejects.toThrow('forwarding is disabled')
+  expect(commandExecute).not.toHaveBeenCalled()
+})
+
+test('inspects terminal output for ports until the terminal is disposed', async () => {
+  const state = { ...ViewletTerminal2.create(12), workspaceUri: 'remote-ssh://host/work' }
+  const data = new TextEncoder().encode('http://localhost:5173/')
+  await ViewletTerminal2.handleData(state, data)
+  expect(handleTerminalData).toHaveBeenCalledWith(12, 'remote-ssh://host/work', data)
+  await ViewletTerminal2.dispose(state)
+  expect(disposeTerminal).toHaveBeenCalledWith(12)
 })
