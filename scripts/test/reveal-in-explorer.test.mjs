@@ -4,10 +4,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { bundleBuiltinSettings } from '../../packages/build/src/parts/BundleBuiltinSettings/BundleBuiltinSettings.ts'
-import { pathToFileUri } from '../../packages/renderer-worker/src/parts/PathToFileUri/PathToFileUri.js'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -93,8 +92,8 @@ test('Reveal in Explorer View reveals the file of the clicked tab', { timeout: 1
       await expect(nestedItem).toBeInViewport()
       await expect(page.locator('.Explorer .ListItems')).toBeFocused()
     }
-    await execute('Main.openUri', pathToFileUri(nestedFile))
-    await execute('Main.openUri', pathToFileUri(join(workspace, 'file-000.txt')))
+    await execute('Main.openUri', pathToFileURL(nestedFile).href)
+    await execute('Main.openUri', pathToFileURL(join(workspace, 'file-000.txt')).href)
 
     // The tab is inactive, its folders are collapsed and the explorer is scrolled elsewhere.
     await scrollToLastFile()
