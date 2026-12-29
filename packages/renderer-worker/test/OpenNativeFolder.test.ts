@@ -4,6 +4,7 @@ import * as PlatformType from '../src/parts/PlatformType/PlatformType.js'
 const getPlatform = jest.fn(() => PlatformType.Remote)
 const getOpenExternalPath = jest.fn<(path: string) => Promise<string>>()
 const showItemInFolder = jest.fn<(path: string) => Promise<void>>()
+const stat = jest.fn<(path: string) => Promise<unknown>>()
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -27,6 +28,7 @@ jest.unstable_mockModule('../src/parts/Platform/Platform.js', () => {
 
 jest.unstable_mockModule('../src/parts/ExtensionHost/ExtensionHostFileSystem.js', () => ({ getOpenExternalPath }))
 jest.unstable_mockModule('../src/parts/OpenExternal/OpenExternal.js', () => ({ showItemInFolder }))
+jest.unstable_mockModule('../src/parts/FileSystem/FileSystem.js', () => ({ stat }))
 
 jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => {
   return {
@@ -71,6 +73,26 @@ test('openNativeFolder preserves local paths for the native shell', async () => 
 
   expect(getOpenExternalPath).not.toHaveBeenCalled()
   expect(showItemInFolder).toHaveBeenCalledWith('C:\\workspace')
+})
+
+test('openNativeFolder passes existing file URIs to the native shell', async () => {
+  getPlatform.mockReturnValue(PlatformType.Electron)
+
+  await OpenNativeFolder.openNativeFolder('file:///test/extension-folder')
+
+  expect(stat).toHaveBeenCalledWith('file:///test/extension-folder')
+  expect(getOpenExternalPath).not.toHaveBeenCalled()
+  expect(showItemInFolder).toHaveBeenCalledWith('file:///test/extension-folder')
+})
+
+test('openNativeFolder rejects a missing folder instead of silently doing nothing', async () => {
+  getPlatform.mockReturnValue(PlatformType.Electron)
+  stat.mockRejectedValue(new Error('ENOENT: no such file or directory'))
+
+  await expect(OpenNativeFolder.openNativeFolder('file:///test/missing-folder')).rejects.toThrow(
+    new Error('Folder does not exist: file:///test/missing-folder: ENOENT: no such file or directory'),
+  )
+  expect(showItemInFolder).not.toHaveBeenCalled()
 })
 
 test('openNativeFolder - error', async () => {
