@@ -51,6 +51,7 @@ test.each([
   '/boards',
   '/boards/',
   '/chat',
+  '/auth/callback?code=code-1&state=state-1',
   '/prefix/board?workspace=file%3A%2F%2F%2Fworkspace',
   '/prefix/boards?workspace=file%3A%2F%2F%2Fworkspace',
 ])('injects remote runtime configuration for application route %s', async (url) => {

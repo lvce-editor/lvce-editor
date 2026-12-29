@@ -8,7 +8,7 @@ import * as ShouldTranspileTypescript from '../ShouldTranspileTypescript/ShouldT
 import * as TranspileTypeScript from '../TranspileTypeScript/TranspileTypeScript.ts'
 
 const useCache = false // TODO enable this
-const appRoutePattern = /(?:^|\/)(?:boards|board|chat)\/?$/
+const appRoutePattern = /(?:^|\/)(?:boards|board|chat|auth\/callback)\/?$/
 
 const getWorkspaceUri = (url: string): string | undefined => {
   const baseUrl = `${Platform.scheme}://-/`

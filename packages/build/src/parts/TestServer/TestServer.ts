@@ -101,7 +101,14 @@ const main = async (): Promise<void> => {
     child = serverProcess
     await waitForListening(serverProcess)
 
-    for (const path of ['/', '/?workspace=/test', '/index.html', '/index.html?workspace=/test']) {
+    for (const path of [
+      '/',
+      '/?workspace=/test',
+      '/index.html',
+      '/index.html?workspace=/test',
+      '/auth/callback',
+      '/auth/callback?code=code-1&state=state-1',
+    ]) {
       const response = await fetch(`http://localhost:${port}${path}`)
       assert.equal(response.status, 200)
       assert.equal(await response.text(), expectedContent)
