@@ -7,9 +7,8 @@ on:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
-  id-token: write # Required for OIDC
   actions: read
-  contents: write
+  contents: read
 
 env:
   MACOS_SIGNING_ENABLED: ${{ vars.MACOS_SIGNING_ENABLED == 'true' && 'true' || 'false' }}
@@ -20,6 +19,9 @@ concurrency:
 
 jobs:
   create-release:
+    permissions:
+      actions: read
+      contents: write
     name: create-release
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -49,6 +51,9 @@ jobs:
           draft: true
 
   build-release:
+    permissions:
+      actions: read
+      contents: write
     name: build-release
     needs: ['create-release']
     strategy:
@@ -335,6 +340,9 @@ jobs:
           include-hidden-files: true
 
   build-memory-optimized-deb:
+    permissions:
+      actions: read
+      contents: write
     name: build-memory-optimized-deb
     needs: ['create-release']
     runs-on: ubuntu-24.04
@@ -407,6 +415,9 @@ jobs:
           asset_content_type: application/octet-stream
 
   build-memory-optimized-dmg:
+    permissions:
+      actions: read
+      contents: write
     name: build-memory-optimized-dmg
     needs: ['create-release']
     runs-on: macos-26
@@ -507,6 +518,10 @@ jobs:
           asset_content_type: application/octet-stream
 
   publish-packages:
+    permissions:
+      actions: read
+      contents: read
+      id-token: write # npm trusted publishing (OIDC)
     name: publish-packages
     needs: ['create-release', 'build-release']
     runs-on: ubuntu-24.04
@@ -552,6 +567,9 @@ jobs:
         run: cloudsmith push deb lvce-editor/lvce-editor-2/any-distro/any-version "$DEB_PACKAGE"
 
   publish-release:
+    permissions:
+      actions: read
+      contents: write
     name: publish-release
     needs: ['create-release', 'build-release', 'build-memory-optimized-deb', 'build-memory-optimized-dmg', 'publish-packages', 'publish-cloudsmith']
     # Wait for the experimental memory optimized assets, but publish even if they failed.
