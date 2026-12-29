@@ -238,6 +238,29 @@ jobs:
           JS
           trap 'node -e "require(\"node:fs\").unlinkSync(process.argv[1])" "$scenario"' EXIT
           npm run e2e:headless -w packages/extension-host-worker-tests -- --test-name-prefix=typescript.file-references
+      - name: Checkout owned TypeScript file rename regressions
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/language-features-typescript
+          ref: a8ade308a576482a4fb9e222b6954dabf579bd32
+          path: .tmp/typescript-file-rename-tests
+      - name: Test file renames through the published TypeScript extension
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs'
+          import ts from 'typescript'
+          const source = '.tmp/typescript-file-rename-tests/packages/e2e-integration/file-rename/src'
+          const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext }
+          for (const name of fs.readdirSync(source)) {
+            const { outputText } = ts.transpileModule(fs.readFileSync(`${source}/${name}`, 'utf8'), { compilerOptions })
+            fs.writeFileSync(`packages/extension-host-worker-tests/src/${name.replace('.ts', '.js')}`, outputText)
+          }
+          JS
+          trap 'rm -f packages/extension-host-worker-tests/src/typescript.file-rename-*.js' EXIT
+          npm run e2e:headless -w packages/extension-host-worker-tests -- --test-name-prefix=typescript.file-rename-
       - name: Checkout owned Electron tab move regressions
         uses: actions/checkout@v7
         with:
