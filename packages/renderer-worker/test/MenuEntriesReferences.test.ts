@@ -6,7 +6,7 @@ beforeEach(() => {
 })
 
 const mockRowType = (type: number | undefined) => {
-  const invoke = jest.fn(async () => {
+  const invoke = jest.fn(async (..._args: unknown[]): Promise<unknown> => {
     return type === undefined ? undefined : { type, uri: '', name: '' }
   })
   jest.unstable_mockModule('../src/parts/ReferencesWorker/ReferencesWorker.js', () => {

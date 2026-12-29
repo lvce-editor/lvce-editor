@@ -6,7 +6,7 @@ beforeEach(() => {
 })
 
 test('right clicking a row focuses it and opens the menu once, even after commands are loaded again', async () => {
-  const show2 = jest.fn(async () => {})
+  const show2 = jest.fn(async (..._args: unknown[]): Promise<void> => {})
   jest.unstable_mockModule('../src/parts/ContextMenu/ContextMenu.js', () => {
     return { show2 }
   })
