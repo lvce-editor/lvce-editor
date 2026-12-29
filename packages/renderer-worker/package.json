@@ -100,7 +100,7 @@
     "@lvce-editor/running-extensions-view": "^1.32.0",
     "@lvce-editor/secrets-view": "^0.3.0",
     "@lvce-editor/settings-view": "^2.34.0",
-    "@lvce-editor/settings-worker": "^1.29.0",
+    "@lvce-editor/settings-worker": "^1.31.0",
     "@lvce-editor/simple-browser-view": "^2.31.0",
     "@lvce-editor/source-action-worker": "^1.26.0",
     "@lvce-editor/source-control-worker": "^3.38.0",
