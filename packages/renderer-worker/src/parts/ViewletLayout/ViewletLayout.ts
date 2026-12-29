@@ -2158,7 +2158,11 @@ export const createPanelViewlet = async (
   )
   addActionsRootCommands(commands, viewletModuleId, editorUid, actionsUid)
   return {
-    newState: state,
+    // Clicking a panel tab switches the view inside the panel worker, so this is where the layout learns about it.
+    newState: {
+      ...state,
+      panelView: viewletModuleId,
+    },
     commands,
   }
 }

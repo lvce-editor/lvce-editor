@@ -89,12 +89,34 @@ jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => {
   }
 })
 
+const workspaceState = { workspacePath: '' }
+
+jest.unstable_mockModule('../src/parts/WorkspaceState/WorkspaceState.js', () => ({
+  state: workspaceState,
+}))
+
 const ViewletModuleId = await import('../src/parts/ViewletModuleId/ViewletModuleId.js')
 const ViewletTerminals = await import('../src/parts/ViewletTerminals/ViewletTerminals.js')
 const ViewletTerminalsRender = await import('../src/parts/ViewletTerminals/ViewletTerminalsRender.js')
 const ViewletTerminalsRenderActions = await import('../src/parts/ViewletTerminals/ViewletTerminalsRenderActions.js')
 const WhenExpression = await import('../src/parts/WhenExpression/WhenExpression.js')
 const MenuEntryId = await import('../src/parts/MenuEntryId/MenuEntryId.js')
+
+const changeWorkspace = (state, workspacePath) => {
+  workspaceState.workspacePath = workspacePath
+  return ViewletTerminals.handleWorkspaceChange(state, workspacePath)
+}
+
+const useTerminalsInstance = (state) => {
+  const instance = { state }
+  viewletStatesGetInstance.mockImplementation((key) => {
+    if (key === ViewletModuleId.Layout) {
+      return { state: { panelVisible: true, panelView: ViewletModuleId.Terminals } }
+    }
+    return key === state.uid ? instance : undefined
+  })
+  return instance
+}
 
 const createLoadedState = () => {
   return {
@@ -145,14 +167,9 @@ test('workspace change disposes existing terminal splits and opens a terminal in
       { icon: 'terminal-bash', label: 'bash', terminalUids: [44], uid: 44 },
     ],
   }
-  viewletStatesGetInstance.mockImplementation((moduleId) => {
-    if (moduleId === ViewletModuleId.Layout) {
-      return { state: { panelVisible: true, panelView: ViewletModuleId.Terminals } }
-    }
-    return undefined
-  })
+  useTerminalsInstance(state)
 
-  const newState = await ViewletTerminals.handleWorkspaceChange(state, 'file:///workspace/b')
+  const newState = await changeWorkspace(state, 'file:///workspace/b')
 
   expect(viewletDisposeFunctional.mock.calls).toEqual([[41], [43], [44]])
   expect(commandExecute).toHaveBeenCalledWith(
@@ -181,17 +198,93 @@ test.each([
   const state = { ...createLoadedState(), applicationId: 1 }
   viewletStatesGetInstance.mockImplementation((moduleId) => (moduleId === ViewletModuleId.Layout ? { state: layoutState } : undefined))
 
-  const newState = await ViewletTerminals.handleWorkspaceChange(state, 'file:///workspace/b')
+  const newState = await changeWorkspace(state, 'file:///workspace/b')
 
   expect(viewletDisposeFunctional).toHaveBeenCalledWith(41)
   expect(commandExecute).not.toHaveBeenCalled()
   expect(newState).toMatchObject({ activeTerminalUids: [], childUid: -1, childUids: [], cwd: 'file:///workspace/b', selectedIndex: -1, tabs: [] })
 })
 
+test('an outdated workspace change disposes its terminal and keeps the later terminal', async () => {
+  const instance = useTerminalsInstance({ ...createLoadedState(), cwd: 'file:///workspace/a' })
+  const firstCreating = Promise.withResolvers<void>()
+  const firstCreated = Promise.withResolvers<void>()
+  commandExecute.mockImplementationOnce(() => {
+    firstCreating.resolve()
+    return firstCreated.promise
+  })
+
+  const first = changeWorkspace(instance.state, 'file:///workspace/b')
+  await firstCreating.promise
+  await changeWorkspace(instance.state, 'file:///workspace/c')
+  firstCreated.resolve()
+  await first
+
+  expect(viewletDisposeFunctional.mock.calls).toEqual([[41], [42]])
+  expect(instance.state).toMatchObject({
+    childUid: 43,
+    cwd: 'file:///workspace/c',
+    tabs: [{ terminalUids: [43], uid: 43 }],
+  })
+})
+
+test('switching back before the first workspace change has finished opens a terminal', async () => {
+  const instance = useTerminalsInstance({ ...createLoadedState(), cwd: 'file:///workspace/a' })
+  const firstCreating = Promise.withResolvers<void>()
+  const firstCreated = Promise.withResolvers<void>()
+  commandExecute.mockImplementationOnce(() => {
+    firstCreating.resolve()
+    return firstCreated.promise
+  })
+
+  const first = changeWorkspace(instance.state, 'file:///workspace/b')
+  await firstCreating.promise
+  await changeWorkspace(instance.state, 'file:///workspace/a')
+  firstCreated.resolve()
+  await first
+
+  expect(viewletDisposeFunctional.mock.calls).toEqual([[41], [42]])
+  expect(instance.state).toMatchObject({ childUid: 43, cwd: 'file:///workspace/a', tabs: [{ uid: 43 }] })
+})
+
+test('overlapping workspace changes start only the last terminal', async () => {
+  const instance = useTerminalsInstance({ ...createLoadedState(), cwd: 'file:///workspace/a' })
+
+  await Promise.all([changeWorkspace(instance.state, 'file:///workspace/b'), changeWorkspace(instance.state, 'file:///workspace/c')])
+
+  expect(commandExecute).toHaveBeenCalledTimes(1)
+  expect(viewletDisposeFunctional.mock.calls).toEqual([[41]])
+  expect(instance.state).toMatchObject({ childUid: 42, cwd: 'file:///workspace/c', tabs: [{ uid: 42 }] })
+})
+
+test('a workspace change that arrives after a later one is ignored', async () => {
+  const instance = useTerminalsInstance({ ...createLoadedState(), cwd: 'file:///workspace/b' })
+  workspaceState.workspacePath = 'file:///workspace/b'
+
+  await ViewletTerminals.handleWorkspaceChange(instance.state, 'file:///workspace/c')
+
+  expect(viewletDisposeFunctional).not.toHaveBeenCalled()
+  expect(commandExecute).not.toHaveBeenCalled()
+  expect(instance.state).toMatchObject({ childUid: 41, cwd: 'file:///workspace/b' })
+})
+
+test('a workspace change disposes its terminal when the terminals view was replaced in the meantime', async () => {
+  const instance = useTerminalsInstance({ ...createLoadedState(), cwd: 'file:///workspace/a' })
+  commandExecute.mockImplementationOnce(async () => {
+    viewletStatesGetInstance.mockReturnValue(undefined)
+  })
+
+  await changeWorkspace(instance.state, 'file:///workspace/b')
+
+  expect(viewletDisposeFunctional.mock.calls).toEqual([[41], [42]])
+  // The replacement restores this state and must not show the disposed terminals.
+  expect(instance.state).toMatchObject({ childUid: -1, tabs: [] })
+})
+
 test('same workspace notification does not replace its terminal', async () => {
   const state = { ...createLoadedState(), cwd: 'file:///workspace/a' }
 
-  await expect(ViewletTerminals.handleWorkspaceChange(state, 'file:///workspace/a')).resolves.toBe(state)
+  await expect(changeWorkspace(state, 'file:///workspace/a')).resolves.toBe(state)
 
   expect(viewletDisposeFunctional).not.toHaveBeenCalled()
   expect(commandExecute).not.toHaveBeenCalled()
