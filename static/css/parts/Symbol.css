@@ -5,6 +5,13 @@
   --SymbolFunctionForeground: #b180d7;
   --SymbolKeywordForeground: #9ca2a0;
   --SymbolFieldForeground: #75beff;
+  --SymbolClassForeground: #ee9d28;
+  --SymbolInterfaceForeground: #75beff;
+  --SymbolModuleForeground: #aaaaaa;
+  --SymbolEnumForeground: #ee9d28;
+  --SymbolEnumMemberForeground: #75beff;
+  --SymbolConstantForeground: #75beff;
+  --SymbolStructForeground: #ee9d28;
 }
 
 .SymbolValue,
@@ -36,4 +43,39 @@
 .SymbolField {
   color: var(--SymbolFieldForeground);
   mask-image: url(/icons/symbol-field.svg);
+}
+
+.SymbolClass {
+  color: var(--SymbolClassForeground);
+  mask-image: url(/icons/symbol-class.svg);
+}
+
+.SymbolInterface {
+  color: var(--SymbolInterfaceForeground);
+  mask-image: url(/icons/symbol-interface.svg);
+}
+
+.SymbolModule {
+  color: var(--SymbolModuleForeground);
+  mask-image: url(/icons/symbol-namespace.svg);
+}
+
+.SymbolEnum {
+  color: var(--SymbolEnumForeground);
+  mask-image: url(/icons/symbol-enum.svg);
+}
+
+.SymbolEnumMember {
+  color: var(--SymbolEnumMemberForeground);
+  mask-image: url(/icons/symbol-enum-member.svg);
+}
+
+.SymbolConstant {
+  color: var(--SymbolConstantForeground);
+  mask-image: url(/icons/symbol-constant.svg);
+}
+
+.SymbolStruct {
+  color: var(--SymbolStructForeground);
+  mask-image: url(/icons/symbol-structure.svg);
 }
