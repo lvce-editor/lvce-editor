@@ -303,7 +303,7 @@ export const startup = async (initData, platform, assetDir) => {
   await OnLoadCommands.run(assetDir, platform)
   await CleanUpWorkersAfterLoad.cleanUpWorkersAfterLoad()
 
-  const cleanupEnabled = Preferences.get('cache.cleanupEnabled') !== false
+  const cleanupEnabled = Preferences.get('cache.cleanup.enabled') !== false
   if (CleanExpiredCacheEntries.shouldRunCleanup(initData.Location.href, isTestRun, cleanupEnabled)) {
     void CleanExpiredCacheEntries.cleanExpiredCacheEntries()
   }

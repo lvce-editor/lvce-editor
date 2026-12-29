@@ -6,14 +6,14 @@ const defaultSettingsUrl = new URL('../../../static/config/defaultSettings.json'
 
 test('cache cleanup is available as a boolean setting enabled by default', async () => {
   const rendererSettings = JSON.parse(await readFile(rendererSettingsUrl, 'utf8'))
-  const cleanupSetting = rendererSettings.find(({ id }) => id === 'cache.cleanupEnabled')
+  const cleanupSetting = rendererSettings.find(({ id }) => id === 'cache.cleanup.enabled')
 
   expect(cleanupSetting).toMatchObject({
-    id: 'cache.cleanupEnabled',
+    id: 'cache.cleanup.enabled',
     type: 'boolean',
     value: true,
   })
 
   const defaultSettings = JSON.parse(await readFile(defaultSettingsUrl, 'utf8'))
-  expect(defaultSettings['cache.cleanupEnabled']).toBe(true)
+  expect(defaultSettings['cache.cleanup.enabled']).toBe(true)
 })
