@@ -6,6 +6,7 @@ import * as InputSource from '../InputSource/InputSource.js'
 import * as LayoutWidgets from '../LayoutWidgets/LayoutWidgets.ts'
 import * as Preferences from '../Preferences/Preferences.js'
 import * as StorageKey from '../StorageKey/StorageKey.ts'
+import { syncSearchEditorTitle } from '../SyncSearchEditorTitle/SyncSearchEditorTitle.js'
 import * as UpdateExtensionSearchRenderState from '../UpdateExtensionSearchRenderState/UpdateExtensionSearchRenderState.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
@@ -345,6 +346,10 @@ export const textSearch = {
             return state
           }
           const diff = await worker.invoke('TextSearch.diff2', state.uid, ...args)
+          // Titles follow the query. Sync inside the render queue so titles arrive in command order.
+          syncSearchEditorTitle(state, worker).catch((error) => {
+            console.error(error)
+          })
           if (diff.length === 0) {
             return state
           }
