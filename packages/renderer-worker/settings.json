@@ -329,6 +329,14 @@
   },
   {
     "category": "workbench",
+    "description": "Language used for translated extension names, commands and other extension strings, for example de or pt-BR. Leave empty to use the system language. English is used when a translation is not available.",
+    "heading": "Language",
+    "id": "workbench.language",
+    "type": "string",
+    "value": ""
+  },
+  {
+    "category": "workbench",
     "description": "Controls whether the activity bar is visible",
     "heading": "Activity Bar Visibility",
     "id": "workbench.activityBar.visible",

@@ -91,6 +91,7 @@
   "workbench.colorTheme": "slime",
   "workbench.experimental.modernUI": false,
   "workbench.iconTheme": "vscode-icons",
+  "workbench.language": "",
   "workbench.activityBar.visible": true,
   "workbench.editor.showTabsWhileLoading": false,
   "workbench.sideBar.visible": true,
