@@ -234,6 +234,8 @@ export const execute = (applicationId: string, command: string, ...args: readonl
       return ApplicationRegistry.track(applicationId, () => GetActiveEditor.getOpenTextDocument(args[0], applicationId))
     case 'GetActiveEditor.applyOpenTextDocumentEdit':
       return ApplicationRegistry.track(applicationId, () => GetActiveEditor.applyOpenTextDocumentEdit(args[0], args[1], args[2], applicationId))
+    case 'GetActiveEditor.updateOpenTextDocument':
+      return ApplicationRegistry.track(applicationId, () => GetActiveEditor.updateOpenTextDocument(args[0], args[1], args[2], applicationId))
     case 'PortProvider.forwardPort':
       return ApplicationRegistry.track(applicationId, async () => {
         const { forwardPort } = await import('../PortProvider/PortProvider.ts')

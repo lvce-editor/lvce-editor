@@ -263,6 +263,8 @@ test('handleUriChange skips the duplicated viewlet uid and updates the renderer 
   })
 
   const commands = await ViewletEditorTextCommands.getCommands()
+  // The renamed file may belong to an editor that is not focused.
+  expect(commands.handleUriChange.acceptsTargetUid).toBe(true)
   const result = await commands.handleUriChange(editor, 42, '/test/renamed.txt')
 
   expect(editorWorkerInvoke).toHaveBeenNthCalledWith(1, 'Editor.getCommandIds')

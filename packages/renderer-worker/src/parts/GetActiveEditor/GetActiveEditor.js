@@ -118,6 +118,24 @@ export const applyOpenTextDocumentEdit = (uri, expectedText, text, applicationId
   return applyOpenTextDocumentEditWithInvoke(EditorWorker.invoke, Command.execute, uri, expectedText, text, applicationId)
 }
 
+/**
+Replaces the text of an open editor. Unlike applyOpenTextDocumentEdit, an
+editor that already has unsaved changes is not saved.
+*/
+export const updateOpenTextDocumentWithInvoke = async (invoke, execute, uri, expectedText, text, applicationId) => {
+  const document = await getOpenTextDocumentWithInvoke(invoke, uri, applicationId)
+  if (!document?.modified) {
+    return applyOpenTextDocumentEditWithInvoke(invoke, execute, uri, expectedText, text, applicationId)
+  }
+  await invoke('Editor.compareAndSetText', document.id, uri, expectedText, text, applicationId)
+  await execute('Viewlet.executeViewletCommand', document.id, 'renderPending')
+  return true
+}
+
+export const updateOpenTextDocument = (uri, expectedText, text, applicationId) => {
+  return updateOpenTextDocumentWithInvoke(EditorWorker.invoke, Command.execute, uri, expectedText, text, applicationId)
+}
+
 export const getSelectionsWithInvoke = async (invoke, applicationId) => {
   const instance = ViewletStates.getInstance(ViewletModuleId.EditorText, applicationId)
   if (!instance) {
