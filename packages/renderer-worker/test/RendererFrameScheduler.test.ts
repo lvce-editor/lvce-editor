@@ -339,3 +339,60 @@ test('an immediate render failure rejects shared callers and permits recovery', 
   await RendererFrameScheduler.sendMultipleImmediately([command])
   expect(rpc.invoke).toHaveBeenLastCalledWith('Viewlet.sendMultiple', [command])
 })
+
+test('renders frames while a worker is starting', async () => {
+  const { promise: workerReady, resolve: handleWorkerReady } = Promise.withResolvers<void>()
+  rpc.invokeAndTransfer.mockReturnValueOnce(workerReady)
+  let launched = false
+  const before = RendererFrameScheduler.sendMultiple([['Viewlet.send', 1, 'before']])
+  const launch = RendererFrameScheduler.invokeAndTransfer('IpcParent.create', { url: '/worker.js' }).then(() => {
+    launched = true
+  })
+  const cursor = RendererFrameScheduler.sendMultiple([['Viewlet.send', 1, 'cursor']])
+  await flushMicrotasks()
+  expect(rpc.invokeAndTransfer).not.toHaveBeenCalled()
+
+  await runAnimationFrame(0)
+  await before
+  await flushMicrotasks()
+  expect(rpc.invokeAndTransfer).toHaveBeenCalledWith('IpcParent.create', { url: '/worker.js' })
+  await runAnimationFrame(16)
+  await cursor
+
+  expect(launched).toBe(false)
+  expect(rpc.invoke).toHaveBeenLastCalledWith('Viewlet.sendMultiple', [['Viewlet.send', 1, 'cursor']])
+
+  handleWorkerReady()
+  await launch
+  expect(launched).toBe(true)
+})
+
+test('reports a failed worker launch without affecting later frames', async () => {
+  const error = new Error('worker failed to start')
+  rpc.invokeAndTransfer.mockRejectedValueOnce(error)
+
+  await expect(RendererFrameScheduler.invokeAndTransfer('IpcParent.create', {})).rejects.toBe(error)
+
+  const frame = RendererFrameScheduler.sendMultiple([['Viewlet.send', 1, 'after']])
+  await flushMicrotasks()
+  await runAnimationFrame(0)
+  await frame
+  expect(rpc.invoke).toHaveBeenCalledWith('Viewlet.sendMultiple', [['Viewlet.send', 1, 'after']])
+})
+
+test('waits for other transfers before sending later frames', async () => {
+  const { promise: transferred, resolve: handleTransferred } = Promise.withResolvers<void>()
+  rpc.invokeAndTransfer.mockReturnValueOnce(transferred)
+  const transfer = RendererFrameScheduler.invokeAndTransfer('WebView.setPort', 1)
+  const frame = RendererFrameScheduler.sendMultiple([['Viewlet.send', 1, 'after']])
+  await flushMicrotasks()
+
+  expect(frameCallbacks).toHaveLength(0)
+
+  handleTransferred()
+  await transfer
+  await flushMicrotasks()
+  await runAnimationFrame(0)
+  await frame
+  expect(rpc.invoke).toHaveBeenCalledTimes(1)
+})
