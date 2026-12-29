@@ -7,6 +7,9 @@ const UiStrings = {
   Refresh: 'Refresh',
   Clear: 'Clear',
   CollapseAll: 'Collapse All',
+  Open: 'Open',
+  Expand: 'Expand',
+  Collapse: 'Collapse',
 }
 
 export const refresh = () => {
@@ -19,4 +22,16 @@ export const clear = () => {
 
 export const collapseAll = () => {
   return I18NString.i18nString(UiStrings.CollapseAll)
+}
+
+export const open = () => {
+  return I18NString.i18nString(UiStrings.Open)
+}
+
+export const expand = () => {
+  return I18NString.i18nString(UiStrings.Expand)
+}
+
+export const collapse = () => {
+  return I18NString.i18nString(UiStrings.Collapse)
 }
