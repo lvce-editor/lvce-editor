@@ -298,6 +298,7 @@ export const commandMap = {
   'GetActiveEditor.refreshLanguageServerDiagnostics': lazy('GetActiveEditor.refreshLanguageServerDiagnostics'),
   'GetActiveEditor.updateAllDiagnostics': lazy('GetActiveEditor.updateAllDiagnostics'),
   'GetActiveEditor.updateDiagnostics': lazy('GetActiveEditor.updateDiagnostics'),
+  'GetActiveEditor.updateOpenTextDocument': lazy('GetActiveEditor.updateOpenTextDocument'),
   'GetEditorSourceActions.getEditorSourceActions': lazy('GetEditorSourceActions.getEditorSourceActions'),
   'GetWindowId.getWindowId': lazy('GetWindowId.getWindowId'),
   'IconTheme.getFileIcon': lazy('IconTheme.getFileIcon'),

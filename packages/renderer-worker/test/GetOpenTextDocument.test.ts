@@ -2,7 +2,11 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import * as ViewletModuleId from '../src/parts/ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../src/parts/ViewletStates/ViewletStates.js'
 import * as ApplicationRegistry from '../src/parts/ApplicationRegistry/ApplicationRegistry.ts'
-import { applyOpenTextDocumentEditWithInvoke, getOpenTextDocumentWithInvoke } from '../src/parts/GetActiveEditor/GetActiveEditor.js'
+import {
+  applyOpenTextDocumentEditWithInvoke,
+  getOpenTextDocumentWithInvoke,
+  updateOpenTextDocumentWithInvoke,
+} from '../src/parts/GetActiveEditor/GetActiveEditor.js'
 
 beforeEach(() => {
   ApplicationRegistry.create({ href: '/', id: 'chat-source', layoutUid: 501, workspacePath: '/project', workspaceUri: 'memfs:///project/' })
@@ -98,6 +102,37 @@ test('saves a successful conditional edit and confirms the original document', a
   expect(invoke).toHaveBeenCalledWith('Editor.compareAndSetText', 41, 'memfs:///project/auth.ts', 'source unsaved', 'updated', 'chat-source')
   expect(invoke).toHaveBeenCalledWith('Editor.save', 41, true)
   expect(execute).toHaveBeenCalledWith('Viewlet.executeViewletCommand', 41, 'renderPending')
+})
+
+test('updating an editor with unsaved changes renders the edit without saving it', async () => {
+  const base = createInvoke()
+  const invoke = jest.fn(async (method: string, ...args: readonly unknown[]) => base(method, args[0] as number))
+  const execute = jest.fn(async (..._args: readonly unknown[]) => {})
+  await expect(
+    updateOpenTextDocumentWithInvoke(invoke, execute, 'memfs:///project/auth.ts', 'source unsaved', 'updated', 'chat-source'),
+  ).resolves.toBe(true)
+  expect(invoke).toHaveBeenCalledWith('Editor.compareAndSetText', 41, 'memfs:///project/auth.ts', 'source unsaved', 'updated', 'chat-source')
+  expect(invoke).not.toHaveBeenCalledWith('Editor.save', 41, true)
+  expect(execute).toHaveBeenCalledWith('Viewlet.executeViewletCommand', 41, 'renderPending')
+})
+
+test('updating an editor without unsaved changes saves it', async () => {
+  const invoke = jest.fn(async (method: string, ..._args: readonly unknown[]) => {
+    if (method === 'Editor.getComponentState') {
+      return { applicationId: 'chat-source', lines: ['saved'], modified: false, uri: 'memfs:///project/auth.ts' }
+    }
+    return undefined
+  })
+  const execute = jest.fn(async (..._args: readonly unknown[]) => {})
+  await expect(updateOpenTextDocumentWithInvoke(invoke, execute, 'memfs:///project/auth.ts', 'saved', 'updated', 'chat-source')).resolves.toBe(true)
+  expect(invoke).toHaveBeenCalledWith('Editor.save', 41, true)
+})
+
+test('updating a closed file reports that no editor was updated', async () => {
+  const invoke = createInvoke()
+  const execute = jest.fn(async (..._args: readonly unknown[]) => {})
+  await expect(updateOpenTextDocumentWithInvoke(invoke, execute, 'memfs:///project/closed.ts', '', 'updated', 'chat-source')).resolves.toBe(false)
+  expect(execute).not.toHaveBeenCalled()
 })
 
 test('reading a closed file does not transfer unrelated open document contents', async () => {

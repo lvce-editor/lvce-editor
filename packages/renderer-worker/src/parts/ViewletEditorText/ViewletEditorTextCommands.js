@@ -209,7 +209,8 @@ export const getCommands = async () => {
     handleFocus,
     handleMouseDown,
     handleSettingsChanged,
-    handleUriChange,
+    // Renaming a file can affect any open editor, not only the focused one.
+    handleUriChange: Object.assign(handleUriChange, { acceptsTargetUid: true }),
     handleWorkspaceRefresh,
     loadContent,
     loadContentLater,
