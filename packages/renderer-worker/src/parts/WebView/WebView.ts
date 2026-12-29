@@ -1,6 +1,7 @@
 import * as AssetDir from '../AssetDir/AssetDir.js'
 import * as ExtensionHostState from '../ExtensionHost/ExtensionHostState.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
+import * as Focus from '../Focus/Focus.js'
 import * as GetEditorProviders from '../GetEditorProviders/GetEditorProviders.ts'
 import * as GetWebViews from '../GetWebViews/GetWebViews.ts'
 import * as IframeWorker from '../IframeWorker/IframeWorker.js'
@@ -84,6 +85,11 @@ export const compat = {
   async rendererProcessInvoke(method, ...args) {
     if (method === 'Menu.showMenu') {
       return showMenu(...(args as Parameters<typeof showMenu>))
+    }
+    if (method === 'Menu.hide') {
+      const [restoreFocus = true] = args
+      // Must happen before the DOM focus changes, so that the focus events of the focused view take precedence.
+      Focus.leaveMenuFocus(restoreFocus)
     }
     const result = await RendererProcess.invoke(method, ...args)
     // Menu actions close the menu through this bridge instead of Menu.hide in the renderer worker.
