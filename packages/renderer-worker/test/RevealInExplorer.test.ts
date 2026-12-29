@@ -18,7 +18,7 @@ test.each([
     root: 'remote-ssh://host/workspace',
     uri: 'remote-ssh://host/workspace/node_modules/%40lvce-editor/api/CompletionProvider.d.ts',
   },
-] as const)('shows the Explorer sidebar before revealing $uri in the newest Explorer view', async ({ expectedUri, root, uri }) => {
+] as const)('shows the Explorer sidebar before revealing $uri in the Explorer view', async ({ expectedUri, root, uri }) => {
   const invocations: (readonly unknown[])[] = []
   const dependencies = {
     executeCommand: jest.fn(async (...args: readonly unknown[]): Promise<void> => {
@@ -27,43 +27,27 @@ test.each([
     executeViewletCommand: jest.fn(async (...args: readonly unknown[]): Promise<void> => {
       invocations.push(args)
     }),
-    getAllStates: jest.fn(() => ({
-      explorerNew: { parentUid: 4, uid: 12 },
-      explorerOld: { parentUid: 4, uid: 8 },
-      layout: { uid: 2 },
-      sideBar: { currentViewletId: 'Explorer', uid: 4 },
-    })),
+    getExplorerUid: (): number => {
+      invocations.push(['getExplorerUid'])
+      return 12
+    },
     getWorkspaceUri: (): string => root,
   }
 
   await revealInExplorerWithDependencies(uri, dependencies)
 
-  expect(invocations).toEqual([
-    ['Layout.showSideBar', 'Explorer'],
-    [12, 'revealItem', expectedUri],
-  ])
-})
-
-test('throws when the Explorer sidebar cannot be found', async () => {
-  const dependencies = {
-    executeCommand: jest.fn(async (): Promise<void> => {}),
-    executeViewletCommand: jest.fn(async (): Promise<void> => {}),
-    getAllStates: jest.fn(() => ({})),
-    getWorkspaceUri: (): string => '',
-  }
-
-  await expect(revealInExplorerWithDependencies('/workspace/src/file.ts', dependencies)).rejects.toThrow('Explorer sidebar not found')
+  expect(invocations).toEqual([['Layout.showSideBar', 'Explorer'], ['getExplorerUid'], [12, 'revealItem', expectedUri]])
 })
 
 test('throws when the Explorer view cannot be found', async () => {
+  const executeViewletCommand = jest.fn(async (): Promise<void> => {})
   const dependencies = {
     executeCommand: jest.fn(async (): Promise<void> => {}),
-    executeViewletCommand: jest.fn(async (): Promise<void> => {}),
-    getAllStates: jest.fn(() => ({
-      sideBar: { currentViewletId: 'Explorer', uid: 4 },
-    })),
+    executeViewletCommand,
+    getExplorerUid: (): undefined => undefined,
     getWorkspaceUri: (): string => '',
   }
 
   await expect(revealInExplorerWithDependencies('/workspace/src/file.ts', dependencies)).rejects.toThrow('Explorer view not found')
+  expect(executeViewletCommand).not.toHaveBeenCalled()
 })
