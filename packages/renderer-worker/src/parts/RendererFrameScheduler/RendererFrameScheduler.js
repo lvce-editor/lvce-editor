@@ -6,6 +6,7 @@ import * as RequestAnimationFrame from '../RequestAnimationFrame/RequestAnimatio
 import * as Timestamp from '../Timestamp/Timestamp.js'
 
 const kAddCssStyleSheet = 'Css.addCssStyleSheet'
+const kCreateIpc = 'IpcParent.create'
 const kDispose = 'Viewlet.dispose'
 const kExecuteCommands = 'Viewlet.executeCommands'
 const kSendMultiple = 'Viewlet.sendMultiple'
@@ -173,8 +174,22 @@ export const invoke = (method, ...params) => {
   })
 }
 
+// The renderer process answers only after the new worker has started, which can take
+// hundreds of milliseconds. Send the request in order, but don't hold back later frames:
+// launching a worker doesn't touch the DOM.
+const launchWorker = (method, params) => {
+  return new Promise((resolve, reject) => {
+    enqueue(() => {
+      state.rpc.invokeAndTransfer(method, ...params).then(resolve, reject)
+    }).catch(reject)
+  })
+}
+
 export const invokeAndTransfer = (method, ...params) => {
   sealPendingFrame()
+  if (method === kCreateIpc) {
+    return launchWorker(method, params)
+  }
   return enqueue(async () => {
     try {
       return await state.rpc.invokeAndTransfer(method, ...params)
