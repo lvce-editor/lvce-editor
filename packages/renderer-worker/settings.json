@@ -97,7 +97,7 @@
     "category": "workbench",
     "description": "Controls whether expired cache entries are cleaned up occasionally after startup",
     "heading": "Cache Cleanup",
-    "id": "cache.cleanupEnabled",
+    "id": "cache.cleanup.enabled",
     "type": "boolean",
     "value": true
   },
@@ -218,7 +218,7 @@
     "category": "workbench",
     "description": "Caches the active file icon theme",
     "heading": "Icon Theme Cache",
-    "id": "icon-theme.cache",
+    "id": "iconTheme.cache.enabled",
     "type": "boolean",
     "value": true
   },

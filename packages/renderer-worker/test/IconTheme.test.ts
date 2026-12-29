@@ -73,6 +73,27 @@ test('setIconTheme passes the production icon theme content etag to the worker',
   )
 })
 
+test('setIconTheme disables the icon theme cache when iconTheme.cache.enabled is false', async () => {
+  Preferences.get.mockImplementation((key) => {
+    if (key === 'iconTheme.cache.enabled') {
+      return false
+    }
+    return undefined
+  })
+
+  await IconTheme.setIconTheme('vscode-icons', PlatformType.Web, '/static/commit')
+
+  expect(IconThemeWorker.invoke).toHaveBeenCalledWith(
+    'IconTheme.getIconThemeJson',
+    [],
+    'vscode-icons',
+    '/static/commit',
+    PlatformType.Web,
+    false,
+    '',
+  )
+})
+
 test('hydrate uses the configured workbench icon theme', async () => {
   Preferences.get.mockImplementation((key) => {
     if (key === 'workbench.iconTheme') {
