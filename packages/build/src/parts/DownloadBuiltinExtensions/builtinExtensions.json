@@ -281,8 +281,8 @@
   {
     "name": "builtin.heap-snapshot-viewer",
     "repository": "github.com/lvce-editor/heap-snapshot-viewer",
-    "version": "1.36.0",
-    "sha256": "27529849af2397dcf181b18c8aa2c9b022b4d24c84ae344e8756b62067919022",
+    "version": "1.36.1",
+    "sha256": "0ad96435a21e68fa4a2168a4a9992fe53279913dbd12027f4e9df11a7cef7947",
     "created": "2024-08-09"
   },
   {
