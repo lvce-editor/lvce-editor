@@ -138,6 +138,11 @@ test('overlapping workspace switches leave one terminal in the last workspace', 
       await executeCommand('Workspace.setPath', workspaces[2])
       await expectInteractiveTerminal(page, 'workspace-c')
 
+      // Switching to another workspace and back ends in the first workspace.
+      executeCommand('Workspace.setPath', workspaces[0]).catch(() => {})
+      await setTimeout(delay)
+      executeCommand('Workspace.setPath', workspaces[1]).catch(() => {})
+      await setTimeout(delay)
       await executeCommand('Workspace.setPath', workspaces[0])
       await expectInteractiveTerminal(page, 'workspace-a')
     }
