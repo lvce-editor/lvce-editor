@@ -79,3 +79,28 @@
   height: max(25px, var(--FindWidgetInputHeight));
   align-items: center;
 }
+
+/* left edge drag handle: the widget is anchored on its right edge */
+.FindWidget > .Resizer {
+  left: 0;
+  top: 0;
+  width: 4px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+
+.FindWidget > .ResizerHighlight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: var(--SashHoverBorder, #3d5252);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+
+.FindWidget > .Resizer:hover ~ .ResizerHighlight {
+  opacity: 1;
+}
