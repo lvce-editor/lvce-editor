@@ -557,7 +557,7 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
     true,
   )
   expect(result).toEqual({
-    newState: state,
+    newState: { ...state, panelView: 'Output' },
     commands: [
       ['Viewlet.setEventListenerSet', 11, 5, 3],
       ['Viewlet.create', 'Output', 11],
@@ -567,6 +567,17 @@ test('createPanelViewlet creates a linked actions root for child-contributed act
       ['Viewlet.setUid', 33, 11],
     ],
   })
+})
+
+test('createPanelViewlet updates the active panel view when a panel tab is clicked', async () => {
+  const state = { ...ViewletLayout.create(1), panelView: 'Problems', panelVisible: true }
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([])
+
+  const { newState } = await ViewletLayout.createPanelViewlet(state, 'Terminals', 11, 22, 33, { x: 0, y: 35, width: 400, height: 200 }, '')
+
+  expect(newState.panelView).toBe('Terminals')
+  expect(ViewletLayout.saveState(newState).panelView).toBe('Terminals')
 })
 
 test('createPanelViewlet omits empty event listener registration for its new actions root', async () => {

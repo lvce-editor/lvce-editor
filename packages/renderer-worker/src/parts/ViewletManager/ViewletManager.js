@@ -597,10 +597,12 @@ const maybeRegisterEvents = (module) => {
         return
       }
       const savedState = await getSavedStateAfterWorkspaceChange(event, module.name)
-      const newState = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params, savedState)
-      if (!newState) {
+      const result = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params, savedState)
+      if (!result) {
         return
       }
+      // The result of an outdated workspace change must not replace the state that a later one has committed.
+      const newState = module.commitsWorkspaceChange ? instance.state : result
       if (module.shouldApplyNewstate && !module.shouldApplyNewState(newState)) {
         Logger.info('[viewlet manager] return', newState)
         return
