@@ -69,3 +69,28 @@ test('views read their state for the new workspace with one message', async () =
   const reads = invoke.mock.calls.filter(([method]) => method.startsWith('WebStorage.'))
   expect(reads).toEqual([['WebStorage.getItems', 1, ['viewlet:/new:Explorer', 'viewlet:/new:StatusBar', 'viewlet:/new:Main']]])
 })
+
+test('an outdated workspace change does not replace the state committed by a later one', async () => {
+  const firstFinished = Promise.withResolvers<void>()
+  await register('Terminals', {
+    Commands: {
+      handleWorkspaceChange: async (state: any, path: string) => {
+        const newState = { ...state, path }
+        instances.Terminals.state = newState
+        if (path === '/first') {
+          await firstFinished.promise
+        }
+        return newState
+      },
+    },
+    commitsWorkspaceChange: true,
+  })
+
+  const first = GlobalEventBus.emitEvent('workspace.change', '/first')
+  await GlobalEventBus.emitEvent('workspace.change', '/second')
+  firstFinished.resolve()
+  await first
+
+  expect(instances.Terminals.state.path).toBe('/second')
+  expect(instances.Terminals.renderedState.path).toBe('/second')
+})

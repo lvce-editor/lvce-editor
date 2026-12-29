@@ -12,6 +12,7 @@ import * as MenuEntryId from '../MenuEntryId/MenuEntryId.js'
 import * as Viewlet from '../Viewlet/Viewlet.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 import * as WhenExpression from '../WhenExpression/WhenExpression.js'
+import * as WorkspaceState from '../WorkspaceState/WorkspaceState.js'
 
 export const create = (id, uri, x, y, width, height) => {
   Assert.number(id)
@@ -31,6 +32,7 @@ export const create = (id, uri, x, y, width, height) => {
     focusVersion: 0,
     selectedIndex: -1,
     renamingTabUid: -1,
+    workspaceChangeVersion: 0,
   }
 }
 
@@ -167,43 +169,68 @@ export const loadContent = async (state) => {
   return newState
 }
 
+// Switches may overlap: a later one starts while an earlier one is still creating its terminal. Each switch
+// commits its state as soon as it is known, so that the later one builds on it, and the version tells the
+// earlier one that it is outdated. Waiting for the earlier one instead could block on an unreachable remote.
+export const commitsWorkspaceChange = true
+
+const getWorkspaceChangeInstance = (uid, workspaceChangeVersion) => {
+  const instance = ViewletStates.getInstance(uid)
+  return instance?.state.workspaceChangeVersion === workspaceChangeVersion ? instance : undefined
+}
+
 export const handleWorkspaceChange = async (state, workspacePath) => {
-  if (state.cwd === workspacePath) {
+  // Overlapping changes may also arrive out of order.
+  const isOutdated = workspacePath !== WorkspaceState.state.workspacePath
+  if (isOutdated || state.cwd === workspacePath) {
     return state
+  }
+  const workspaceChangeVersion = state.workspaceChangeVersion + 1
+  const clearedState = {
+    ...state,
+    activeTerminalUids: [],
+    childUid: -1,
+    childUids: [],
+    cwd: workspacePath,
+    focusVersion: state.focusVersion + 1,
+    selectedIndex: -1,
+    renamingTabUid: -1,
+    tabs: [],
+    workspaceChangeVersion,
   }
   const terminalUids = state.tabs.flatMap(getTerminalUids)
   const commands = terminalUids.flatMap((uid) => Viewlet.disposeFunctional(uid))
+  const instance = getWorkspaceChangeInstance(state.uid, state.workspaceChangeVersion)
+  if (instance) {
+    instance.state = clearedState
+  }
   await sendCommands(commands)
 
   const layout = ViewletStates.getInstance(ViewletModuleId.Layout, state.applicationId)?.state
   const shouldCreateTerminal = layout?.panelVisible && layout.panelView === ViewletModuleId.Terminals
   if (!shouldCreateTerminal) {
-    return {
-      ...state,
-      activeTerminalUids: [],
-      childUid: -1,
-      childUids: [],
-      cwd: workspacePath,
-      focusVersion: state.focusVersion + 1,
-      selectedIndex: -1,
-      renamingTabUid: -1,
-      tabs: [],
-    }
+    return clearedState
   }
   const spawnOptions = await GetTerminalSpawnOptions.getTerminalSpawnOptions(workspacePath)
+  if (!getWorkspaceChangeInstance(state.uid, workspaceChangeVersion)) {
+    return clearedState
+  }
   const childUid = Id.create()
   const newState = {
-    ...state,
+    ...clearedState,
     activeTerminalUids: [childUid],
     childUid,
     childUids: [childUid],
-    cwd: workspacePath,
-    focusVersion: state.focusVersion + 1,
     selectedIndex: 0,
-    renamingTabUid: -1,
     tabs: [createTab(childUid, spawnOptions.command)],
   }
   await createViewlet(newState, childUid, spawnOptions, workspacePath)
+  const currentInstance = getWorkspaceChangeInstance(state.uid, workspaceChangeVersion)
+  if (!currentInstance) {
+    await sendCommands(Viewlet.disposeFunctional(childUid))
+    return clearedState
+  }
+  currentInstance.state = newState
   return newState
 }
 
