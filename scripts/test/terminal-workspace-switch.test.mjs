@@ -74,14 +74,21 @@ const withWorkbench = async (fn) => {
     await page.goto(`${started.url}/#workspace=${encodeURIComponent(pathToFileURL(workspaces[0]).href)}`)
     await expect(page.locator('.Main')).toBeVisible({ timeout: 20_000 })
     const rendererEntry = await page.locator('script[type="module"][src*="rendererProcessMain"]').evaluate((entry) => entry.src)
-    const executeCommand = (id, ...args) =>
-      page.evaluate(
+    page.setDefaultTimeout(15_000)
+    const executeCommand = (id, ...args) => {
+      const result = page.evaluate(
         async ({ rendererEntry, id, args }) => {
           const renderer = await import(rendererEntry)
           return renderer.executeCommand(id, ...args)
         },
         { rendererEntry, id, args },
       )
+      // page.evaluate has no timeout. Without one, a stuck command would keep the browser and the server running.
+      const timeout = setTimeout(30_000, undefined, { ref: false }).then(() => {
+        throw new Error(`Command timed out: ${id}`)
+      })
+      return Promise.race([result, timeout])
+    }
     await fn({ page, executeCommand, workspaces })
   } finally {
     await browser?.close()
@@ -125,9 +132,10 @@ test('overlapping workspace switches leave one terminal in the last workspace', 
 
     // The second switch starts while the views still react to the first one.
     for (const delay of [10, 20, 30]) {
-      const first = executeCommand('Workspace.setPath', workspaces[1])
+      // Only the last one is awaited: views may drop their work for an outdated workspace without finishing it.
+      executeCommand('Workspace.setPath', workspaces[1]).catch(() => {})
       await setTimeout(delay)
-      await Promise.all([first, executeCommand('Workspace.setPath', workspaces[2])])
+      await executeCommand('Workspace.setPath', workspaces[2])
       await expectInteractiveTerminal(page, 'workspace-c')
 
       await executeCommand('Workspace.setPath', workspaces[0])
