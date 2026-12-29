@@ -154,8 +154,8 @@
   {
     "name": "builtin.language-basics-cpp",
     "repository": "github.com/lvce-editor/language-basics-cpp",
-    "version": "0.2.0",
-    "sha256": "5b477cd1bbfd64f62b9a3b4bbaaaeb143fe96ddf9203dd20a6daf74fa8e28aef",
+    "version": "0.2.1",
+    "sha256": "19205c69a957edf790a717214b654024fb70d07b7bfb62d348e8d637ae074d25",
     "created": "2022-06-21"
   },
   {
