@@ -66,3 +66,66 @@ test('clearFocus preserves a newer focus keyboard context', () => {
   expect(FocusState.get()).toBe(WhenExpression.FocusExplorer)
   expect(Context.get(WhenExpression.FocusExplorer)).toBe(true)
 })
+
+test('leaveMenuFocus restores the focus context from before the menu', () => {
+  KeyBindingsState.setKeyBindings('menu-focus-test', [
+    {
+      command: 'Menu.focusNext',
+      key: 18,
+      when: WhenExpression.FocusMenu,
+    },
+    {
+      command: 'Search.focusNext',
+      key: 22,
+      when: WhenExpression.FocusSearchResults,
+    },
+  ])
+  Focus.setFocus(WhenExpression.FocusSearchInput, WhenExpression.FocusSearchResults)
+  Focus.setFocus(WhenExpression.FocusMenu)
+  Focus.setFocus(WhenExpression.FocusMenu)
+  expect(RendererProcess.invoke).toHaveBeenLastCalledWith('KeyBindings.setIdentifiers', new Uint32Array([18]))
+
+  Focus.leaveMenuFocus(true)
+
+  expect(FocusState.get()).toBe(WhenExpression.FocusSearchInput)
+  expect(Context.get(WhenExpression.FocusMenu)).toBeUndefined()
+  expect(Context.get(WhenExpression.FocusSearchInput)).toBe(true)
+  expect(Context.get(WhenExpression.FocusSearchResults)).toBe(true)
+  expect(RendererProcess.invoke).toHaveBeenLastCalledWith('KeyBindings.setIdentifiers', new Uint32Array([22]))
+})
+
+test('leaveMenuFocus uses the current extension view contexts', () => {
+  ExtensionViewContext.handleViewContextChange(1, 'test.view', { 'test.old': true })
+  Focus.setFocus(WhenExpression.FocusExplorer)
+  Focus.setFocus(WhenExpression.FocusMenu)
+  ExtensionViewContext.handleViewContextChange(1, 'test.view', { 'test.new': true })
+
+  Focus.leaveMenuFocus(true)
+
+  expect(Context.get('test.old')).toBeUndefined()
+  expect(Context.get('test.new')).toBe(true)
+  expect(Context.get(WhenExpression.FocusExplorer)).toBe(true)
+  ExtensionViewContext.handleViewContextChange(1, 'test.view', {})
+})
+
+test('leaveMenuFocus clears the menu context when the focus is not restored', () => {
+  Focus.setFocus(WhenExpression.FocusExplorer)
+  Focus.setFocus(WhenExpression.FocusMenu)
+
+  Focus.leaveMenuFocus(false)
+
+  expect(FocusState.get()).toBe(WhenExpression.Empty)
+  expect(Context.get(WhenExpression.FocusMenu)).toBeUndefined()
+  expect(Context.get(WhenExpression.FocusExplorer)).toBeUndefined()
+})
+
+test('leaveMenuFocus preserves a newer focus context', () => {
+  Focus.setFocus(WhenExpression.FocusExplorer)
+  Focus.setFocus(WhenExpression.FocusMenu)
+  Focus.setFocus(WhenExpression.FocusEditorText)
+
+  Focus.leaveMenuFocus(true)
+
+  expect(FocusState.get()).toBe(WhenExpression.FocusEditorText)
+  expect(Context.get(WhenExpression.FocusEditorText)).toBe(true)
+})
