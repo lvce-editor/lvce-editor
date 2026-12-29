@@ -89,7 +89,8 @@
   z-index: 1;
 }
 
-.FindWidget > .ResizerHighlight {
+/* the highlight is rendered as the child of .Resizer (its virtual DOM childCount is 1) */
+.FindWidget > .Resizer > .ResizerHighlight {
   position: absolute;
   left: 0;
   top: 0;
@@ -101,6 +102,6 @@
   transition: opacity 0.1s;
 }
 
-.FindWidget > .Resizer:hover ~ .ResizerHighlight {
+.FindWidget > .Resizer:hover > .ResizerHighlight {
   opacity: 1;
 }
