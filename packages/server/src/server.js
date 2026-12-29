@@ -108,9 +108,6 @@ const isStatic = (url) => {
   if (url.startsWith('/manifest.json')) {
     return true
   }
-  if (url === '/auth/callback' || url.startsWith('/auth/callback?')) {
-    return true
-  }
   if (url.startsWith('/packages') && url.endsWith('.js')) {
     return true
   }

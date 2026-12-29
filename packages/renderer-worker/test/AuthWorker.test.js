@@ -23,3 +23,15 @@ test('signIn forwards the standalone redirect option to the auth worker', async 
     platform: 1,
   })
 })
+
+test('handleCallback asks the auth worker what to do on the callback page', async () => {
+  const result = { type: 'redirect', url: 'https://app.example/' }
+  // @ts-ignore
+  invoke.mockResolvedValue(result)
+
+  expect(await AuthWorker.handleCallback('https://example.com/', 'https://app.example/auth/callback?code=code-1')).toBe(result)
+  expect(invoke).toHaveBeenCalledWith('Auth.handleCallback', {
+    backendUrl: 'https://example.com/',
+    href: 'https://app.example/auth/callback?code=code-1',
+  })
+})

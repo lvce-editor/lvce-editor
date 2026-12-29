@@ -44,6 +44,7 @@ export const generateFilesCodeMap = (indexes, uris) => {
   }
   map['/'] = map['/index.html']
   map['/auth/callback'] = map['/auth/callback.html']
+  map['/auth/callback/'] = map['/auth/callback.html']
   for (const route of applicationPageRoutes) {
     const index = map[`/${route}/index.html`]
     map[`/${route}`] = index

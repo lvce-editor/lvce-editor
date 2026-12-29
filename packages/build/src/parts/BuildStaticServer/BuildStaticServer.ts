@@ -1,4 +1,4 @@
-import { readFile, readdir } from 'fs/promises'
+import { readdir } from 'fs/promises'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
 import * as BundleWorkers from '../BundleWorkers/BundleWorkers.ts'
 import * as BundledDependenciesSbom from '../BundledDependenciesSbom/BundledDependenciesSbom.ts'
@@ -60,15 +60,6 @@ const copyStaticFiles = async ({ commitHash }) => {
     from: 'static/index.html',
     to: `packages/build/.tmp/server/static-server/static/index.html`,
   })
-  await Copy.copyFile({
-    from: 'static/auth/callback.html',
-    to: 'packages/build/.tmp/server/static-server/static/auth/callback.html',
-  })
-  await Replace.replace({
-    path: 'packages/build/.tmp/server/static-server/static/auth/callback.html',
-    occurrence: '/* CALLBACK_RETURN_URL_HELPER */',
-    replacement: await readFile('static/auth/callback.js', 'utf8'),
-  })
   await Replace.replace({
     path: `packages/build/.tmp/server/static-server/static/index.html`,
     occurrence: '/packages/renderer-worker/node_modules/@lvce-editor/renderer-process/dist/rendererProcessMain.js',
@@ -93,6 +84,10 @@ const copyStaticFiles = async ({ commitHash }) => {
     path: `packages/build/.tmp/server/static-server/static/index.html`,
     platform: 'remote',
     assetDir: `/${commitHash}`,
+  })
+  await Copy.copyFile({
+    from: 'packages/build/.tmp/server/static-server/static/index.html',
+    to: 'packages/build/.tmp/server/static-server/static/auth/callback.html',
   })
   for (const route of applicationPageRoutes) {
     const dir = `packages/build/.tmp/server/static-server/static/${route}`

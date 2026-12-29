@@ -31,3 +31,11 @@ test('unknown extensions use the binary MIME type', () => {
   })
   expect(headers['Content-Type']).toBe('application/octet-stream')
 })
+
+test.each(['/repo/static/auth/callback.html', String.raw`D:\repo\static\auth\callback.html`])(
+  'auth callback page receives the headers of the index page for %s',
+  (absolutePath) => {
+    const options = { etag: 'test', isForElectronProduction: false, isImmutable: true }
+    expect(getHeaders({ ...options, absolutePath })).toEqual(getHeaders({ ...options, absolutePath: '/repo/static/index.html' }))
+  },
+)

@@ -872,6 +872,9 @@ export const exportStatic = async ({
     await FileSystem.mkdir(pagePath)
     await writeFile(Path.join(pagePath, 'index.html'), pageHtml)
   }
+  const authPath = Path.join(root, 'dist', 'auth')
+  await FileSystem.mkdir(authPath)
+  await writeFile(Path.join(authPath, 'callback.html'), indexHtml)
   return {
     commitHash,
   }

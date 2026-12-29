@@ -13,5 +13,6 @@ test('adds aliases for application routes to the static file map', () => {
     '/board': 2,
     '/boards': 4,
     '/auth/callback': 3,
+    '/auth/callback/': 3,
   })
 })

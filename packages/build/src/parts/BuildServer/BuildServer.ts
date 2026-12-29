@@ -29,16 +29,13 @@ const isStatic = (url) => {
   if (url === '/' || url.startsWith('/?')) {
     return !hasLinkedExtensions && !hasCustomWorkerPathOverride
   }
-  if (url === '/index.html' || url.startsWith('/index.html?') || /^\\/(?:${applicationPageRoutes.join('|')})\\/?(?:\\?|$)/.test(url)) {
+  if (url === '/index.html' || url.startsWith('/index.html?') || /^\\/(?:${applicationPageRoutes.join('|')}|auth\\/callback)\\/?(?:\\?|$)/.test(url)) {
     return !hasLinkedExtensions && !hasCustomWorkerPathOverride
   }
   if (url.startsWith('/${commitHash}')) {
     return true
   }
   if (url.startsWith('/favicon.ico')) {
-    return true
-  }
-  if (url === '/auth/callback' || url.startsWith('/auth/callback?')) {
     return true
   }
   if (url.startsWith('/manifest.ico')) {
@@ -114,9 +111,6 @@ const copyServerFiles = async ({ commitHash, product }) => {
     return true
   }
   if (url.startsWith('/manifest.json')) {
-    return true
-  }
-  if (url === '/auth/callback' || url.startsWith('/auth/callback?')) {
     return true
   }
   if (url.startsWith('/packages') && url.endsWith('.js')) {

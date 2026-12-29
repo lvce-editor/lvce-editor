@@ -23,6 +23,8 @@ test.each([
   '/prefix/boards/',
   '/board?workspace=remote-ssh%3A%2F%2Fhost%2Fwork',
   '/chat',
+  '/auth/callback',
+  '/auth/callback?code=code-1&state=state-1',
 ])('maps application route %s to index.html', (pathName) => {
   const absolutePath = GetElectronFileResponseAbsolutePath.getElectronFileResponseAbsolutePath(pathName)
 
