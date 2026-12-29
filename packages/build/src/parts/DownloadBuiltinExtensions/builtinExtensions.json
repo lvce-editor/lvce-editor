@@ -295,8 +295,8 @@
   {
     "name": "builtin.media-preview",
     "repository": "github.com/lvce-editor/media-preview",
-    "version": "2.24.0",
-    "sha256": "c494fb9b4ec89886814d39877d9933f9cbda57003790eeb35516a5186f0bff9f",
+    "version": "2.25.1",
+    "sha256": "c214d41fa134b77cf8e62abe5757e7903b50bcb7b77c59c28e4c986cb1c11091",
     "created": "2024-09-07"
   },
   {
