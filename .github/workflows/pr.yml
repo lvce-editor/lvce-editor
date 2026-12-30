@@ -381,6 +381,32 @@ jobs:
           name: editor-paint-hold-${{ matrix.os }}
           path: .tmp/editor-paint-hold-evidence
           if-no-files-found: warn
+      - name: Checkout owned git discard regression
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/main-area-worker
+          ref: ad1dba64d757189c97360e91708dbc03023ea98c
+          path: .tmp/discard-open-file-tests
+      # Discarding uses the desktop trash, which needs a session bus on Linux.
+      - name: Test discarding open files with the published worker (Linux)
+        if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a node .tmp/discard-open-file-tests/packages/e2e-integration/scripts/test-discard-open-file.mjs .
+        env:
+          LVCE_DISCARD_USE_PUBLISHED_WORKER: '1'
+          LVCE_DISCARD_EVIDENCE_DIR: .tmp/discard-open-file-evidence
+      - name: Test discarding open files with the published worker
+        if: runner.os != 'Linux'
+        run: node .tmp/discard-open-file-tests/packages/e2e-integration/scripts/test-discard-open-file.mjs .
+        env:
+          LVCE_DISCARD_USE_PUBLISHED_WORKER: '1'
+          LVCE_DISCARD_EVIDENCE_DIR: .tmp/discard-open-file-evidence
+      - name: Upload git discard evidence
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: discard-open-file-${{ matrix.os }}
+          path: .tmp/discard-open-file-evidence
+          if-no-files-found: warn
       - name: Test renderer layout blur dispatch
         if: matrix.os == 'ubuntu-24.04'
         run: node --experimental-vm-modules node_modules/jest/bin/jest.js --config packages/renderer-worker/package.json --runInBand --coverage=false --testPathPatterns=ViewletLayoutBlur.test
