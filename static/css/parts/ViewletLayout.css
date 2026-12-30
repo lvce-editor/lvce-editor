@@ -9,6 +9,14 @@
   flex-direction: column;
 }
 
+/* A webview iframe is appended to .Workbench before it is moved into its editor tab wrapper.
+   Until that move, keep it out of the column flex layout, otherwise it takes half of the height from .ContentArea. */
+.Workbench > .WebViewIframe {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
 .WorkspaceProgressOverlay {
   position: absolute;
   inset: 0;
