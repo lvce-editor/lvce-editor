@@ -78,6 +78,19 @@ test('Simple Browser manages its native views without a separate process', { tim
           }))
       }, origin)
     const titles = async () => (await browserViews()).map((view) => view.title)
+    // The page must fill the browser pane below its header, also when the window is zoomed.
+    const expectViewBelowHeader = () =>
+      expect(async () => {
+        const pane = await page.locator('.SimpleBrowser').boundingBox()
+        const header = await page.locator('.SimpleBrowserHeader').boundingBox()
+        const zoomFactor = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getZoomFactor())
+        const top = header.y + header.height
+        const expected = { x: pane.x, y: top, width: pane.width, height: pane.y + pane.height - top }
+        const [{ bounds }] = await browserViews()
+        for (const [key, value] of Object.entries(expected)) {
+          assert.ok(Math.abs(bounds[key] - value * zoomFactor) <= 1, `${key} is ${bounds[key]}, expected ${value * zoomFactor}`)
+        }
+      }).toPass({ timeout: 15_000 })
     const address = page.locator('[name="simple-browser-address"]')
     const navigate = async (name) => {
       await address.fill(`${origin}/${name}`)
@@ -87,6 +100,7 @@ test('Simple Browser manages its native views without a separate process', { tim
     await execute('Layout.showPreview', 'simple-browser://')
     await navigate('one')
     await expect.poll(titles, { timeout: 45_000 }).toEqual(['page-one'])
+    await expectViewBelowHeader()
     const [created] = await browserViews()
 
     // Navigation and title events travel back from the page to the workbench.
@@ -113,6 +127,11 @@ test('Simple Browser manages its native views without a separate process', { tim
       window.setSize(width - 100, height - 100)
     })
     await expect.poll(async () => (await browserViews())[0].bounds.height).toBeLessThan(created.bounds.height)
+    await expectViewBelowHeader()
+    await execute('Window.zoomIn')
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.getZoomLevel())).toBeGreaterThan(0)
+    await expectViewBelowHeader()
+    await execute('Window.zoomReset')
 
     // Closing the last tab stops the embeds worker. The next tab starts a new one with the same connection id.
     await execute('Layout.hidePreview')
