@@ -122,15 +122,79 @@ export const handleData = async (state, data) => {
   return state
 }
 
+const isLive = (uid): boolean => {
+  const instance = ViewletStates.getInstance(uid)
+  return Boolean(instance) && !instance.state.disposed && instance.status !== 'disposing' && instance.status !== 'disposed'
+}
+
+// Replaces the exited command with the user's default shell in the same tab, so input typed after a failed script runs.
+const startShellAfterExit = async (state, message: string): Promise<void> => {
+  await handleData(state, new TextEncoder().encode(`\r\n${message}\r\n`))
+  const { uid } = state
+  let options
+  try {
+    options = await GetTerminalSpawnOptions.getTerminalSpawnOptions(state.cwd)
+    if (options.spawnError) {
+      throw new Error(options.spawnError)
+    }
+  } catch (error) {
+    await showError(state, `Failed to start a shell: ${error instanceof Error ? error.message : String(error)}`)
+    return
+  }
+  if (!isLive(uid)) return
+  // The exited session's cleanup token must not outlive its process; the new shell gets its own token.
+  if (state.disposeCommand) {
+    try {
+      await ExtensionHostCommands.executeCommand(state.disposeCommand.command, ...state.disposeCommand.args)
+    } catch (error) {
+      console.warn('Failed to clean up the exited terminal session', error)
+    }
+  }
+  if (!isLive(uid)) return
+  const cwd = options.cwd || state.cwd || Workspace.state.workspacePath
+  try {
+    await TerminalWorker.invoke('Terminal.create', uid, cwd, options.command, options.args, {
+      backend: getBackend(),
+      ...(options.env && { env: options.env }),
+    })
+  } catch (error) {
+    await showError(state, `Failed to start a shell: ${error instanceof Error ? error.message : String(error)}`)
+    return
+  }
+  const sized = ViewletStates.getInstance(uid)?.state
+  if (!sized || !isLive(uid)) return
+  const { columns, rows } = getTerminalSize(sized)
+  if (Number.isFinite(columns) && Number.isFinite(rows)) {
+    await TerminalWorker.invoke('Terminal.resize', uid, columns, rows)
+  }
+  // Read the state again after the await: resizes or disposal may have happened while the shell started.
+  const current = ViewletStates.getInstance(uid)?.state
+  if (!current || !isLive(uid)) return
+  await Viewlet.setState(uid, {
+    ...current,
+    args: options.args,
+    command: options.command,
+    cwd,
+    disposeCommand: options.disposeCommand,
+    env: options.env,
+    keepOpen: false,
+    spawnError: undefined,
+  })
+}
+
 export const handleExit = async (state, event?: { exitCode?: number; signal?: number }) => {
   if (event?.exitCode || event?.signal) {
     const processName = state.keepOpen ? `The terminal process (${state.command})` : 'The terminal process'
     const message = event.signal ? `${processName} exited with signal ${event.signal}.` : `${processName} exited with code ${event.exitCode}.`
+    if (state.keepOpen) {
+      await startShellAfterExit(state, message)
+      return state
+    }
     await showError(state, message)
     return state
   }
   if (state.keepOpen) {
-    await handleData(state, new TextEncoder().encode('\r\nProcess exited with code 0.\r\n'))
+    await startShellAfterExit(state, 'Process exited with code 0.')
     return state
   }
   if (!(await TerminalTransfer.handleExit(state.uid))) {
@@ -174,13 +238,19 @@ export const handleMouseDown = (state) => {
 
 export const hasFunctionalResize = true
 
+const getTerminalSize = (state): { columns: number; rows: number } => {
+  return {
+    columns: state.columns || Math.max(2, Math.floor(state.width / 9)),
+    rows: state.rows || Math.max(2, Math.floor(state.height / 17)),
+  }
+}
+
 export const resize = async (state, dimensions) => {
   const resized = {
     ...state,
     ...dimensions,
   }
-  const columns = resized.columns || Math.max(2, Math.floor(resized.width / 9))
-  const rows = resized.rows || Math.max(2, Math.floor(resized.height / 17))
+  const { columns, rows } = getTerminalSize(resized)
   if (!state.spawnError) {
     await TerminalWorker.invoke('Terminal.resize', state.uid, columns, rows)
   }

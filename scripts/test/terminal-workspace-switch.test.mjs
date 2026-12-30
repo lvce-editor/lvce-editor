@@ -148,3 +148,29 @@ test('overlapping workspace switches leave one terminal in the last workspace', 
     }
   })
 })
+
+test('a failed command keeps its terminal open with a shell in the command directory', { timeout: 180_000 }, async () => {
+  await withWorkbench(async ({ page, executeCommand, workspaces }) => {
+    await executeCommand('Layout.showPanel', 'Terminals')
+    await expectInteractiveTerminal(page, 'workspace-a')
+
+    await executeCommand('Layout.runInTerminal', { command: 'sh', args: ['-c', 'echo script-failed; exit 3'], cwd: workspaces[1] })
+    const scriptRows = getTerminals(page).last().locator('.xterm-rows')
+    await expect(scriptRows).toContainText('script-failed', { timeout: 15_000 })
+    await expect(scriptRows).toContainText('exited with code 3', { timeout: 15_000 })
+
+    // The failed script's tab must still take input: the shell replaces the exited command in the same tab.
+    // Input typed before the new shell exists is dropped, so retype until its output appears.
+    await getTerminals(page).last().click()
+    await expect
+      .poll(
+        async () => {
+          await page.keyboard.type(`node -p "'cwd=' + require('path').basename(process.cwd())"`)
+          await page.keyboard.press('Enter')
+          return (await scriptRows.textContent()).includes('cwd=workspace-b')
+        },
+        { intervals: [1_000], timeout: 30_000 },
+      )
+      .toBe(true)
+  })
+})

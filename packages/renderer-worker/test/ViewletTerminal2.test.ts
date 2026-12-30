@@ -2,7 +2,9 @@ import { beforeEach, expect, jest, test } from '@jest/globals'
 
 const commandExecute = jest.fn<any>()
 const executeViewletCommand = jest.fn()
+const setViewletState = jest.fn<(...args: unknown[]) => Promise<void>>()
 const getViewletState = jest.fn((_key: string) => ({ previewId: 71 }))
+const getViewletInstance = jest.fn((_uid: number) => ({ state: { disposed: false }, status: 'loaded' }))
 const focusSetFocus = jest.fn()
 const rendererProcessInvoke = jest.fn()
 const terminalWorkerInvoke = jest.fn<(...args: unknown[]) => Promise<void>>()
@@ -19,6 +21,8 @@ beforeEach(() => {
   rendererProcessInvoke.mockClear()
   terminalWorkerInvoke.mockClear()
   extensionHostExecute.mockReset()
+  setViewletState.mockClear()
+  getViewletInstance.mockImplementation(() => ({ state: { disposed: false }, status: 'loaded' }))
 })
 
 jest.unstable_mockModule('../src/parts/AutoForwardPorts/AutoForwardPorts.ts', () => ({ disposeTerminal, handleTerminalData, resolveUrl }))
@@ -31,8 +35,8 @@ jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
 
 jest.unstable_mockModule('../src/parts/ExtensionHost/ExtensionHostCommands.js', () => ({ executeCommand: extensionHostExecute }))
 
-jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ executeViewletCommand }))
-jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => ({ getState: getViewletState }))
+jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ executeViewletCommand, setState: setViewletState }))
+jest.unstable_mockModule('../src/parts/ViewletStates/ViewletStates.js', () => ({ getInstance: getViewletInstance, getState: getViewletState }))
 
 jest.unstable_mockModule('../src/parts/Focus/Focus.js', () => {
   return {
@@ -337,11 +341,11 @@ test('successful file execution retains output and its terminal tab', async () =
 
 test('file execution names the runtime when the backend only reports a generic spawn failure', async () => {
   const state = { ...ViewletTerminal2.create(10), args: [], command: 'missing-runtime', cwd: '/workspace', keepOpen: true }
-  terminalWorkerInvoke.mockRejectedValueOnce(new Error('posix_spawnp failed'))
+  terminalWorkerInvoke.mockRejectedValueOnce(new Error('spawn failed'))
   await ViewletTerminal2.loadContentLater(state)
   const bytes = rendererProcessInvoke.mock.calls[0][3] as Uint8Array
   const output = new TextDecoder().decode(bytes)
-  expect(output).toContain('Failed to start terminal (missing-runtime): posix_spawnp failed')
+  expect(output).toContain('Failed to start terminal (missing-runtime): spawn failed')
 })
 
 test.each([{ exitCode: 1 }, { exitCode: 127 }, { signal: 9 }])('file process exit names the runtime: %j', async (event) => {
@@ -403,4 +407,43 @@ test('inspects terminal output for ports until the terminal is disposed', async 
   expect(handleTerminalData).toHaveBeenCalledWith(12, 'remote-ssh://host/work', data)
   await ViewletTerminal2.dispose(state)
   expect(disposeTerminal).toHaveBeenCalledWith(12)
+})
+
+test('a failed script leaves its tab running the default shell in the script directory', async () => {
+  const state = { ...ViewletTerminal2.create(20, '/workspace/app'), command: 'npm', args: ['run', 'dev'], columns: 100, rows: 30, keepOpen: true }
+  getViewletInstance.mockImplementation(() => ({ state: { ...state, disposed: false }, status: 'loaded' }))
+  await ViewletTerminal2.handleExit(state, { exitCode: 1 })
+  const output = new TextDecoder().decode(rendererProcessInvoke.mock.calls[0][3] as Uint8Array)
+  expect(output).toBe('\r\nThe terminal process (npm) exited with code 1.\r\n')
+  expect(terminalWorkerInvoke).toHaveBeenCalledWith('Terminal.create', 20, '/workspace/app', 'bash', ['-i'], { backend: 'mock' })
+  expect(terminalWorkerInvoke).toHaveBeenCalledWith('Terminal.resize', 20, 100, 30)
+  expect(setViewletState).toHaveBeenCalledWith(
+    20,
+    expect.objectContaining({ command: 'bash', args: ['-i'], cwd: '/workspace/app', keepOpen: false, columns: 100, rows: 30 }),
+  )
+  expect(commandExecute).not.toHaveBeenCalledWith('Terminals.handleTerminalExit', 20)
+})
+
+test('a successful script also starts the shell in the same tab', async () => {
+  const state = { ...ViewletTerminal2.create(21, '/workspace/app'), command: 'npm', keepOpen: true }
+  await ViewletTerminal2.handleExit(state, { exitCode: 0 })
+  expect(terminalWorkerInvoke).toHaveBeenCalledWith('Terminal.create', 21, '/workspace/app', 'bash', ['-i'], { backend: 'mock' })
+  expect(setViewletState).toHaveBeenCalledWith(21, expect.objectContaining({ keepOpen: false, command: 'bash' }))
+})
+
+test('a shell is not started for a terminal disposed while the script exited', async () => {
+  getViewletInstance.mockReturnValueOnce(undefined as never)
+  const state = { ...ViewletTerminal2.create(22, '/workspace/app'), command: 'npm', keepOpen: true }
+  await ViewletTerminal2.handleExit(state, { exitCode: 1 })
+  expect(terminalWorkerInvoke).not.toHaveBeenCalled()
+  expect(setViewletState).not.toHaveBeenCalled()
+})
+
+test('a shell that cannot start keeps the failure visible without a retry prompt for the script', async () => {
+  terminalWorkerInvoke.mockRejectedValueOnce(new Error('spawn failed'))
+  const state = { ...ViewletTerminal2.create(23, '/workspace/app'), command: 'npm', keepOpen: true }
+  await ViewletTerminal2.handleExit(state, { exitCode: 1 })
+  const output = rendererProcessInvoke.mock.calls.map((call) => new TextDecoder().decode(call[3] as Uint8Array)).join('')
+  expect(output).toContain('Failed to start a shell: spawn failed')
+  expect(setViewletState).not.toHaveBeenCalled()
 })
