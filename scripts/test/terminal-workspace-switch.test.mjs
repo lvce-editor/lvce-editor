@@ -154,7 +154,12 @@ test('a failed command keeps its terminal open with a shell in the command direc
     await executeCommand('Layout.showPanel', 'Terminals')
     await expectInteractiveTerminal(page, 'workspace-a')
 
-    await executeCommand('Layout.runInTerminal', { command: 'sh', args: ['-c', 'echo script-failed; exit 3'], cwd: workspaces[1] })
+    // node exists on every runner, unlike sh, which Windows does not provide.
+    await executeCommand('Layout.runInTerminal', {
+      command: process.execPath,
+      args: ['-e', "console.log('script-failed'); process.exitCode = 3"],
+      cwd: workspaces[1],
+    })
     const scriptRows = getTerminals(page).last().locator('.xterm-rows')
     await expect(scriptRows).toContainText('script-failed', { timeout: 15_000 })
     await expect(scriptRows).toContainText('exited with code 3', { timeout: 15_000 })
