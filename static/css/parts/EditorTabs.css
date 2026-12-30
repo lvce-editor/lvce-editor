@@ -34,6 +34,10 @@
   font-style: italic;
 }
 
+.MainTabDeleted .TabTitle {
+  text-decoration: line-through;
+}
+
 .MainTabSelected {
   border-right: 1px solid var(--TabBorder, rgb(34, 34, 34));
   border-bottom-color: var(--TabBorderBottom, transparent);
