@@ -193,6 +193,10 @@ jobs:
         run: node --test scripts/test/startup-icons.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test completion symbol icons are preloaded
+        run: node --test scripts/test/completion-icons.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test outline view in the real workbench
         run: node --test scripts/test/outline-view.test.mjs
         env:
