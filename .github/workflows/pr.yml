@@ -189,6 +189,10 @@ jobs:
         run: node --test scripts/test/terminal-workspace-switch.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test startup icons in the real workbench
+        run: node --test scripts/test/startup-icons.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test outline view in the real workbench
         run: node --test scripts/test/outline-view.test.mjs
         env:
