@@ -1,0 +1,16 @@
+/*
+ * Mask images only start loading when an element that uses them is rendered, so the activity bar
+ * and the explorer title were painted before their icons. This invisible element loads the icons
+ * while the workers are starting. It must use mask-image: other image requests are not reused for masks.
+ */
+body::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  mask-image:
+    url(/icons/files.svg), url(/icons/search.svg), url(/icons/source-control.svg), url(/icons/debug-alt-2.svg), url(/icons/extensions.svg),
+    url(/icons/settings-gear.svg), url(/icons/account.svg), url(/icons/ellipsis.svg), url(/icons/new-file.svg), url(/icons/new-folder.svg),
+    url(/icons/refresh.svg), url(/icons/collapse-all.svg);
+}

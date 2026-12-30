@@ -245,6 +245,23 @@ test('orders invokeAndTransfer after pending render work', async () => {
   expect(rpc.invoke.mock.invocationCallOrder[0]).toBeLessThan(rpc.invokeAndTransfer.mock.invocationCallOrder[0])
 })
 
+test('invokeUnordered - does not hold back render batches', async () => {
+  const preload = Promise.withResolvers<void>()
+  rpc.invoke.mockImplementationOnce(() => preload.promise)
+  const pending = RendererFrameScheduler.invokeUnordered('Viewlet.preloadPendingIcons', 1, 500)
+  const render = RendererFrameScheduler.sendMultiple([['Viewlet.send', 1, 'render']])
+  await flushMicrotasks()
+  await runAnimationFrame(0)
+  await render
+
+  expect(rpc.invoke.mock.calls).toEqual([
+    ['Viewlet.preloadPendingIcons', 1, 500],
+    ['Viewlet.sendMultiple', [['Viewlet.send', 1, 'render']]],
+  ])
+  preload.resolve()
+  await pending
+})
+
 test('a suspended animation frame cannot block rendering and following RPCs', async () => {
   jest.useFakeTimers()
   const frame = RendererFrameScheduler.sendMultiple([['Viewlet.send', 1, 'startup']])
