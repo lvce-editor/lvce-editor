@@ -187,7 +187,12 @@
     "description": "Controls when files are saved automatically",
     "heading": "Auto Save",
     "id": "files.autoSave",
-    "type": "string",
+    "options": [
+      { "id": "off", "label": "off" },
+      { "id": "afterDelay", "label": "afterDelay" },
+      { "id": "onFocusChange", "label": "onFocusChange" }
+    ],
+    "type": "enum",
     "value": "off"
   },
   {
