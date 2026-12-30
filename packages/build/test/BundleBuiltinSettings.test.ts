@@ -147,6 +147,34 @@ test('bundles the application memory usage setting', async () => {
   }
 })
 
+test('bundles the auto save setting as an enum with its supported values', async () => {
+  const workersUrl = new URL('../../renderer-worker/src/parts/Workers/Workers.json', import.meta.url)
+  const workers = JSON.parse(await readFile(workersUrl, 'utf8'))
+  const toRoot = await mkdtemp(join(tmpdir(), 'lvce-auto-save-setting-'))
+  try {
+    await bundleBuiltinSettings({ toRoot, workers })
+
+    const index = JSON.parse(await readFile(join(toRoot, 'builtin-settings', 'index.json'), 'utf8'))
+    const settings = await Promise.all(index.map(async (fileName) => JSON.parse(await readFile(join(toRoot, 'builtin-settings', fileName), 'utf8'))))
+
+    expect(settings.flat()).toContainEqual({
+      category: 'text-editor',
+      description: 'Controls when files are saved automatically',
+      heading: 'Auto Save',
+      id: 'files.autoSave',
+      options: [
+        { id: 'off', label: 'off' },
+        { id: 'afterDelay', label: 'afterDelay' },
+        { id: 'onFocusChange', label: 'onFocusChange' },
+      ],
+      type: 'enum',
+      value: 'off',
+    })
+  } finally {
+    await rm(toRoot, { force: true, recursive: true })
+  }
+})
+
 test('bundles the Process Explorer update interval from its worker package', async () => {
   const workersUrl = new URL('../../renderer-worker/src/parts/Workers/Workers.json', import.meta.url)
   const workers = JSON.parse(await readFile(workersUrl, 'utf8'))
