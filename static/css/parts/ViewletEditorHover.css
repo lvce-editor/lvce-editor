@@ -86,6 +86,13 @@
   padding: 6px 8px;
 }
 
+/* Wrap long lines, since the horizontal scroll bar is out of view when the block is taller than the hover. */
+.EditorHover .HoverDocumentation pre,
+.EditorHover .HoverDocumentation pre > code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .HoverDocumentation code {
   font-family: var(--EditorFontFamily, monospace);
 }
