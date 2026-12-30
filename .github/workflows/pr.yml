@@ -201,6 +201,10 @@ jobs:
         run: node --test scripts/test/problems-badge.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test ESLint configuration errors in the Problems view
+        run: node --test scripts/test/problems-config-error.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test external folder renames with the workspace file watcher
         run: node --test scripts/test/workspace-watcher-rename.test.mjs
         env:
