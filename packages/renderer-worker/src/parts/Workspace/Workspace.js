@@ -9,6 +9,7 @@ import * as GlobalEventBus from '../GlobalEventBus/GlobalEventBus.js'
 import * as GetProtocol from '../GetProtocol/GetProtocol.js'
 import * as IsTest from '../IsTest/IsTest.js'
 import * as Location from '../Location/Location.js'
+import * as Logger from '../Logger/Logger.js'
 import * as Notification from '../Notification/Notification.js'
 import * as PathToFileUri from '../PathToFileUri/PathToFileUri.js'
 import * as Platform from '../Platform/Platform.js'
@@ -31,6 +32,8 @@ let nextWorkspaceProgressId = 0
 let currentWorkspaceProgress
 let deferredWorkspaceRoot
 const cancelledWorkspaceProgressIds = new Set()
+const pendingBeforeChanges = new Set()
+let finishOutdatedWorkspaceChange = () => {}
 
 const clearWorkspaceProgressTimer = () => {
   if (currentWorkspaceProgress?.timer) {
@@ -151,6 +154,16 @@ const canChangeWorkspace = async () => {
   return !(await Command.execute('Main.hasDirtyTabs'))
 }
 
+const emitBeforeChange = async (path) => {
+  const promise = GlobalEventBus.emitEvent('workspace.beforeChange', state.workspacePath, path)
+  pendingBeforeChanges.add(promise)
+  try {
+    await promise
+  } finally {
+    pendingBeforeChanges.delete(promise)
+  }
+}
+
 /**
  * @param {string|undefined} path
  */
@@ -168,7 +181,7 @@ export const setPath = async (path) => {
   if (changeId !== workspaceChangeId) return
   await updateWindowTitle(path, pathSeparator)
   if (workspaceChanged) {
-    await GlobalEventBus.emitEvent('workspace.beforeChange', state.workspacePath, path)
+    await emitBeforeChange(path)
   }
   if (changeId !== workspaceChangeId) return
   // @ts-ignore
@@ -227,7 +240,7 @@ export const setUri = async (uri, connectionOrPathSeparator, legacyConnection, o
     await Location.setWorkspaceUri(uri)
   }
   if (path !== state.workspacePath) {
-    await GlobalEventBus.emitEvent('workspace.beforeChange', state.workspacePath, path)
+    await emitBeforeChange(path)
   }
   if (changeId !== workspaceChangeId) return false
   // The SSH extension registers disposal after reload. The extension port is already routed by this URI.
@@ -264,7 +277,7 @@ export const setUri = async (uri, connectionOrPathSeparator, legacyConnection, o
   if (!sameSshTransport) {
     await TerminalWorker.resetWorkspaceConnection()
   }
-  await onWorkspaceChange()
+  if (!(await onWorkspaceChange())) return false
   if (openUri) {
     await Command.execute('Main.openUri', openUri)
   }
@@ -347,6 +360,9 @@ const getPathName = (workspacePath) => {
   return ''
 }
 
+/**
+ * @returns {Promise<boolean>} whether the workspace is still the same after the views have handled the change
+ */
 const onWorkspaceChange = async () => {
   const { workspacePath, workspaceUri } = state
   if (Platform.getPlatform() === PlatformType.Web || Platform.getPlatform() === PlatformType.Remote) {
@@ -354,14 +370,31 @@ const onWorkspaceChange = async () => {
     await Location.setPathName(pathName)
     if (Platform.getPlatform() === PlatformType.Web) await Location.setRemoteWorkspaceUri(workspaceUri)
   }
-  if (state.workspacePath !== workspacePath || state.workspaceUri !== workspaceUri) {
+  // A change that was abandoned for this one can still be disposing the extension runtimes. Views that request
+  // something from a runtime while it is disposed would never get a response.
+  await Promise.allSettled(pendingBeforeChanges)
+  const isCurrent = () => state.workspacePath === workspacePath && state.workspaceUri === workspaceUri
+  if (!isCurrent()) {
     // The workspace has changed again, and that change is announced on its own.
-    return
+    return false
   }
-  workspaceChangeEventId++
+  await announceWorkspaceChange(workspacePath)
+  return isCurrent()
+}
+
+const announceWorkspaceChange = async (workspacePath) => {
+  const id = ++workspaceChangeEventId
+  finishOutdatedWorkspaceChange()
+  const { promise: outdated, resolve } = Promise.withResolvers()
+  finishOutdatedWorkspaceChange = () => resolve(undefined)
   // Main is registered first, so that the editors of the previous workspace are replaced as early as possible.
   // No listener depends on another one having finished.
-  await GlobalEventBus.emitEventInParallel('workspace.change', workspacePath)
+  const handled = GlobalEventBus.emitEventInParallel('workspace.change', workspacePath)
+  // Views may never finish an outdated change, because the next one disposes the extension runtimes they wait for.
+  await Promise.race([handled, outdated])
+  if (id !== workspaceChangeEventId) {
+    handled.catch(Logger.error)
+  }
 }
 
 // `keepWindowTitle` leaves the window title to a view that owns it, such as the board layout.

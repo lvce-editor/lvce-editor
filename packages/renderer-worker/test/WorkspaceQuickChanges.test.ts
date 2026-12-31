@@ -54,3 +54,43 @@ test('a slow listener does not hold up the other listeners', async () => {
   slow.resolve()
   await change
 })
+
+test('views do not start while an abandoned change still disposes the extension runtimes', async () => {
+  const events: string[] = []
+  const disposing = Promise.withResolvers<void>()
+  const disposed = Promise.withResolvers<void>()
+  GlobalEventBus.addListener('workspace.beforeChange', async () => {
+    disposing.resolve()
+    await disposed.promise
+    events.push('disposed')
+  })
+  GlobalEventBus.addListener('workspace.change', (path: string) => {
+    events.push(`change ${path}`)
+  })
+
+  const abandoned = Workspace.setPath('/new')
+  await disposing.promise
+  // The workspace has not changed yet, so switching back disposes nothing itself.
+  const last = Workspace.setPath('/old')
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(events).toEqual([])
+  disposed.resolve()
+  await Promise.all([abandoned, last])
+
+  expect(events).toEqual(['disposed', 'change /old'])
+})
+
+test('an outdated change finishes when a view never handles it', async () => {
+  const started = Promise.withResolvers<void>()
+  GlobalEventBus.addListener('workspace.change', async (path: string) => {
+    if (path === '/first') {
+      started.resolve()
+      await new Promise(() => {})
+    }
+  })
+
+  const first = Workspace.setUri('file:///first')
+  await started.promise
+  expect(await Workspace.setUri('file:///second')).toBe(true)
+  expect(await first).toBe(false)
+})
