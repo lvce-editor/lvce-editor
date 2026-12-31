@@ -74,7 +74,7 @@ test('a preview of a disabled extension explains why it is gone and can be reope
     await execute('Main.openUri', pathToFileURL(file).href)
     await expect(leftGroup.locator('.VideoPreview')).toBeVisible({ timeout: 30_000 })
     await leftGroup.locator('.MainTab').click()
-    await page.keyboard.press('Control+Backslash')
+    await page.keyboard.press('ControlOrMeta+Backslash')
     await expect(rightGroup).toBeVisible()
     await execute('Main.openUri', 'extension-detail://builtin.video-preview')
     const extensionDetail = rightGroup.locator('.ExtensionDetail')
