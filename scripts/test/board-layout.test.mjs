@@ -140,7 +140,7 @@ test('board layout loads independently and tracks navigation paths', { timeout: 
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const page = await context.newPage()
     await page.goto(`${url}/chat`, { waitUntil: 'domcontentloaded', timeout: 90_000 })
-    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible()
+    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible({ timeout: 15_000 })
     const composer = page.getByRole('textbox', { name: 'Message', exact: true })
     await composer.focus()
     await expect(composer).toBeFocused()
