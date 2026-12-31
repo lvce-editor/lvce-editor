@@ -3510,16 +3510,24 @@ const callGlobalEventAndRefreshProblemsSummary = async (state: LayoutState, even
   }
 }
 
-export const handleActiveEditorChange = async (state: LayoutState, activeUri: string, activeIsTextEditor = true) => {
-  const restored = state.browserFullWidth ? await BrowserFullWidth.leave(state) : { newState: state, commands: [] }
-  const eventResult = await callGlobalEvent(restored.newState, 'handleActiveEditorChange', activeUri)
+const updateEditorStatusVisibility = async (state: LayoutState, activeIsTextEditor: boolean): Promise<void> => {
+  if (!state.statusBarVisible) {
+    return
+  }
   try {
-    if (state.statusBarVisible) {
-      await StatusBarWorker.invoke('StatusBar.handleEditorStatusVisibilityChanged', activeIsTextEditor)
-    }
+    await StatusBarWorker.invoke('StatusBar.handleEditorStatusVisibilityChanged', activeIsTextEditor)
   } catch {
     // Older status bar workers do not support active editor visibility updates.
   }
+}
+
+export const handleActiveEditorChange = async (state: LayoutState, activeUri: string, activeIsTextEditor = true) => {
+  const restored = state.browserFullWidth ? await BrowserFullWidth.leave(state) : { newState: state, commands: [] }
+  // The status bar changes together with the tab, so it does not wait for views that load data for the new editor.
+  const [eventResult] = await Promise.all([
+    callGlobalEvent(restored.newState, 'handleActiveEditorChange', activeUri),
+    updateEditorStatusVisibility(state, activeIsTextEditor),
+  ])
   const summaryResult = activeUri ? await refreshProblemsSummary(eventResult.newState, activeUri) : await clearProblemsSummary(eventResult.newState)
   return {
     newState: summaryResult.newState,

@@ -204,6 +204,25 @@ test('handleActiveEditorChange hides editor status for non-text editors', async 
   expect(statusBarInvoke).toHaveBeenCalledWith('StatusBar.handleEditorStatusVisibilityChanged', false)
 })
 
+test('handleActiveEditorChange updates the status bar without waiting for other viewlets', async () => {
+  const pending = createDeferred()
+  ViewletStates.set(
+    'outline',
+    createInstance(1, 'handleActiveEditorChange', async (state) => {
+      await pending.promise
+      return state
+    }),
+  )
+  const state = { ...ViewletLayout.create(1), statusBarVisible: true }
+
+  const resultPromise = ViewletLayout.handleActiveEditorChange(state, 'file:///test.webview', false)
+  await Promise.resolve()
+
+  expect(statusBarInvoke).toHaveBeenCalledWith('StatusBar.handleEditorStatusVisibilityChanged', false)
+  pending.resolve()
+  await resultPromise
+})
+
 test('handleActiveEditorChange ignores viewlets that are not loaded', async () => {
   const state = ViewletLayout.create(1)
 
