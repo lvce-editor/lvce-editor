@@ -149,3 +149,12 @@ test('refreshes Firefox views from the Firefox setting while keeping application
   expect(rendererInvoke).toHaveBeenCalledWith('Viewlet.setScrollSpeed', 3, 6)
   expect(rendererInvoke).toHaveBeenCalledWith('Viewlet.setScrollSpeed', 4, 7)
 })
+
+test('reads several application preferences in key order', async () => {
+  create('preview', 2)
+  create('source', 3)
+  PreferencesState.setAll({ 'editor.fontSize': 15, 'editor.wordWrap': 'off' })
+  await ApplicationPreferences.update('preview', { 'editor.fontSize': 18 })
+  expect(ApplicationPreferences.getMany('preview', ['editor.wordWrap', 'editor.fontSize', 'editor.missing'])).toStrictEqual(['off', 18, undefined])
+  expect(ApplicationPreferences.getMany('source', ['editor.fontSize'])).toStrictEqual([15])
+})

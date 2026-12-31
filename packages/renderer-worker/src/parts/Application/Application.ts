@@ -263,6 +263,8 @@ export const execute = (applicationId: string, command: string, ...args: readonl
       return Promise.resolve(application.href)
     case 'Preferences.get':
       return Promise.resolve(ApplicationPreferences.get(applicationId, args[0]))
+    case 'Preferences.getMany':
+      return Promise.resolve(ApplicationPreferences.getMany(applicationId, args[0]))
     case 'Preferences.update':
       return ApplicationPreferences.update(applicationId, args[0])
     default:
