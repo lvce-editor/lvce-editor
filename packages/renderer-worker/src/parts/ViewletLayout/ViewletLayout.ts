@@ -7,7 +7,7 @@ import * as SideBarFocusModeBrowsers from '../SideBarFocusModeBrowsers/SideBarFo
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
-import { boardViewId, getIdePath, isBoardPath, isBoardView, isChatPath } from '../BoardLayout/BoardLayout.js'
+import { boardViewId, getIdePath, isBoardPath, isChatPath, migrateBoardViewId } from '../BoardLayout/BoardLayout.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
@@ -456,7 +456,7 @@ const isNativeTitleBarStyle = (platform) => {
 
 const getSavedSideBarView = (savedState) => {
   if (savedState && savedState.sideBarView && typeof savedState.sideBarView === 'string') {
-    return savedState.sideBarView
+    return migrateBoardViewId(savedState.sideBarView)
   }
   return ViewletModuleId.Explorer
 }
@@ -470,23 +470,20 @@ const getSavedPanelView = (savedState) => {
 
 const getSavedSecondarySideBarView = (savedState) => {
   if (savedState && savedState.secondarySideBarView && typeof savedState.secondarySideBarView === 'string') {
-    if (savedState.secondarySideBarView === ViewletModuleId.Chat) {
-      return defaultSecondarySideBarViewletId
-    }
-    return savedState.secondarySideBarView
+    return migrateLegacyViewletId(savedState.secondarySideBarView)
   }
   return defaultSecondarySideBarViewletId
 }
 
-const migrateLegacyChatViewletId = (viewletId: string): string => {
-  return viewletId === ViewletModuleId.Chat ? defaultSecondarySideBarViewletId : viewletId
+const migrateLegacyViewletId = (viewletId: string): string => {
+  return viewletId === ViewletModuleId.Chat ? defaultSecondarySideBarViewletId : migrateBoardViewId(viewletId)
 }
 
 const getSavedSecondarySideBarViewlets = (savedState): readonly string[] => {
   if (Array.isArray(savedState?.secondarySideBarViewlets)) {
     const viewlets = savedState.secondarySideBarViewlets
       .filter((viewletId) => typeof viewletId === 'string')
-      .map((viewletId) => migrateLegacyChatViewletId(viewletId))
+      .map((viewletId) => migrateLegacyViewletId(viewletId))
       .filter((viewletId, index, all) => all.indexOf(viewletId) === index)
     const savedView = savedState.secondarySideBarView
     const isSavedDefaultChatView = savedView === ViewletModuleId.Chat || savedView === defaultSecondarySideBarViewletId
@@ -576,7 +573,7 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const replaceAiNativeView =
     initialLayoutMode === 'ide' &&
     stateToRestore?.aiNativeLayout === true &&
-    (isBoardView(savedPrimaryView) || savedPrimaryView === defaultSecondarySideBarViewletId)
+    (savedPrimaryView === boardViewId || savedPrimaryView === defaultSecondarySideBarViewletId)
   const savedView =
     standaloneMobile || chatRoute
       ? defaultSecondarySideBarViewletId
@@ -1044,7 +1041,7 @@ export const showSideBar = async (
   const { restore: defaultRestore, sideBarView: currentSideBarView } = state
   const shouldRestore = restore ?? defaultRestore
   const sideBarView = moduleId || currentSideBarView || ViewletModuleId.Explorer
-  if (state.applicationId === undefined && isBoardView(state.sideBarView) && !isBoardView(sideBarView)) {
+  if (state.applicationId === undefined && state.sideBarView === boardViewId && sideBarView !== boardViewId) {
     await Workspace.resumeDeferredWorkspace()
   }
   if (state.sideBarVisible) {
@@ -1086,7 +1083,7 @@ export const showSideBar = async (
 }
 
 export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
-  if (!state.aiNativeLayout || !isBoardView(state.sideBarView)) {
+  if (!state.aiNativeLayout || state.sideBarView !== boardViewId) {
     return { newState: state, commands: [] }
   }
   const explorer = await showSideBar(state, ViewletModuleId.Explorer, true)
@@ -1103,7 +1100,7 @@ export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateR
 
 // Extensions use this to leave a layout that another extension owns.
 export const showIdeLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
-  return isBoardView(state.sideBarView) ? leaveBoardLayout(state) : leaveSideBarFocusMode(state)
+  return state.sideBarView === boardViewId ? leaveBoardLayout(state) : leaveSideBarFocusMode(state)
 }
 
 const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState; commands: any }> => {
@@ -3207,9 +3204,8 @@ export const isSideBarVisible = (state: LayoutState) => {
   return sideBarVisible
 }
 
-// The command palette hides commands with the chat scope in the board layout.
-const isBoardIdeCommand = ({ id, paletteScope }: { id: string; paletteScope?: string }): boolean =>
-  id === 'boards.showIdeLayout' || (id === 'chat2.showIdeLayout' && paletteScope !== 'chat')
+// The static site of the Boards extension contributes its own command.
+const isBoardIdeCommand = ({ id }: { id: string }): boolean => id === 'boards.showIdeLayout'
 
 export const getAllQuickPickMenuEntries = async (state?: LayoutState, ifNonMatch?: string | null) => {
   const entries = MenuEntriesState.getAll()
@@ -3218,7 +3214,7 @@ export const getAllQuickPickMenuEntries = async (state?: LayoutState, ifNonMatch
   if (autoUpdateType === AutoUpdateType.Deb) {
     commands = entries.filter((entry) => entry.id !== 'AutoUpdater.checkForUpdates')
   }
-  if (state?.aiNativeLayout && isBoardView(state.sideBarView)) {
+  if (state?.aiNativeLayout && state.sideBarView === boardViewId) {
     const extensionPicks = await ExtensionHostCommands.getCommands(assetDir, state.platform, state.applicationId, null)
     if (!extensionPicks?.commands?.some(isBoardIdeCommand)) {
       commands = [...commands, { id: 'Layout.leaveBoardLayout', label: 'View: Open IDE Layout' }]
@@ -3801,8 +3797,8 @@ export const setPathName = async (state: LayoutState, pathName: string): Promise
 
 export const afterRender = async (oldState: LayoutState, newState: LayoutState) => {
   if (newState.platform === PlatformType.Electron) {
-    const wasBoard = oldState.aiNativeLayout === true && isBoardView(oldState.sideBarView)
-    const isBoard = newState.aiNativeLayout === true && isBoardView(newState.sideBarView)
+    const wasBoard = oldState.aiNativeLayout === true && oldState.sideBarView === boardViewId
+    const isBoard = newState.aiNativeLayout === true && newState.sideBarView === boardViewId
     if (wasBoard !== isBoard) {
       await ElectronWindow.setAppearance(isBoard ? 'board' : null)
     }

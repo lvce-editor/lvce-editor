@@ -1,5 +1,5 @@
 import * as Bounds from '../Bounds/Bounds.js'
-import { boardActivationEvents, isBoardPath, isBoardView, isChatPath } from '../BoardLayout/BoardLayout.js'
+import { boardLayoutCommand, boardViewId, isBoardPath, isChatPath, migrateBoardViewId } from '../BoardLayout/BoardLayout.js'
 import * as Application from '../Application/Application.ts'
 import * as AuthCallback from '../AuthCallback/AuthCallback.ts'
 import { isAuthCallbackPath } from '../AuthCallbackPath/AuthCallbackPath.ts'
@@ -207,7 +207,7 @@ export const startup = async (initData, platform, assetDir) => {
     (initialLayoutMode === 'board' ||
       (initialLayoutMode === undefined &&
         startupLayout?.aiNativeLayout === true &&
-        isBoardView(startupLayout.sideBarView) &&
+        migrateBoardViewId(startupLayout.sideBarView) === boardViewId &&
         !isChatPath(startupPath)))
 
   Performance.mark(PerformanceMarkerType.WillOpenWorkspace)
@@ -329,10 +329,10 @@ export const startup = async (initData, platform, assetDir) => {
   Performance.mark(PerformanceMarkerType.DidLoadLocation)
   const { pathname } = new URL(await Location.getHref())
   const layoutToActivate = initialLayoutMode ?? (isBoardPath(pathname) ? 'board' : isChatPath(pathname) ? 'chat' : undefined)
-  const initialLayoutActivationEvents =
-    layoutToActivate === 'board' ? boardActivationEvents : layoutToActivate === 'chat' ? ['onCommand:chat2.show'] : []
-  for (const event of initialLayoutActivationEvents) {
-    await ExtensionManagement.activateByEvent(event, assetDir, platform)
+  const initialLayoutActivationEvent =
+    layoutToActivate === 'board' ? `onCommand:${boardLayoutCommand}` : layoutToActivate === 'chat' ? 'onCommand:chat2.show' : undefined
+  if (initialLayoutActivationEvent) {
+    await ExtensionManagement.activateByEvent(initialLayoutActivationEvent, assetDir, platform)
   }
   const watcherPromises = Promise.all([
     DevelopFileWatcher.hydrate(),

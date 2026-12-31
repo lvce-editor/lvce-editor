@@ -57,7 +57,7 @@ test('native window colors follow the Board layout', { timeout: 180_000 }, async
     })
 
     for (let index = 0; index < 2; index++) {
-      await selectLayout(page, 'chat2.showBoardLayout')
+      await selectLayout(page, 'boards.showBoardLayout')
       const board = page.locator('.BoardView')
       await expect(board).toBeVisible()
       const toolbar = board.locator('.BoardToolbarWithoutBoard')

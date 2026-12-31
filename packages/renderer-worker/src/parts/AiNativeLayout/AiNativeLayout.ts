@@ -1,4 +1,4 @@
-import { getBoardLayoutCommand, isBoardView } from '../BoardLayout/BoardLayout.js'
+import { boardLayoutCommand, boardViewId } from '../BoardLayout/BoardLayout.js'
 import * as Id from '../Id/Id.js'
 import * as OpenUri from '../OpenUri/OpenUri.js'
 import * as Viewlet from '../Viewlet/Viewlet.js'
@@ -15,15 +15,14 @@ let lastGestureDirection = 0
 
 export const enter = (state: LayoutState) => ViewletLayout.enterSideBarFocusMode(state, 'primary', true)
 
-const getCommandIds = async (state: LayoutState): Promise<readonly string[]> => {
+const hasCommand = async (state: LayoutState, id: string): Promise<boolean> => {
   const commands = await ExtensionHostCommands.getCommands(state.assetDir, state.platform, state.applicationId)
-  return commands.map((command) => command.id)
+  return commands.some((command) => command.id === id)
 }
 
 export const showBoardLayout = async (state: LayoutState): Promise<void> => {
-  const command = getBoardLayoutCommand(await getCommandIds(state))
-  if (command) {
-    await Command.execute('ExtensionHost.executeCommand', command)
+  if (await hasCommand(state, boardLayoutCommand)) {
+    await Command.execute('ExtensionHost.executeCommand', boardLayoutCommand)
   }
 }
 // The extension command updates the layout itself.
@@ -31,18 +30,17 @@ showBoardLayout.returnValue = true
 
 export const handleActivityBarWheel = async (state: LayoutState, deltaY: number): Promise<LayoutState> => {
   if (!Number.isFinite(deltaY) || deltaY === 0) return state
-  const board = state.aiNativeLayout && isBoardView(state.sideBarView)
+  const board = state.aiNativeLayout && state.sideBarView === boardViewId
   if ((deltaY > 0 && !state.aiNativeLayout) || (deltaY < 0 && board)) return state
   const now = Date.now()
   const sameBurst = Math.sign(deltaY) === lastGestureDirection && now - lastGestureTime < 700
   lastGestureTime = now
   lastGestureDirection = Math.sign(deltaY)
   if (sameBurst) return state
-  const commandIds = await getCommandIds(state)
   const showBoard = deltaY < 0 && state.aiNativeLayout
   const chatCommand = board ? 'chat2.showAiNativeLayout' : 'chat2.toggleAiNativeLayout'
-  const command = showBoard ? getBoardLayoutCommand(commandIds) : chatCommand
-  if (!command || !commandIds.includes(command)) return state
+  const command = showBoard ? boardLayoutCommand : chatCommand
+  if (!(await hasCommand(state, command))) return state
   await Command.execute('ExtensionHost.executeCommand', command)
   return state
 }

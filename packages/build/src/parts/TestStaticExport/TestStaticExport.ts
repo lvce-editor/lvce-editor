@@ -175,8 +175,8 @@ const main = async () => {
   assert.equal(board.path, `/test/${commitHash}/extensions/builtin.board-view`)
   const boardManifest = JSON.parse(await ReadFile.readFile(join(tmpDir, 'dist', commitHash, 'extensions', 'builtin.board-view', 'extension.json')))
   assert.equal(boardManifest.browser, 'dist/boardWorkerMain.js')
-  assert.ok(boardManifest.views.some((view) => view.id === 'chat2.views.board'))
-  assert.ok(!chat2Manifest.views.some((view) => view.id === 'chat2.views.board'))
+  assert.ok(boardManifest.views.some((view) => view.id === 'boards.views.board'))
+  assert.ok(!chat2Manifest.views.some((view) => view.id === 'boards.views.board'))
   for (const asset of [boardManifest.browser, boardManifest.icon, 'media/board.css']) {
     await ReadFile.readFile(join(tmpDir, 'dist', commitHash, 'extensions', 'builtin.board-view', asset))
   }

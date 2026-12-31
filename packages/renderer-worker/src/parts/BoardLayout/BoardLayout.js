@@ -1,17 +1,11 @@
-// The bundled Boards extension still uses its previous ids. Newer releases own the `boards` namespace.
-export const boardViewId = 'chat2.views.board'
+export const boardViewId = 'boards.views.board'
 
-const boardViewIds = [boardViewId, 'boards.views.board']
+export const boardLayoutCommand = 'boards.showBoardLayout'
 
-const boardLayoutCommands = ['boards.showBoardLayout', 'chat2.showBoardLayout']
+// Layouts saved before Boards had its own namespace.
+const legacyBoardViewId = 'chat2.views.board'
 
-export const boardActivationEvents = boardLayoutCommands.map((id) => `onCommand:${id}`)
-
-export const isBoardView = (viewId) => boardViewIds.includes(viewId)
-
-export const isBoardLayoutCommand = (id) => boardLayoutCommands.includes(id)
-
-export const getBoardLayoutCommand = (commandIds) => boardLayoutCommands.find((id) => commandIds.includes(id))
+export const migrateBoardViewId = (viewId) => (viewId === legacyBoardViewId ? boardViewId : viewId)
 
 const boardPathSuffix = /\/(?:board|boards)\/?$/
 

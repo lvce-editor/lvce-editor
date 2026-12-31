@@ -84,8 +84,9 @@ test('board layout loads independently and tracks navigation paths', { timeout: 
   const chatManifest = JSON.parse(await readFile(join(root, 'extensions/builtin.chat-view-2/extension.json'), 'utf8'))
   assert.equal(boardManifest.isolated, true)
   assert.equal(boardManifest.browser, 'dist/boardWorkerMain.js')
-  assert.ok(boardManifest.views.some((view) => view.id === 'chat2.views.board'))
-  assert.ok(!chatManifest.views.some((view) => view.id === 'chat2.views.board'))
+  // Each extension only contributes ids of its own.
+  assert.ok(!JSON.stringify(boardManifest).includes('chat2.'))
+  assert.doesNotMatch(JSON.stringify(chatManifest), /\bboards?\b|BoardLayout/i)
   await withWorkbench({ 'chat2.useMockBackend': true, 'chat2.experimentalFocusMode': true }, async (browser, url) => {
     for (const route of ['/board', '/board/', '/boards', '/boards/']) {
       const context = await browser.newContext()
@@ -301,12 +302,46 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
           await expect(page.locator('.BoardView')).toBeHidden()
         },
       ],
+      'Boards, then the IDE command': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/boards', board)
+          await executeCommand(page, 'View: Open IDE Layout')
+          await expect(page.locator('.BoardView')).toBeHidden()
+          await expect(page).toHaveURL(`${url}/`)
+        },
+      ],
+      'Boards, then back to the IDE': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open Board Layout')
+          await expect(board(page)).toBeVisible()
+          await page.goBack()
+          await expect(page.locator('.BoardView')).toBeHidden()
+        },
+      ],
       'restored Boards layout': [
         boardWorker,
         async (page) => {
           await open(page, '/', explorer)
           await executeCommand(page, 'View: Open Board Layout')
           await expect(board(page)).toBeVisible()
+          await open(page, '/', board)
+        },
+      ],
+      'layout saved with the previous board view id': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open Board Layout')
+          await expect(board(page)).toBeVisible()
+          await page.goto(`${url}/manifest.json`)
+          await page.evaluate(() => {
+            const layout = localStorage.getItem('Layout')
+            if (!layout?.includes('boards.views.board')) throw new Error(`Expected a saved board layout, got ${layout}`)
+            localStorage.setItem('Layout', layout.replaceAll('boards.views.board', 'chat2.views.board'))
+          })
           await open(page, '/', board)
         },
       ],
