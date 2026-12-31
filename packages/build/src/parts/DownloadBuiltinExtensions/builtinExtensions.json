@@ -449,8 +449,8 @@
   {
     "name": "builtin.language-basics-scss",
     "repository": "github.com/lvce-editor/language-basics-scss",
-    "version": "0.2.0",
-    "sha256": "e12ad374d8c0124431bd45bbe09708ef78962cb74d51d52c6a777819044da84b",
+    "version": "0.2.1",
+    "sha256": "d44a9c1b943c5303400a1cc92c66c85a2e2e4485f47b88f96bb0f012c6ab27d9",
     "created": "2023-01-03"
   },
   {
