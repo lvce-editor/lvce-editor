@@ -526,8 +526,8 @@
   {
     "name": "builtin.language-features-json",
     "repository": "github.com/lvce-editor/language-features-json",
-    "version": "1.27.0",
-    "sha256": "0ad5e4e7efd7bd798b34236f712cd8e8593527040ec288baa1f5b1a036b4ddef",
+    "version": "1.27.1",
+    "sha256": "cd6f9978e063607cbeda3d1b2658bd1a5b32286a9a7829206ec4f4a93e9e8c6d",
     "created": "2024-02-28"
   },
   {
