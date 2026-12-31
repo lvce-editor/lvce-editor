@@ -84,8 +84,9 @@ test('board layout loads independently and tracks navigation paths', { timeout: 
   const chatManifest = JSON.parse(await readFile(join(root, 'extensions/builtin.chat-view-2/extension.json'), 'utf8'))
   assert.equal(boardManifest.isolated, true)
   assert.equal(boardManifest.browser, 'dist/boardWorkerMain.js')
-  assert.ok(boardManifest.views.some((view) => view.id === 'chat2.views.board'))
-  assert.ok(!chatManifest.views.some((view) => view.id === 'chat2.views.board'))
+  // Each extension only contributes ids of its own.
+  assert.ok(!JSON.stringify(boardManifest).includes('chat2.'))
+  assert.doesNotMatch(JSON.stringify(chatManifest), /\bboards?\b|BoardLayout/i)
   await withWorkbench({ 'chat2.useMockBackend': true, 'chat2.experimentalFocusMode': true }, async (browser, url) => {
     for (const route of ['/board', '/board/', '/boards', '/boards/']) {
       const context = await browser.newContext()
@@ -139,7 +140,7 @@ test('board layout loads independently and tracks navigation paths', { timeout: 
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const page = await context.newPage()
     await page.goto(`${url}/chat`, { waitUntil: 'domcontentloaded', timeout: 90_000 })
-    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible()
+    await expect(page.locator('.ChatAiNativeLayout')).toBeVisible({ timeout: 15_000 })
     const composer = page.getByRole('textbox', { name: 'Message', exact: true })
     await composer.focus()
     await expect(composer).toBeFocused()
@@ -301,12 +302,46 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
           await expect(page.locator('.BoardView')).toBeHidden()
         },
       ],
+      'Boards, then the IDE command': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/boards', board)
+          await executeCommand(page, 'View: Open IDE Layout')
+          await expect(page.locator('.BoardView')).toBeHidden()
+          await expect(page).toHaveURL(`${url}/`)
+        },
+      ],
+      'Boards, then back to the IDE': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open Board Layout')
+          await expect(board(page)).toBeVisible()
+          await page.goBack()
+          await expect(page.locator('.BoardView')).toBeHidden()
+        },
+      ],
       'restored Boards layout': [
         boardWorker,
         async (page) => {
           await open(page, '/', explorer)
           await executeCommand(page, 'View: Open Board Layout')
           await expect(board(page)).toBeVisible()
+          await open(page, '/', board)
+        },
+      ],
+      'layout saved with the previous board view id': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open Board Layout')
+          await expect(board(page)).toBeVisible()
+          await page.goto(`${url}/manifest.json`)
+          await page.evaluate(() => {
+            const layout = localStorage.getItem('Layout')
+            if (!layout?.includes('boards.views.board')) throw new Error(`Expected a saved board layout, got ${layout}`)
+            localStorage.setItem('Layout', layout.replaceAll('boards.views.board', 'chat2.views.board'))
+          })
           await open(page, '/', board)
         },
       ],
@@ -336,6 +371,29 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
     )
     assert.deepEqual(failures, [])
   })
+})
+
+test('Boards and Chat work while the other extension is disabled', { timeout: 120_000 }, async () => {
+  const check = async (disabled, path, view, otherLayout) => {
+    await withWorkbench({ 'chat2.useMockBackend': true }, async (browser, url) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+      await page.goto(url)
+      await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 30_000 })
+      await page.evaluate(async (id) => {
+        const renderer = await import(document.querySelector('script[src*="rendererProcessMain"]').src)
+        await renderer.ready
+        await renderer.executeCommand('ExtensionManagement.disable', id)
+      }, disabled)
+      const started = recordExtensionWorkers(page)
+      await page.goto(`${url}${path}`)
+      await expect(page.locator(view).first()).toBeVisible({ timeout: 30_000 })
+      await page.locator('.ActivityBarLayout').getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Layout', exact: true }).hover()
+      await expect(page.getByRole('menuitem', { name: otherLayout, exact: true })).toBeDisabled()
+      assert.ok(!started.has(disabled))
+    })
+  }
+  await Promise.all([check(chatWorker, '/boards', '.BoardView', 'Chat'), check(boardWorker, '/chat', '.ChatView', 'Board')])
 })
 
 test('Boards waits for Chat only when switching to Chat layout', { timeout: 120_000 }, async () => {

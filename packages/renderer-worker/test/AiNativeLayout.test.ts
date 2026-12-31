@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals'
 
 const getCommands = jest
   .fn<(assetDir: string, platform: number, applicationId?: string) => Promise<{ id: string }[]>>()
-  .mockResolvedValue([{ id: 'chat2.toggleAiNativeLayout' }, { id: 'chat2.showBoardLayout' }, { id: 'chat2.showAiNativeLayout' }])
+  .mockResolvedValue([{ id: 'chat2.toggleAiNativeLayout' }, { id: 'boards.showBoardLayout' }, { id: 'chat2.showAiNativeLayout' }])
 jest.unstable_mockModule('../src/parts/ExtensionHost/ExtensionHostCommands.js', () => ({ getCommands }))
 const execute = jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined)
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute }))
@@ -56,8 +56,8 @@ test('two upward gestures reach boards and downward gestures return through chat
     expect(execute).toHaveBeenCalledTimes(1)
     jest.advanceTimersByTime(700)
     await AiNativeLayout.handleActivityBarWheel(chat, -20)
-    expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'chat2.showBoardLayout')
-    const board = { ...chat, sideBarView: 'chat2.views.board' }
+    expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'boards.showBoardLayout')
+    const board = { ...chat, sideBarView: 'boards.views.board' }
     jest.advanceTimersByTime(800)
     await AiNativeLayout.handleActivityBarWheel(board, -20)
     expect(execute).toHaveBeenCalledTimes(2)
@@ -86,36 +86,19 @@ test('continuous wheel bursts require a quiet gap before the next layout', async
     jest.advanceTimersByTime(700)
     await AiNativeLayout.handleActivityBarWheel(chat, -10)
     expect(execute).toHaveBeenCalledTimes(2)
-    expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'chat2.showBoardLayout')
+    expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'boards.showBoardLayout')
   } finally {
     jest.useRealTimers()
   }
 })
 
-test('board layout uses whichever command the installed Boards extension contributes', async () => {
+test('opens boards only when the Boards extension is available', async () => {
   const state = ViewletLayout.create(5)
-  for (const command of ['boards.showBoardLayout', 'chat2.showBoardLayout']) {
-    execute.mockClear()
-    getCommands.mockResolvedValueOnce([{ id: command }])
-    await AiNativeLayout.showBoardLayout(state)
-    expect(execute.mock.calls).toEqual([['ExtensionHost.executeCommand', command]])
-  }
   execute.mockClear()
+  getCommands.mockResolvedValueOnce([{ id: 'boards.showBoardLayout' }])
+  await AiNativeLayout.showBoardLayout(state)
+  expect(execute.mock.calls).toEqual([['ExtensionHost.executeCommand', 'boards.showBoardLayout']])
   getCommands.mockResolvedValueOnce([])
   await AiNativeLayout.showBoardLayout(state)
-  expect(execute).not.toHaveBeenCalled()
-})
-
-test('activity bar wheel leaves the independent board view towards chat', async () => {
-  const state = { ...ViewletLayout.create(6), aiNativeLayout: true, sideBarView: 'boards.views.board' }
-  execute.mockClear()
-  jest.useFakeTimers({ now: 50000 })
-  try {
-    await AiNativeLayout.handleActivityBarWheel(state, -20)
-    expect(execute).not.toHaveBeenCalled()
-    await AiNativeLayout.handleActivityBarWheel(state, 20)
-    expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'chat2.showAiNativeLayout')
-  } finally {
-    jest.useRealTimers()
-  }
+  expect(execute).toHaveBeenCalledTimes(1)
 })

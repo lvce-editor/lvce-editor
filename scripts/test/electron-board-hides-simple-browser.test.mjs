@@ -82,7 +82,7 @@ test('Board layout hides the native Simple Browser view and the IDE layout shows
     const [{ bounds }] = await browserViews()
     assert.ok(bounds.width > 0 && bounds.height > 0, `The browser must be painted before opening the board: ${JSON.stringify(bounds)}`)
 
-    await execute('ExtensionHost.executeCommand', 'chat2.showBoardLayout')
+    await execute('ExtensionHost.executeCommand', 'boards.showBoardLayout')
     await expect(page.locator('.BoardView')).toBeVisible({ timeout: 45_000 })
     await expect.poll(browserViews).toEqual([expect.objectContaining({ visible: false })])
 
