@@ -3044,10 +3044,18 @@ export const showE2eTests = async (state: LayoutState) => {
   return state
 }
 
-export const handleBlur = async (state: LayoutState) => {
+// windowFocused is true when focus only moved into an iframe (for example a webview) of this window.
+// Menus still close, but the window stays active and the title bar keeps its active colors.
+export const handleBlur = async (state: LayoutState, windowFocused = false) => {
   const titleBar = ViewletStates.getInstance(LayoutModules.TitleBar.moduleId, state.applicationId)
   if (titleBar) {
     await Viewlet.executeViewletCommand(titleBar.state.uid, 'closeMenu', false)
+  }
+  if (windowFocused) {
+    return {
+      commands: [],
+      newState: state,
+    }
   }
   return handleFocusChange(state, false)
 }

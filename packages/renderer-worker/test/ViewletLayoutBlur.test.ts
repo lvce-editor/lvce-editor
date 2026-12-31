@@ -99,3 +99,27 @@ test('application focus skips title bar rendering when nothing changed', async (
 
   expect(titleBarInvoke).not.toHaveBeenCalledWith('TitleBar.render3', expect.anything(), expect.anything())
 })
+
+test('blur into an iframe closes the title bar menu and keeps the window focused', async () => {
+  addTitleBar(77, 'first')
+  const state = { ...ViewletLayout.create(1), applicationId: 'first', focused: true }
+
+  const result = await ViewletLayout.handleBlur(state, true)
+
+  expect(executeViewletCommand).toHaveBeenCalledWith(77, 'closeMenu', false)
+  expect(handleFocusChange).not.toHaveBeenCalled()
+  expect(titleBarInvoke).not.toHaveBeenCalled()
+  expect(result.newState.focused).toBe(true)
+  expect(result.commands).toStrictEqual([])
+})
+
+test('real window blur with an explicit false dims the title bar', async () => {
+  addTitleBar(88, 'second')
+  const state = { ...ViewletLayout.create(1), applicationId: 'second', focused: true }
+
+  const result = await ViewletLayout.handleBlur(state, false)
+
+  expect(executeViewletCommand).toHaveBeenCalledWith(88, 'closeMenu', false)
+  expect(titleBarInvoke).toHaveBeenCalledWith('TitleBar.setWindowFocused', 88, false)
+  expect(result.newState.focused).toBe(false)
+})
