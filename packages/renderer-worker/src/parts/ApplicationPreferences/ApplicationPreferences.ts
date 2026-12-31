@@ -23,6 +23,10 @@ export const get = (applicationId: string, key: string): unknown => {
   return settings && Object.hasOwn(settings, key) ? settings[key] : Preferences.get(key)
 }
 
+export const getMany = (applicationId: string, keys: readonly string[]): readonly unknown[] => {
+  return keys.map((key) => get(applicationId, key))
+}
+
 export const update = (applicationId: string, settings: Readonly<Record<string, unknown>>): Promise<void> =>
   ApplicationRegistry.track(applicationId, async () => {
     const application = ApplicationRegistry.assertOpen(applicationId)
@@ -34,7 +38,8 @@ export const update = (applicationId: string, settings: Readonly<Record<string, 
       await RendererProcess.invoke('Viewlet.setScrollSpeed', uid, scrollSpeed)
       const instance = ViewletStates.getByUid(uid)
       // Diff views only expose this command when their worker version implements it; calling a missing command would fail the whole preference update.
-      const isDiffEditorWithSettingsCommand = instance?.moduleId === ViewletModuleId.DiffEditor && Boolean(instance.factory?.Commands?.handleSettingsChanged)
+      const isDiffEditorWithSettingsCommand =
+        instance?.moduleId === ViewletModuleId.DiffEditor && Boolean(instance.factory?.Commands?.handleSettingsChanged)
       if (instance?.moduleId === ViewletModuleId.EditorText || isDiffEditorWithSettingsCommand) {
         await Viewlet.executeViewletCommand(uid, 'handleSettingsChanged')
       }
