@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  pr:
+  test:
     strategy:
       fail-fast: false
       matrix:
@@ -623,6 +623,77 @@ jobs:
       - name: Verify cross-target TypeScript archives
         if: matrix.os == 'ubuntu-24.04'
         run: node packages/build/scripts/test-typescript-language-server-targets.ts
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          git fetch --no-tags --prune --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+      - name: Setup Python 3
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Compute node modules cache key
+        id: nodeModulesCacheKey
+        run: echo "value=$(node packages/build/src/parts/ComputeNodeModulesCacheKey/ComputeNodeModulesCacheKey.ts)" >> $GITHUB_OUTPUT
+        shell: bash
+      - uses: actions/cache@v6
+        id: npm-cache
+        with:
+          path: '**/node_modules'
+          key: ${{ runner.os }}-${{ runner.arch }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - uses: actions/cache@v6
+        id: electron-rebuild-cache
+        with:
+          path: '~/.electron-gyp'
+          key: ${{ runner.os }}-${{ runner.arch }}-cacheElectronRebuild-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - uses: actions/cache@v6
+        id: electron-builder-cache
+        with:
+          path: '~/.cache/electron-builder'
+          key: ${{ runner.os }}-${{ runner.arch }}-cacheElectronBuilder-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - uses: actions/cache@v6
+        id: build-cache
+        with:
+          path: '.tmp/native'
+          key: ${{ runner.os }}-${{ runner.arch }}-build-cache-${{ steps.nodeModulesCacheKey.outputs.value }}
+      - name: npm ci
+        run: node packages/build/src/parts/InstallDependencies/InstallDependencies.ts
+        if: steps.npm-cache.outputs.cache-hit != 'true'
+        env:
+          DOWNLOAD_BUILTIN_EXTENSIONS: 0
+          PYTHON: ${{ steps.python.outputs.python-path }}
+      - name: Prepare sample workspace on dependency cache hits
+        if: steps.npm-cache.outputs.cache-hit == 'true'
+        run: node scripts/use-sample-data.js
+      - name: Verify native build Python
+        if: runner.os == 'Windows'
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          node --input-type=module -e "import { realpathSync } from 'node:fs'; import PythonFinder from 'node-gyp/lib/find-python.js'; const found = await PythonFinder.findPython(); if (realpathSync(found).toLowerCase() !== realpathSync(process.env.PYTHON).toLowerCase()) throw new Error('node-gyp selected another Python'); console.log(found)"
+      - name: Compute builtin extensions cache key
+        id: builtinExtensionsCacheKey
+        run: echo "value=$(node packages/build/src/parts/ComputeBuiltinExtensionsCacheKey/ComputeBuiltinExtensionsCacheKey.ts)" >> $GITHUB_OUTPUT
+        shell: bash
+      - uses: actions/cache@v6
+        id: builtin-extensions-cache
+        with:
+          path: extensions
+          key: builtinExtensions-${{ steps.builtinExtensionsCacheKey.outputs.value }}
+      - name: Download Builtin Extensions
+        run: node packages/build/src/parts/DownloadBuiltinExtensions/DownloadBuiltinExtensions.ts
+        if: steps.builtin-extensions-cache.outputs.cache-hit != 'true'
       - name: Build Electron App (deb)
         if: matrix.os == 'ubuntu-24.04'
         run: npm run build:electron:deb
@@ -725,6 +796,28 @@ jobs:
       - name: Clean up
         run: rm -rf packages/build/.tmp
         shell: bash
+
+  # Branch protection requires these check names. Each one passes only if every
+  # test and build job passed.
+  pr:
+    name: pr (${{ matrix.os }})
+    needs: [test, build]
+    if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check test and build results
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          echo "test: $TEST_RESULT, build: $BUILD_RESULT"
+          test "$TEST_RESULT" = success
+          test "$BUILD_RESULT" = success
 
   windows-arm:
     runs-on: windows-11-arm
