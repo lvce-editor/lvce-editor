@@ -229,6 +229,115 @@ test('activity bar Settings switches between IDE, Chat, and Board layouts', { ti
   })
 })
 
+const boardWorker = 'builtin.board-view'
+const chatWorker = 'builtin.chat-view-2'
+
+// Workers can end again, so every start is recorded instead of only the current ones.
+const recordExtensionWorkers = (page) => {
+  const started = new Set()
+  page.on('worker', (worker) => {
+    const id = /\/extensions\/([^/]+)\//.exec(new URL(worker.url()).pathname)?.[1]
+    if (id === boardWorker || id === chatWorker) started.add(id)
+  })
+  return started
+}
+
+test('Boards and Chat start independently of each other', { timeout: 180_000 }, async () => {
+  await withWorkbench({ 'chat2.useMockBackend': true }, async (browser, url) => {
+    const board = (page) => page.locator('.Workbench.AiNativeLayout .BoardView')
+    const chat = (page) => page.locator('.ChatView').first()
+    const explorer = (page) => page.getByRole('tree', { name: 'Files Explorer' })
+    const open = async (page, path, view) => {
+      await page.goto(`${url}${path}`)
+      await expect(view(page)).toBeVisible({ timeout: 30_000 })
+    }
+    const selectLayout = async (page, label) => {
+      await page.locator('.ActivityBarLayout').getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Layout', exact: true }).hover()
+      await page.getByRole('menuitem', { name: label, exact: true }).click()
+    }
+    const scenarios = {
+      'direct /boards URL': [boardWorker, (page) => open(page, '/boards', board)],
+      'direct /chat URL': [chatWorker, (page) => open(page, '/chat', chat)],
+      'Boards command': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open Board Layout')
+          await expect(board(page)).toBeVisible()
+        },
+      ],
+      'Chat command': [
+        chatWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open AI-Native Chat Layout')
+          await expect(chat(page)).toBeVisible()
+        },
+      ],
+      'Boards activity bar item': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await page.locator('.ActivityBarLayout').getByRole('tab', { name: 'Boards', exact: true }).click()
+          await expect(page.locator('.BoardView')).toBeVisible()
+        },
+      ],
+      'Chat activity bar item': [
+        chatWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await page.locator('.ActivityBarLayout').getByRole('tab', { name: 'Chat 2', exact: true }).click()
+          await expect(chat(page)).toBeVisible()
+        },
+      ],
+      'Boards layout menu, then IDE': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await selectLayout(page, 'Board')
+          await expect(board(page)).toBeVisible()
+          await selectLayout(page, 'IDE')
+          await expect(page.locator('.BoardView')).toBeHidden()
+        },
+      ],
+      'restored Boards layout': [
+        boardWorker,
+        async (page) => {
+          await open(page, '/', explorer)
+          await executeCommand(page, 'View: Open Board Layout')
+          await expect(board(page)).toBeVisible()
+          await open(page, '/', board)
+        },
+      ],
+    }
+    const failures = []
+    const run = async ([name, [expected, action]]) => {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+      try {
+        const page = await context.newPage()
+        const started = recordExtensionWorkers(page)
+        await action(page)
+        // Give a wrongly requested worker time to start.
+        await page.waitForTimeout(1500)
+        if ([...started].join() !== expected) failures.push(`${name}: expected ${expected}, started ${[...started].join() || 'none'}`)
+      } catch (error) {
+        failures.push(`${name}: ${error}`)
+      } finally {
+        await context.close()
+      }
+    }
+    const pending = Object.entries(scenarios)
+    // Two pages at a time keep small CI runners responsive.
+    await Promise.all(
+      Array.from({ length: 2 }, async () => {
+        while (pending.length > 0) await run(pending.shift())
+      }),
+    )
+    assert.deepEqual(failures, [])
+  })
+})
+
 test('Boards waits for Chat only when switching to Chat layout', { timeout: 120_000 }, async () => {
   await withWorkbench({ 'chat2.backendUrl': 'https://layout-transition.test', 'chat2.useMockBackend': false }, async (browser, url) => {
     await testLayoutTransition(browser, `${url}/`)

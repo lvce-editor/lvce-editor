@@ -36,8 +36,8 @@ test('showEverything opens chat search in AI-native layout', async () => {
   expect(execute).toHaveBeenCalledWith('Viewlet.openWidget', 'QuickPick', 'chats')
 })
 
-test('showEverything opens the command palette in Boards layout', async () => {
-  getState.mockReturnValue({ aiNativeLayout: true, sideBarView: 'chat2.views.board' })
+test.each(['boards.views.board', 'chat2.views.board'])('showEverything opens the command palette in Boards layout (%s)', async (sideBarView) => {
+  getState.mockReturnValue({ aiNativeLayout: true, sideBarView })
 
   await QuickPick.showEveryThing()
 
