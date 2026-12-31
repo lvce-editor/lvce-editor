@@ -27,6 +27,7 @@ export const Commands = {
   getSideBarPosition: ViewletLayout.getSideBarPosition,
   getPanelAlignment: ViewletLayout.getPanelAlignment,
   getSideBarFocusMode: ViewletLayout.getSideBarFocusMode,
+  getSideBarFocusModeView: ViewletLayout.getSideBarFocusModeView,
   getCommit: ViewletLayout.getCommit,
   getPlatform: ViewletLayout.getPlatform,
   getAssetDir: ViewletLayout.getAssetDir,

@@ -658,6 +658,7 @@ export const commandMap = {
   'Layout.handleActivityBarWheel': lazy('Layout.handleActivityBarWheel'),
   'Layout.getSideBarVisible': lazy('Layout.getSideBarVisible'),
   'Layout.getSideBarFocusMode': lazy('Layout.getSideBarFocusMode'),
+  'Layout.getSideBarFocusModeView': lazy('Layout.getSideBarFocusModeView'),
   'Layout.getHref': lazy('ViewletLayout.getHref'),
   'Layout.focusWindow': lazy('ViewletLayout.focusWindow'),
   'Layout.setHash': lazy('ViewletLayout.setHash'),

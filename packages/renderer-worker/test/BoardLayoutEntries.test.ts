@@ -52,3 +52,10 @@ test('the layout menu opens boards with the command of the installed extension',
   getCommands.mockResolvedValue([])
   expect(await MenuEntries.getMenuEntries2(1, menuId)).toEqual([{ ...entry, flags: MenuItemFlags.Disabled }])
 })
+
+test('reports the view which fills the window', () => {
+  const state = { ...ViewletLayout.create(1), sideBarView: 'boards.views.board', secondarySideBarView: 'chat2.views.chat' }
+  expect(ViewletLayout.getSideBarFocusModeView(state)).toBe('')
+  expect(ViewletLayout.getSideBarFocusModeView({ ...state, sideBarFocusMode: true, sideBarFocusModeTarget: 'primary' })).toBe('boards.views.board')
+  expect(ViewletLayout.getSideBarFocusModeView({ ...state, sideBarFocusMode: true, sideBarFocusModeTarget: 'secondary' })).toBe('chat2.views.chat')
+})

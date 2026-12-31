@@ -927,6 +927,14 @@ const getSideBarFocusModeLayoutSnapshot = (state: LayoutState): SideBarFocusMode
   }
 }
 
+// The view which fills the window, or an empty string when no view does.
+export const getSideBarFocusModeView = (state: LayoutState): string => {
+  if (!state.sideBarFocusMode) {
+    return ''
+  }
+  return state.sideBarFocusModeTarget === 'secondary' ? state.secondarySideBarView : state.sideBarView
+}
+
 export const getSideBarFocusMode = (state: LayoutState): boolean => {
   return state.sideBarFocusMode
 }
@@ -3930,6 +3938,7 @@ export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: num
 
 // Read commands return values without passing them through the layout state renderer.
 getSideBarFocusMode.returnValue = true
+getSideBarFocusModeView.returnValue = true
 getActiveSideBarView.returnValue = true
 getSideBarVisible.returnValue = true
 
