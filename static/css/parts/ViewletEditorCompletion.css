@@ -23,6 +23,10 @@
   cursor: pointer;
 }
 
+.EditorCompletionMessage {
+  padding-left: 5px;
+}
+
 /* TODO reuse same highlight css for quickpick */
 .EditorCompletionItemHighlight {
   color: var(--CompletionHighlightForeground, #e1b974);
