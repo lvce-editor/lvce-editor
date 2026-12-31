@@ -234,7 +234,7 @@ export const handleWorkspaceChange = async (state, workspacePath) => {
   return newState
 }
 
-/** @param {{ command: string, args: readonly string[], cwd?: string, keepOpen?: boolean }} [configuredSpawnOptions] */
+/** @param {{ command: string, args: readonly string[], cwd?: string, initialInput?: string }} [configuredSpawnOptions] */
 export const addTerminal = async (state, cwd = '', configuredSpawnOptions = /** @type {any} */ (undefined)) => {
   const { activeTerminalUids, focusVersion, tabs: oldTabs } = state
   const spawnOptions = configuredSpawnOptions || (await GetTerminalSpawnOptions.getTerminalSpawnOptions(cwd))

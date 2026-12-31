@@ -149,33 +149,24 @@ test('overlapping workspace switches leave one terminal in the last workspace', 
   })
 })
 
-test('a failed command keeps its terminal open with a shell in the command directory', { timeout: 180_000 }, async () => {
+test('a failed command runs in a shell whose output and prompt stay in the same tab', { timeout: 180_000 }, async () => {
   await withWorkbench(async ({ page, executeCommand, workspaces }) => {
     await executeCommand('Layout.showPanel', 'Terminals')
     await expectInteractiveTerminal(page, 'workspace-a')
 
-    // node exists on every runner, unlike sh, which Windows does not provide. The exit is delayed so the
-    // script's output is written after its terminal has been created, not during the spawn.
+    // node exists on every runner, unlike sh, which Windows does not provide.
     await executeCommand('Layout.runInTerminal', {
       command: process.execPath,
-      args: ['-e', "setTimeout(() => { console.log('script-failed'); process.exitCode = 3 }, 2000)"],
+      args: ['-e', "console.log('script-failed'); process.exitCode = 3"],
       cwd: workspaces[1],
     })
-    // The exit message is covered by unit tests: a new shell's startup can clear the screen, so it is not asserted here.
     const scriptRows = getTerminals(page).last().locator('.xterm-rows')
+    await expect(scriptRows).toContainText('script-failed', { timeout: 30_000 })
 
-    // The failed script's tab must still take input: the shell replaces the exited command in the same tab.
-    // Input typed before the new shell exists is dropped, so retype until its output appears.
+    // The shell stays open after the script exits, so the same tab still takes input.
     await getTerminals(page).last().click()
-    await expect
-      .poll(
-        async () => {
-          await page.keyboard.type(`node -p "'cwd=' + require('path').basename(process.cwd())"`)
-          await page.keyboard.press('Enter')
-          return (await scriptRows.textContent()).includes('cwd=workspace-b')
-        },
-        { intervals: [1_000], timeout: 30_000 },
-      )
-      .toBe(true)
+    await page.keyboard.type(`node -p "'cwd=' + require('path').basename(process.cwd())"`)
+    await page.keyboard.press('Enter')
+    await expect(scriptRows).toContainText('cwd=workspace-b', { timeout: 15_000 })
   })
 })

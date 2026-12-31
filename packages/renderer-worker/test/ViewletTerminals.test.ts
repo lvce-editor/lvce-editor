@@ -488,7 +488,6 @@ test('addTerminal shows the Claude icon for a terminal running the Claude CLI', 
     args: ['--resume', 'session-1'],
     command: '/home/user/.local/bin/claude',
     cwd: '/workspace/folder',
-    keepOpen: true,
   })
 
   expect(newState.tabs.at(-1)).toEqual({ icon: 'claude', label: 'claude', terminalUids: [42], uid: 42 })
@@ -501,7 +500,6 @@ test('addTerminal shows the Claude icon for the Windows Claude CLI executable', 
     args: [],
     command: 'C:\\Users\\user\\.local\\bin\\claude.exe',
     cwd: 'C:\\workspace',
-    keepOpen: true,
   })
 
   expect(newState.tabs.at(-1)).toEqual({ icon: 'claude', label: 'claude', terminalUids: [42], uid: 42 })
@@ -1127,8 +1125,8 @@ test('terminal drag data contains no file or plain text fallback', async () => {
   expect(rendererProcessInvoke).toHaveBeenLastCalledWith('Viewlet.sendMultiple', [['Viewlet.setDragData', 1, { items: [], label: '' }]])
 })
 
-test('file execution uses its explicit process without starting a shell command string', async () => {
-  const execution = { command: 'node', args: ['--', '/workspace/a ; $(touch nope).js'], cwd: '/workspace', keepOpen: true }
+test('addTerminal uses its configured process without starting a shell command string', async () => {
+  const execution = { command: 'node', args: ['--', '/workspace/a ; $(touch nope).js'], cwd: '/workspace' }
   const state = createLoadedState()
   const result = await ViewletTerminals.addTerminal(state, execution.cwd, execution)
   expect(commandExecute).toHaveBeenCalledWith('Layout.createViewlet', ViewletModuleId.Terminal2, 42, 0, expect.any(Object), execution.cwd, [
