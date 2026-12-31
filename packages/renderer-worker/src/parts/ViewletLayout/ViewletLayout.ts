@@ -7,7 +7,7 @@ import * as SideBarFocusModeBrowsers from '../SideBarFocusModeBrowsers/SideBarFo
 import * as ActivityBarWorker from '../ActivityBarWorker/ActivityBarWorker.js'
 import * as ApplicationRegistry from '../ApplicationRegistry/ApplicationRegistry.ts'
 import * as Assert from '../Assert/Assert.ts'
-import { boardViewId, getIdePath, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
+import { boardViewId, getIdePath, isBoardPath, isBoardView, isChatPath } from '../BoardLayout/BoardLayout.js'
 import { assetDir } from '../AssetDir/AssetDir.js'
 import * as AuthAccessToken from '../AuthAccessToken/AuthAccessToken.js'
 import * as AuthWorker from '../AuthWorker/AuthWorker.js'
@@ -576,7 +576,7 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
   const replaceAiNativeView =
     initialLayoutMode === 'ide' &&
     stateToRestore?.aiNativeLayout === true &&
-    (savedPrimaryView === boardViewId || savedPrimaryView === defaultSecondarySideBarViewletId)
+    (isBoardView(savedPrimaryView) || savedPrimaryView === defaultSecondarySideBarViewletId)
   const savedView =
     standaloneMobile || chatRoute
       ? defaultSecondarySideBarViewletId
@@ -927,6 +927,14 @@ const getSideBarFocusModeLayoutSnapshot = (state: LayoutState): SideBarFocusMode
   }
 }
 
+// The view which fills the window, or an empty string when no view does.
+export const getSideBarFocusModeView = (state: LayoutState): string => {
+  if (!state.sideBarFocusMode) {
+    return ''
+  }
+  return state.sideBarFocusModeTarget === 'secondary' ? state.secondarySideBarView : state.sideBarView
+}
+
 export const getSideBarFocusMode = (state: LayoutState): boolean => {
   return state.sideBarFocusMode
 }
@@ -1036,7 +1044,7 @@ export const showSideBar = async (
   const { restore: defaultRestore, sideBarView: currentSideBarView } = state
   const shouldRestore = restore ?? defaultRestore
   const sideBarView = moduleId || currentSideBarView || ViewletModuleId.Explorer
-  if (state.applicationId === undefined && state.sideBarView === boardViewId && sideBarView !== boardViewId) {
+  if (state.applicationId === undefined && isBoardView(state.sideBarView) && !isBoardView(sideBarView)) {
     await Workspace.resumeDeferredWorkspace()
   }
   if (state.sideBarVisible) {
@@ -1078,7 +1086,7 @@ export const showSideBar = async (
 }
 
 export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
-  if (!state.aiNativeLayout || state.sideBarView !== boardViewId) {
+  if (!state.aiNativeLayout || !isBoardView(state.sideBarView)) {
     return { newState: state, commands: [] }
   }
   const explorer = await showSideBar(state, ViewletModuleId.Explorer, true)
@@ -1091,6 +1099,11 @@ export const leaveBoardLayout = async (state: LayoutState): Promise<LayoutStateR
     await Location.setPathName(getIdePath(url.pathname) + url.search)
   }
   return { newState: ide.newState, commands: [...explorer.commands, ...ide.commands] }
+}
+
+// Extensions use this to leave a layout that another extension owns.
+export const showIdeLayout = async (state: LayoutState): Promise<LayoutStateResult> => {
+  return isBoardView(state.sideBarView) ? leaveBoardLayout(state) : leaveSideBarFocusMode(state)
 }
 
 const hide = async (state: LayoutState, module): Promise<{ newState: LayoutState; commands: any }> => {
@@ -3194,6 +3207,10 @@ export const isSideBarVisible = (state: LayoutState) => {
   return sideBarVisible
 }
 
+// The command palette hides commands with the chat scope in the board layout.
+const isBoardIdeCommand = ({ id, paletteScope }: { id: string; paletteScope?: string }): boolean =>
+  id === 'boards.showIdeLayout' || (id === 'chat2.showIdeLayout' && paletteScope !== 'chat')
+
 export const getAllQuickPickMenuEntries = async (state?: LayoutState, ifNonMatch?: string | null) => {
   const entries = MenuEntriesState.getAll()
   const autoUpdateType = await GetAutoUpdateType.getAutoUpdateType()
@@ -3201,9 +3218,9 @@ export const getAllQuickPickMenuEntries = async (state?: LayoutState, ifNonMatch
   if (autoUpdateType === AutoUpdateType.Deb) {
     commands = entries.filter((entry) => entry.id !== 'AutoUpdater.checkForUpdates')
   }
-  if (state?.aiNativeLayout && state.sideBarView === boardViewId) {
+  if (state?.aiNativeLayout && isBoardView(state.sideBarView)) {
     const extensionPicks = await ExtensionHostCommands.getCommands(assetDir, state.platform, state.applicationId, null)
-    if (!extensionPicks?.commands?.some(({ id }) => id === 'chat2.showIdeLayout')) {
+    if (!extensionPicks?.commands?.some(isBoardIdeCommand)) {
       commands = [...commands, { id: 'Layout.leaveBoardLayout', label: 'View: Open IDE Layout' }]
     }
   }
@@ -3784,8 +3801,8 @@ export const setPathName = async (state: LayoutState, pathName: string): Promise
 
 export const afterRender = async (oldState: LayoutState, newState: LayoutState) => {
   if (newState.platform === PlatformType.Electron) {
-    const wasBoard = oldState.aiNativeLayout === true && oldState.sideBarView === 'chat2.views.board'
-    const isBoard = newState.aiNativeLayout === true && newState.sideBarView === 'chat2.views.board'
+    const wasBoard = oldState.aiNativeLayout === true && isBoardView(oldState.sideBarView)
+    const isBoard = newState.aiNativeLayout === true && isBoardView(newState.sideBarView)
     if (wasBoard !== isBoard) {
       await ElectronWindow.setAppearance(isBoard ? 'board' : null)
     }
@@ -3921,6 +3938,7 @@ export const handleBrowserTabDrop = async (state: LayoutState, x: number, y: num
 
 // Read commands return values without passing them through the layout state renderer.
 getSideBarFocusMode.returnValue = true
+getSideBarFocusModeView.returnValue = true
 getActiveSideBarView.returnValue = true
 getSideBarVisible.returnValue = true
 

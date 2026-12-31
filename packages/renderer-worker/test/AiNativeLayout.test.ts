@@ -91,3 +91,31 @@ test('continuous wheel bursts require a quiet gap before the next layout', async
     jest.useRealTimers()
   }
 })
+
+test('board layout uses whichever command the installed Boards extension contributes', async () => {
+  const state = ViewletLayout.create(5)
+  for (const command of ['boards.showBoardLayout', 'chat2.showBoardLayout']) {
+    execute.mockClear()
+    getCommands.mockResolvedValueOnce([{ id: command }])
+    await AiNativeLayout.showBoardLayout(state)
+    expect(execute.mock.calls).toEqual([['ExtensionHost.executeCommand', command]])
+  }
+  execute.mockClear()
+  getCommands.mockResolvedValueOnce([])
+  await AiNativeLayout.showBoardLayout(state)
+  expect(execute).not.toHaveBeenCalled()
+})
+
+test('activity bar wheel leaves the independent board view towards chat', async () => {
+  const state = { ...ViewletLayout.create(6), aiNativeLayout: true, sideBarView: 'boards.views.board' }
+  execute.mockClear()
+  jest.useFakeTimers({ now: 50000 })
+  try {
+    await AiNativeLayout.handleActivityBarWheel(state, -20)
+    expect(execute).not.toHaveBeenCalled()
+    await AiNativeLayout.handleActivityBarWheel(state, 20)
+    expect(execute).toHaveBeenLastCalledWith('ExtensionHost.executeCommand', 'chat2.showAiNativeLayout')
+  } finally {
+    jest.useRealTimers()
+  }
+})
