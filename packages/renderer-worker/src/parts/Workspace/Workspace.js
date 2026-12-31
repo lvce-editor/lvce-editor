@@ -354,8 +354,14 @@ const onWorkspaceChange = async () => {
     await Location.setPathName(pathName)
     if (Platform.getPlatform() === PlatformType.Web) await Location.setRemoteWorkspaceUri(workspaceUri)
   }
+  if (state.workspacePath !== workspacePath || state.workspaceUri !== workspaceUri) {
+    // The workspace has changed again, and that change is announced on its own.
+    return
+  }
   workspaceChangeEventId++
-  await GlobalEventBus.emitEvent('workspace.change', workspacePath)
+  // Main is registered first, so that the editors of the previous workspace are replaced as early as possible.
+  // No listener depends on another one having finished.
+  await GlobalEventBus.emitEventInParallel('workspace.change', workspacePath)
 }
 
 // `keepWindowTitle` leaves the window title to a view that owns it, such as the board layout.

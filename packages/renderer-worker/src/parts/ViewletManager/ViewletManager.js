@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as InvokeViewletEvent from '../InvokeViewletEvent/InvokeViewletEvent.js'
+import * as ApplyLatestChangeLast from '../ApplyLatestChangeLast/ApplyLatestChangeLast.js'
 import * as Assert from '../Assert/Assert.ts'
 import * as ApplicationPreferences from '../ApplicationPreferences/ApplicationPreferences.ts'
 import * as GetScrollSpeed from '../GetScrollSpeed/GetScrollSpeed.ts'
@@ -591,21 +592,23 @@ const maybeRegisterEvents = (module) => {
     if (event === workspaceChangeEvent) {
       workspaceChangeModuleNames.add(module.name)
     }
-    const handleUpdate = async (...params) => {
+    const handleUpdate = ApplyLatestChangeLast.applyLatestChangeLast(async (...params) => {
       const instance = ViewletStates.getInstance(module.name)
       if (!instance) {
-        return
+        return false
       }
       const savedState = await getSavedStateAfterWorkspaceChange(event, module.name)
+      const oldState = instance.state
       const result = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params, savedState)
       if (!result) {
-        return
+        return false
       }
       // The result of an outdated workspace change must not replace the state that a later one has committed.
-      const newState = module.commitsWorkspaceChange ? instance.state : result
+      // Other views handle the change at the same time and can update this view, so only changed fields are replaced.
+      const newState = module.commitsWorkspaceChange ? instance.state : RebaseState.rebaseState(oldState, instance.state, result)
       if (module.shouldApplyNewstate && !module.shouldApplyNewState(newState)) {
         Logger.info('[viewlet manager] return', newState)
-        return
+        return false
       }
       const uid = instance.uid || instance.state.uid
       Assert.number(uid)
@@ -614,7 +617,8 @@ const maybeRegisterEvents = (module) => {
       instance.renderedState = newState
       updateDynamicFocusContext(commands)
       await RendererProcess.invoke(/* Viewlet.sendMultiple */ kSendMultiple, /* commands */ commands)
-    }
+      return true
+    })
     GlobalEventBus.addListener(event, handleUpdate, { prepend: module.workspaceChangeEventPrepend })
   }
 
@@ -648,19 +652,21 @@ const maybeRegisterEvents = (module) => {
   if (module.Events) {
     // TODO remove event listeners when viewlet is disposed
     for (const [key, value] of Object.entries(module.Events)) {
-      const handleUpdate = async (...params) => {
+      const applyEvent = async (...params) => {
         const instance = ViewletStates.getInstance(module.name)
         if (!instance) {
-          return
+          return false
         }
         return runWithCommandQueue(instance, key, async () => {
-          const newState = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params)
-          if (!newState) {
-            return
+          const oldState = instance.state
+          const result = await InvokeViewletEvent.invokeViewletEvent(module.name, instance, value, ...params)
+          if (!result) {
+            return false
           }
+          const newState = RebaseState.rebaseState(oldState, instance.state, result)
           if (module.shouldApplyNewstate && !module.shouldApplyNewState(newState)) {
             Logger.info('[viewlet manager] return', newState)
-            return
+            return false
           }
           const uid = instance.uid || instance.state.uid
           Assert.number(uid)
@@ -669,8 +675,10 @@ const maybeRegisterEvents = (module) => {
           instance.renderedState = newState
           updateDynamicFocusContext(commands)
           await RendererProcess.invoke(/* Viewlet.sendMultiple */ kSendMultiple, /* commands */ commands)
+          return true
         })
       }
+      const handleUpdate = key === workspaceChangeEvent ? ApplyLatestChangeLast.applyLatestChangeLast(applyEvent) : applyEvent
       GlobalEventBus.addListener(key, handleUpdate)
     }
   }

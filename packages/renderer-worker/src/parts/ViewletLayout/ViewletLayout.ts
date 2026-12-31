@@ -3550,14 +3550,21 @@ export const refreshSourceControlBadgeCount = async (state: LayoutState): Promis
   if (!state.activityBarVisible || (state.platform === PlatformType.Electron && state.aiNativeLayout)) {
     return { newState: state, commands: [] }
   }
+  const getWorkspacePath = () =>
+    state.applicationId === undefined ? Workspace.state.workspacePath : ApplicationRegistry.get(state.applicationId).workspacePath
   try {
+    const workspacePath = getWorkspacePath()
     const badgeCount = await SourceControlWorker.invoke(
       'SourceControl.getWorkspaceBadgeCount',
-      state.applicationId === undefined ? Workspace.state.workspacePath : ApplicationRegistry.get(state.applicationId).workspacePath,
+      workspacePath,
       assetDir,
       Platform.platform,
       ...(state.applicationId === undefined ? [] : [state.applicationId]),
     )
+    if (getWorkspacePath() !== workspacePath) {
+      // The count belongs to a previous workspace, and the current one is counted on its own.
+      return { newState: state, commands: [] }
+    }
     return setBadgeCount(state, ViewletModuleId.SourceControl, badgeCount)
   } catch {
     return {
