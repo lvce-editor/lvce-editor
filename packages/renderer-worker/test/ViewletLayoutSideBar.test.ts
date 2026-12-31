@@ -1722,3 +1722,39 @@ test('createSideBarViewlet renders empty actions for views that report no action
   expect(result.commands).toContainEqual(['Viewlet.setDom2', 33, [{ type: 4, className: 'Actions', role: 'toolbar', childCount: 0 }]])
   expect(result.commands).not.toContainEqual(expect.arrayContaining(['setActionsDom']))
 })
+
+const restoredViewBounds = { x: 0, y: 0, width: 300, height: 400 }
+
+const restoreSecondarySideBar = async (): Promise<{ readonly sideBarUid: number; readonly state: any }> => {
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([])
+  const state = {
+    ...ViewletLayout.create(1),
+    secondarySideBarView: 'sample.views.testing',
+    secondarySideBarVisible: true,
+  }
+  await ViewletLayout.loadSecondarySideBarIfVisible(state)
+  const sideBarUid = viewletManagerLoadMock.mock.calls[0][0].uid
+  viewletManagerLoadMock.mockClear()
+  return { sideBarUid, state }
+}
+
+const createRestoredChild = async (state: any, viewId: string, sideBarUid: number) => {
+  await ViewletLayout.createSideBarViewlet(state, viewId, 11, 33, restoredViewBounds, false, [], true, sideBarUid)
+  return viewletManagerLoadMock.mock.lastCall[0].args
+}
+
+test('the restored view of a side bar keeps the focus where it is', async () => {
+  const { sideBarUid, state } = await restoreSecondarySideBar()
+
+  expect(await createRestoredChild(state, 'sample.views.testing', sideBarUid)).toEqual([{ preserveFocus: true }])
+  // Opening the view again later is a choice of the user.
+  expect(await createRestoredChild(state, 'sample.views.testing', sideBarUid)).toEqual([])
+})
+
+test('a view that is opened while the side bar is restored can take the focus', async () => {
+  const { sideBarUid, state } = await restoreSecondarySideBar()
+
+  expect(await createRestoredChild(state, 'sample.views.other', sideBarUid)).toEqual([])
+  expect(await createRestoredChild(state, 'sample.views.testing', sideBarUid)).toEqual([])
+})

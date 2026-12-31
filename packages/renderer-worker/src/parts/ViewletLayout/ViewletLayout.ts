@@ -43,6 +43,7 @@ import * as ProblemsWorker from '../ProblemsWorker/ProblemsWorker.ts'
 import * as Product from '../Product/Product.js'
 import * as RenderMainAreaPending from '../RenderMainAreaPending/RenderMainAreaPending.ts'
 import { reorderCommands } from '../ReorderCommands/ReorderCommands.js'
+import * as RestoredSideBarViews from '../RestoredSideBarViews/RestoredSideBarViews.ts'
 import * as SashType from '../SashType/SashType.js'
 import * as SaveState from '../SaveState/SaveState.js'
 import * as Workspace from '../Workspace/Workspace.js'
@@ -2212,6 +2213,19 @@ export const getSideBarViewTitle = (state: LayoutState, childUid: number): strin
   return typeof title === 'string' ? title : ''
 }
 
+// A restored view loads in the background and must not take the focus from what the user works in meanwhile.
+const restoredExtensionViewArgs: readonly unknown[] = [{ preserveFocus: true }]
+
+const getRestoredSideBarView = (state: LayoutState, module: LayoutModules.LayoutModule): string => {
+  if (module === LayoutModules.SideBar) {
+    return state.sideBarView
+  }
+  if (module === LayoutModules.SecondarySideBar) {
+    return state.secondarySideBarView
+  }
+  return ''
+}
+
 // Creates a view inside a side bar that is rendered by the panel worker. The side bar
 // references the view and its actions root; the worker disposes views it replaces.
 export const createSideBarViewlet = async (
@@ -2226,6 +2240,7 @@ export const createSideBarViewlet = async (
   parentUid = -1,
 ) => {
   const childModuleId = getSideBarChildModuleId(moduleId)
+  const isRestored = RestoredSideBarViews.take(parentUid, moduleId)
   const commands = await ViewletManager.load(
     {
       getModule: ViewletModule.load,
@@ -2246,7 +2261,7 @@ export const createSideBarViewlet = async (
       height: bounds.height,
       parentUid,
       append: false,
-      args,
+      args: isRestored && childModuleId === ViewletModuleId.ExtensionView ? restoredExtensionViewArgs : args,
       applicationId: state.applicationId,
     },
     focus,
@@ -2309,8 +2324,13 @@ const loadIfVisible = async (
       childUid = Id.create()
       const restore = state.restore !== false
       const restoreState = restore ? undefined : { restore: false }
+      const restoredSideBarView = getRestoredSideBarView(state, module)
+      if (restoredSideBarView) {
+        RestoredSideBarViews.add(childUid, restoredSideBarView)
+      }
       commands = await ViewletManager.load(
         {
+          args: viewletModuleId === ViewletModuleId.ExtensionView ? restoredExtensionViewArgs : undefined,
           getModule: ViewletModule.load,
           id: viewletModuleId,
           type: 0,

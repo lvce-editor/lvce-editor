@@ -727,3 +727,53 @@ test('handleExtensionRuntimesDisposed clears the keybinding context of the retir
 
   expect(Context.get('sample.composerFocus')).toBeUndefined()
 })
+
+const mockFocusingView = () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockImplementation(async (method: string) => {
+    switch (method) {
+      case 'Extensions.createViewInstance':
+        return { ok: true, result: { dom: [], focusSelector: '.Input', type: 'setDom' } }
+      case 'Extensions.getViews':
+        return [{ css: '', extensionId: 'sample.extension', id: 'sample.views.testing', kind: 'virtualDom', title: 'Testing' }]
+      case 'Extensions.getAllExtensions':
+      case 'Extensions.getViewActions':
+        return []
+      default:
+        return undefined
+    }
+  })
+}
+
+test('loadContent focuses the element that the extension requests', async () => {
+  mockFocusingView()
+
+  const newState = await ViewletExtensionView.loadContent(createState(), undefined)
+
+  expect(newState.focusSelector).toBe('.Input')
+})
+
+test('loadContent does not take the focus when it is preserved', async () => {
+  mockFocusingView()
+
+  const newState = await ViewletExtensionView.loadContent(createState(), undefined, { preserveFocus: true })
+
+  expect(newState).toMatchObject({ focusSelector: '', kind: 'virtualDom' })
+})
+
+test('handleExtensionRuntimesDisposed does not take the focus', async () => {
+  mockFocusingView()
+
+  const newState = await ViewletExtensionView.handleExtensionRuntimesDisposed(createState())
+
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith(
+    'Extensions.createViewInstance',
+    'sample.views.testing',
+    1,
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    undefined,
+  )
+  expect(newState.focusSelector).toBe('')
+})
