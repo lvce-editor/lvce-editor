@@ -6,4 +6,5 @@ export const name = 'ExtensionMeta'
 export const Commands = {
   addNodeExtension: ExtensionMeta.addNodeExtension,
   addWebExtension: ExtensionMeta.addWebExtension,
+  removeWebExtension: ExtensionMeta.removeWebExtension,
 }

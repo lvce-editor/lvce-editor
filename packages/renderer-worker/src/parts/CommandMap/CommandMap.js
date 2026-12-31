@@ -228,6 +228,7 @@ export const commandMap = {
   'ExtensionManagement.uninstall': lazy('ExtensionManagement.uninstall'),
   'ExtensionMeta.addNodeExtension': lazy('ExtensionMeta.addNodeExtension'),
   'ExtensionMeta.addWebExtension': lazy('ExtensionMeta.addWebExtension'),
+  'ExtensionMeta.removeWebExtension': lazy('ExtensionMeta.removeWebExtension'),
   'ExtensionNodeRpc.createConnection': lazy('ExtensionNodeRpc.createConnection'),
   'ExtensionNodeRpc.createMessagePort': lazy('ExtensionNodeRpc.createMessagePort'),
   'ExtensionNodeRpc.supportsDirectConnection': lazy('ExtensionNodeRpc.supportsDirectConnection'),
