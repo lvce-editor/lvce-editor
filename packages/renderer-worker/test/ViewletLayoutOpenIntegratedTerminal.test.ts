@@ -36,6 +36,10 @@ jest.unstable_mockModule('../src/parts/Viewlet/Viewlet.js', () => ({ executeView
 
 jest.unstable_mockModule('../src/parts/RendererProcess/RendererProcess.js', () => ({ invoke: rendererProcessInvoke }))
 
+const getTerminalSpawnOptions = jest.fn<(cwd: string) => Promise<any>>(async () => ({ args: ['-i'], command: 'bash', cwd: '/home/user' }))
+
+jest.unstable_mockModule('../src/parts/GetTerminalSpawnOptions/GetTerminalSpawnOptions.js', () => ({ getTerminalSpawnOptions }))
+
 const ViewletLayout = await import('../src/parts/ViewletLayout/ViewletLayout.ts')
 const ViewletStates = await import('../src/parts/ViewletStates/ViewletStates.js')
 
@@ -45,6 +49,7 @@ beforeEach(() => {
   executeViewletCommand.mockReset()
   rendererProcessInvoke.mockClear()
   panelWorkerInvocations.length = 0
+  getTerminalSpawnOptions.mockClear()
   ViewletStates.reset()
   ViewletStates.set('Panel', {
     factory: {},
@@ -211,13 +216,49 @@ test('terminal execution waits for the panel and preserves process arguments', a
   expect(commandExecute).not.toHaveBeenCalled()
   panelRendered.resolve()
   await pending
-  expect(commandExecute).toHaveBeenCalledWith('Terminals.addTerminal', execution.cwd, { ...execution, keepOpen: true })
+  expect(commandExecute).toHaveBeenCalledWith('Terminals.addTerminal', execution.cwd, {
+    args: ['-i'],
+    command: 'bash',
+    cwd: '/home/user',
+    initialInput: "'node' '/workspace/a ; $(touch nope).js'\r",
+  })
 })
 
 test('terminal execution targets its owning application', async () => {
   const state = { ...ViewletLayout.create(1), applicationId: 'preview' }
   const execution = { command: 'bash', args: ['/workspace/test.sh'], cwd: '/workspace' }
   await ViewletLayout.runInTerminal(state, execution)
-  expect(executeForApplication).toHaveBeenCalledWith('preview', 'Terminals.addTerminal', execution.cwd, { ...execution, keepOpen: true })
+  expect(executeForApplication).toHaveBeenCalledWith('preview', 'Terminals.addTerminal', execution.cwd, {
+    args: ['-i'],
+    command: 'bash',
+    cwd: '/home/user',
+    initialInput: "'bash' '/workspace/test.sh'\r",
+  })
   expect(commandExecute).not.toHaveBeenCalled()
+})
+
+test('terminal execution keeps the remote shell options and types the command into that shell', async () => {
+  const remoteOptions = {
+    args: ['-l'],
+    command: 'ssh',
+    cwd: '/remote/app',
+    disposeCommand: { args: ['session-1'], command: 'remote.dispose' },
+    env: { REMOTE: '1' },
+  }
+  getTerminalSpawnOptions.mockResolvedValueOnce(remoteOptions)
+  const execution = { command: 'npm', args: ['run', 'dev'], cwd: '/workspace/app' }
+  await ViewletLayout.runInTerminal(ViewletLayout.create(1), execution)
+  expect(getTerminalSpawnOptions).toHaveBeenCalledWith('/workspace/app')
+  expect(commandExecute).toHaveBeenCalledWith('Terminals.addTerminal', execution.cwd, { ...remoteOptions, initialInput: "'npm' 'run' 'dev'\r" })
+})
+
+test('terminal execution does not type a command into a shell that failed to resolve', async () => {
+  getTerminalSpawnOptions.mockResolvedValueOnce({ args: [], command: '', spawnError: 'Terminals are unavailable.' })
+  await ViewletLayout.runInTerminal(ViewletLayout.create(1), { command: 'npm', args: [], cwd: '/workspace' })
+  expect(commandExecute).toHaveBeenCalledWith('Terminals.addTerminal', '/workspace', {
+    args: [],
+    command: '',
+    initialInput: undefined,
+    spawnError: 'Terminals are unavailable.',
+  })
 })
