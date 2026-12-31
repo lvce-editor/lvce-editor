@@ -2800,7 +2800,7 @@ const getPanelLayoutChangeCommands = async (newState: LayoutState) => {
   return commands
 }
 
-const getFocusChangeCommands = (isFocused, excludedModules = []) => {
+const getFocusChangeCommands = (isFocused: boolean, excludedModules: readonly unknown[] = []) => {
   const modules = [
     LayoutModules.Main,
     LayoutModules.ActivityBar,
