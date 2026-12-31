@@ -99,6 +99,10 @@ const defaultEventListeners = [
     params: ['handleClick', 'event.target.name'],
   },
   {
+    name: 'handleClickReopenWithTextEditor',
+    params: ['handleClickReopenWithTextEditor'],
+  },
+  {
     name: 'handleSubmit',
     params: ['handleSubmit', 'event.target.name'],
     preventDefault: true,

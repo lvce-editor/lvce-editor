@@ -15,6 +15,9 @@ jest.unstable_mockModule('../src/parts/ExtensionManagementWorker/ExtensionManage
 jest.unstable_mockModule('../src/parts/Focus/Focus.js', () => ({ setFocus: jest.fn() }))
 
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => ({ execute: jest.fn() }))
+
+jest.unstable_mockModule('../src/parts/ReopenWithTextEditor/ReopenWithTextEditor.ts', () => ({ reopenWithTextEditor: jest.fn() }))
+const ReopenWithTextEditor = await import('../src/parts/ReopenWithTextEditor/ReopenWithTextEditor.ts')
 const Command = await import('../src/parts/Command/Command.js')
 
 const Focus = await import('../src/parts/Focus/Focus.js')
@@ -23,6 +26,13 @@ const ViewletExtensionView = await import('../src/parts/ViewletExtensionView/Vie
 const ViewletExtensionViewRender = await import('../src/parts/ViewletExtensionView/ViewletExtensionViewRender.ts')
 const Context = await import('../src/parts/Context/Context.js')
 const ExtensionViewContext = await import('../src/parts/ExtensionViewContext/ExtensionViewContext.js')
+
+const getUnavailableDom = (text: string) => [
+  { childCount: 2, className: 'Viewlet ExtensionView ExtensionViewUnavailable', type: VirtualDomElements.Div },
+  { ariaHidden: true, childCount: 0, className: 'ExtensionViewUnavailableIcon MaskIcon MaskIconWarning', type: VirtualDomElements.Div },
+  { childCount: 1, className: 'ExtensionViewUnavailableMessage', type: VirtualDomElements.Div },
+  { childCount: 0, text, type: 12 },
+]
 
 const createState = () => {
   return {
@@ -71,7 +81,9 @@ test('keys extension editor state by document and opener', () => {
   expect(ViewletExtensionView.getLegacyStorageKey(createState())).toBeUndefined()
 })
 
-test('disabling the contributing extension replaces virtual dom contents and clears extension actions', () => {
+test('disabling the contributing extension replaces virtual dom contents and clears extension actions', async () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockResolvedValue({ id: 'sample.extension', name: 'Sample' })
   const state = {
     ...createState(),
     actionsDom: [{ type: 1 }],
@@ -80,25 +92,69 @@ test('disabling the contributing extension replaces virtual dom contents and cle
     eventListeners: [{ name: 'custom' }],
   }
 
-  const newState = ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+  const newState = await ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
 
   expect(newState).toMatchObject({
     actionsDom: [],
     css: '',
     disabled: true,
-    dom: [
-      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
-      { childCount: 0, text: 'Extension contributing this view has been disabled', type: 12 },
-    ],
+    dom: getUnavailableDom('Sample extension has been disabled'),
     eventListeners: [],
     kind: 'virtualDom',
   })
 })
 
-test('disabling an unrelated extension leaves the view unchanged', () => {
+test('a preview of a disabled extension can be reopened with the text editor', async () => {
+  const invoke = ExtensionManagementWorker.invoke as any
+  invoke.mockResolvedValue({ id: 'sample.extension', name: 'Sample' })
+  const state = {
+    ...createState(),
+    editorStorageKey: 'ExtensionView:["file:///one.mp4",""]',
+    uri: 'file:///one.mp4',
+  }
+
+  const newState = await ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+
+  expect(newState.dom).toHaveLength(6)
+  expect(newState.dom[0]).toMatchObject({ childCount: 3 })
+  expect(newState.dom.slice(4)).toEqual([
+    {
+      childCount: 1,
+      className: 'Button ButtonSecondary',
+      name: 'reopenWithTextEditor',
+      onClick: 'handleClickReopenWithTextEditor',
+      type: VirtualDomElements.Button,
+    },
+    { childCount: 0, text: 'Reopen with Text Editor', type: 12 },
+  ])
+  expect(ViewletExtensionViewRender.renderEventListeners(newState)).toContainEqual({
+    name: 'handleClickReopenWithTextEditor',
+    params: ['handleClickReopenWithTextEditor'],
+  })
+  await expect(ViewletExtensionView.Commands.handleClickReopenWithTextEditor(newState)).resolves.toBe(newState)
+  expect(ReopenWithTextEditor.reopenWithTextEditor).toHaveBeenCalledTimes(1)
+  expect(ReopenWithTextEditor.reopenWithTextEditor).toHaveBeenCalledWith(1, undefined)
+})
+
+test('an editor tab that shows a view instead of a document has no text editor button', async () => {
+  const state = { ...createState(), editorStorageKey: 'ExtensionView:["sample.views.testing",""]' }
+
+  const newState = await ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+
+  expect(newState.dom).toEqual(getUnavailableDom('Extension contributing this view has been disabled'))
+})
+
+test('an enabled extension view is not reopened with the text editor', async () => {
   const state = createState()
 
-  expect(ViewletExtensionView.handleExtensionsChanged(state, 'sample.other-extension', true)).toBe(state)
+  await expect(ViewletExtensionView.handleClickReopenWithTextEditor(state)).resolves.toBe(state)
+  expect(ReopenWithTextEditor.reopenWithTextEditor).not.toHaveBeenCalled()
+})
+
+test('disabling an unrelated extension leaves the view unchanged', async () => {
+  const state = createState()
+
+  expect(await ViewletExtensionView.handleExtensionsChanged(state, 'sample.other-extension', true)).toBe(state)
 })
 
 test('disabling an iframe view clears its iframe and prevents later extension calls', async () => {
@@ -107,7 +163,7 @@ test('disabling an iframe view clears its iframe and prevents later extension ca
     iframeSrc: 'https://extension.test/view.html',
     kind: 'iframe',
   }
-  const disabled = ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+  const disabled = await ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
 
   expect(disabled).toMatchObject({
     disabled: true,
@@ -116,7 +172,8 @@ test('disabling an iframe view clears its iframe and prevents later extension ca
   })
   await expect(ViewletExtensionView.handleViewEvent(disabled, 'click', 'button')).resolves.toBe(disabled)
   await expect(ViewletExtensionView.dispose(disabled)).resolves.toBeUndefined()
-  expect(ExtensionManagementWorker.invoke).not.toHaveBeenCalled()
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledTimes(1)
+  expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith('Extensions.getExtension', 'sample.extension', '', expect.anything())
 })
 
 test('a delayed extension event cannot restore content after the extension is disabled', async () => {
@@ -125,19 +182,16 @@ test('a delayed extension event cannot restore content after the extension is di
     resolveEvent = resolve
   })
   const invoke = ExtensionManagementWorker.invoke as any
-  invoke.mockReturnValue(eventResult)
+  invoke.mockImplementation((method) => (method === 'Extensions.dispatchViewEvent' ? eventResult : undefined))
   const state = createState()
   const event = ViewletExtensionView.handleViewEvent(state, 'click', 'button')
 
-  const disabled = ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
+  const disabled = await ViewletExtensionView.handleExtensionsChanged(state, 'sample.extension', true)
   resolveEvent({ dom: [{ type: 1 }], type: 'setDom' })
 
   await expect(event).resolves.toMatchObject({
     disabled: true,
-    dom: [
-      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
-      { text: 'Extension contributing this view has been disabled', type: 12 },
-    ],
+    dom: getUnavailableDom('Extension contributing this view has been disabled'),
   })
   expect(disabled.disabled).toBe(true)
 })
@@ -269,14 +323,7 @@ test('loadContent shows a graceful fallback when the extension view is unavailab
     actionsDom: [],
     css: '',
     disabled: true,
-    dom: [
-      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
-      {
-        childCount: 0,
-        text: 'This view is unavailable. Its extension may have been disabled or uninstalled.',
-        type: 12,
-      },
-    ],
+    dom: getUnavailableDom('This view is unavailable. Its extension may have been disabled or uninstalled.'),
     eventListeners: [],
     iframeSrc: '',
     kind: 'virtualDom',
@@ -640,17 +687,15 @@ test('handleExtensionRuntimesDisposed explains when the view cannot be created a
 
   await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(createState())).resolves.toMatchObject({
     disabled: true,
-    dom: [
-      { childCount: 1, className: 'Viewlet ExtensionView', type: VirtualDomElements.Div },
-      { text: 'This view could not be restored after the workspace changed: view sample.views.testing not found', type: 12 },
-    ],
+    dom: getUnavailableDom('This view could not be restored after the workspace changed: view sample.views.testing not found'),
   })
 })
 
 test('handleExtensionRuntimesDisposed ignores iframe, loading and disabled views', async () => {
   const iframe = { ...createState(), kind: 'iframe' }
   const loading = { ...createState(), kind: '' }
-  const disabled = ViewletExtensionView.handleExtensionsChanged(createState(), 'sample.extension', true)
+  const disabled = await ViewletExtensionView.handleExtensionsChanged(createState(), 'sample.extension', true)
+  jest.mocked(ExtensionManagementWorker.invoke).mockClear()
 
   await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(iframe)).resolves.toBe(iframe)
   await expect(ViewletExtensionView.handleExtensionRuntimesDisposed(loading)).resolves.toBe(loading)
