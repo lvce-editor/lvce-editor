@@ -18,6 +18,15 @@ const executeCommand = async (page, label) => {
   await page.locator('.QuickPickItem').filter({ hasText: label }).click()
 }
 
+// The layout is saved in the background when the page is hidden. Leaving the page does not wait for that.
+const saveLayout = async (page) => {
+  const rendererEntry = await page.locator('script[type="module"][src*="rendererProcessMain"]').evaluate((entry) => entry.src)
+  await page.evaluate(async (rendererEntry) => {
+    const renderer = await import(rendererEntry)
+    await renderer.executeCommand('SaveState.handleVisibilityChange', 'hidden')
+  }, rendererEntry)
+}
+
 const withWorkbench = async (settings, run) => {
   const profile = await mkdtemp(join(tmpdir(), 'lvce-ai-settings-'))
   let server
@@ -327,6 +336,7 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
           await open(page, '/', explorer)
           await executeCommand(page, 'View: Open Board Layout')
           await expect(board(page)).toBeVisible()
+          await saveLayout(page)
           await open(page, '/', board)
         },
       ],
@@ -336,6 +346,7 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
           await open(page, '/', explorer)
           await executeCommand(page, 'View: Open Board Layout')
           await expect(board(page)).toBeVisible()
+          await saveLayout(page)
           await page.goto(`${url}/manifest.json`)
           await page.evaluate(() => {
             const layout = localStorage.getItem('Layout')
