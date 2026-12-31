@@ -28,5 +28,6 @@ body::before {
   pointer-events: none;
   mask-image:
     url(/icons/symbol-enum.svg), url(/icons/symbol-property.svg), url(/icons/symbol-method.svg), url(/icons/symbol-variable.svg),
-    url(/icons/symbol-keyword.svg), url(/icons/symbol-field.svg);
+    url(/icons/symbol-keyword.svg), url(/icons/symbol-field.svg), url(/icons/symbol-class.svg), url(/icons/symbol-interface.svg),
+    url(/icons/symbol-namespace.svg), url(/icons/symbol-enum-member.svg), url(/icons/symbol-constant.svg), url(/icons/symbol-structure.svg);
 }
