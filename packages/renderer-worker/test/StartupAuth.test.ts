@@ -2,6 +2,9 @@ import { beforeEach, expect, jest, test } from '@jest/globals'
 
 jest.unstable_mockModule('../src/parts/AuthWorker/AuthWorker.js', () => {
   return {
+    handleCallback: jest.fn(() => {
+      throw new Error('not implemented')
+    }),
     initialize: jest.fn(() => {
       throw new Error('not implemented')
     }),
@@ -95,4 +98,28 @@ test('initializeAuth returns a safe logged out state when auth initialization fa
     userState: 'loggedOut',
   })
   expect(result.authErrorMessage).not.toContain('sensitive response payload')
+})
+
+test('handleAuthCallback passes the callback url and backend url to the auth worker', async () => {
+  const callbackResult = { type: 'redirect', url: 'https://app.example/' }
+  // @ts-ignore
+  Preferences.get.mockReturnValue('https://configured.example')
+  // @ts-ignore
+  AuthWorker.handleCallback.mockResolvedValue(callbackResult)
+
+  expect(await StartupAuth.handleAuthCallback('https://app.example/auth/callback?code=code-1')).toBe(callbackResult)
+  expect(AuthWorker.handleCallback).toHaveBeenCalledWith('https://configured.example', 'https://app.example/auth/callback?code=code-1')
+})
+
+test('handleAuthCallback returns a safe error when the auth worker fails', async () => {
+  // @ts-ignore
+  Preferences.get.mockReturnValue('https://configured.example')
+  // @ts-ignore
+  AuthWorker.handleCallback.mockRejectedValue(new Error('sensitive response payload'))
+
+  expect(await StartupAuth.handleAuthCallback('https://app.example/prefix/auth/callback?code=code-1')).toEqual({
+    message: 'Sign in could not be completed. Please try again.',
+    returnUrl: 'https://app.example/prefix/',
+    type: 'error',
+  })
 })

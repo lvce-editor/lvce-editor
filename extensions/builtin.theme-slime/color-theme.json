@@ -11,7 +11,7 @@
     "DiffEditorOverviewInsertedForeground": "#3fb950",
     "DiffEditorOverviewRemovedForeground": "#ff5f6d",
     "ActivityBarBackground": "rgb(41, 48, 48)",
-    "ActivityBarForeground": "rgba(135, 143, 140, 0.4)",
+    "ActivityBarForeground": "rgba(135, 143, 140, 0.8)",
     "ActivityBarActiveBackground": "#1f2727",
     "ActivityBarActiveForeground": "rgb(135, 143, 140)",
 
@@ -69,6 +69,7 @@
 
     "StatusBarBackground": "rgb(40, 46, 47)",
     "StatusBarBorderTopColor": "#222222",
+    "StatusBarForeground": "rgb(150, 158, 155)",
 
     "TabForeground": "rgba(214, 214, 213, 0.64)",
     "TabActiveForeground": "#fff",
@@ -126,7 +127,7 @@
     },
     {
       "name": "CssPropertyValue",
-      "foreground": "#C0C0C3"
+      "foreground": "#D88F56"
     },
     {
       "name": "Punctuation",

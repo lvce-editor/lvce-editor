@@ -18,4 +18,5 @@ export const Commands = {
   refreshLanguageServerDiagnostics: GetActiveEditor.refreshLanguageServerDiagnostics,
   updateAllDiagnostics: GetActiveEditor.updateAllDiagnostics,
   updateDiagnostics: GetActiveEditor.updateDiagnostics,
+  updateOpenTextDocument: GetActiveEditor.updateOpenTextDocument,
 }

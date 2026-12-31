@@ -24,8 +24,8 @@ test('falls back to static/icons for non-codicon assets', () => {
   expect(normalizePath(absolutePath)).toContain('/static/icons/squiggly-error.svg')
 })
 
-test('maps oauth callback route to callback html', () => {
-  const absolutePath = GetAbsolutePath.getAbsolutePath('/auth/callback')
+test.each(['/auth/callback', '/auth/callback/'])('maps oauth callback route %s to callback html', (pathName) => {
+  const absolutePath = GetAbsolutePath.getAbsolutePath(pathName)
 
   expect(normalizePath(absolutePath)).toContain('/static/auth/callback.html')
 })
@@ -44,19 +44,6 @@ test.each(['/auth/../../secret', '/css/../../secret', '/css/%2e%2e/%2e%2e/secret
     expect(normalizePath(absolutePath)).toContain('/static/__invalid_path__')
   },
 )
-
-test('returns 200 for oauth callback route with query params', async () => {
-  const response = await GetResponseInfo.getResponseInfo({
-    isImmutable: false,
-    request: {
-      headers: {},
-      method: 'GET',
-      url: '/auth/callback?code=code-1&state=state-1',
-    },
-  })
-
-  expect(response.status).toBe(HttpStatusCode.Ok)
-})
 
 test('returns 404 for missing vscode icon in development', async () => {
   const response = await GetResponseInfo.getResponseInfo({

@@ -20,19 +20,13 @@
   user-select: text;
   overflow: auto;
   pointer-events: all;
-}
-
-/* TODO use javascript scrollbar */
-.EditorHover::-webkit-scrollbar {
-  height: 14px;
-}
-
-.EditorHover::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.EditorHover::-webkit-scrollbar-thumb {
-  background: var(--EditorScrollBarBackground);
+  /*
+   * The global `*` rule sets scrollbar-color from --vscode-scrollbarSlider-background, which is not defined,
+   * so the hover fell back to auto and showed the default white scroll bar. Standard scroll bar properties
+   * take precedence over ::-webkit-scrollbar styles, so they replace the former pseudo-element rules.
+   */
+  scrollbar-color: var(--EditorScrollBarBackground, rgba(57, 71, 71, 0.6)) transparent;
+  scrollbar-width: thin;
 }
 
 .HoverEditorRow {
@@ -80,10 +74,26 @@
   text-decoration: underline;
 }
 
+/* Reset the browser default margin, which added an empty line above code blocks. */
 .HoverDocumentation pre {
   background: rgba(0, 0, 0, 0.2);
+  margin: 0;
   overflow-x: auto;
   padding: 6px 8px;
+}
+
+/* Keep a small gap between a code block and the paragraph or code block next to it. */
+.HoverDocumentation p + pre,
+.HoverDocumentation pre + p,
+.HoverDocumentation pre + pre {
+  margin-top: 8px;
+}
+
+/* Wrap long lines, since the horizontal scroll bar is out of view when the block is taller than the hover. */
+.EditorHover .HoverDocumentation pre,
+.EditorHover .HoverDocumentation pre > code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .HoverDocumentation code {

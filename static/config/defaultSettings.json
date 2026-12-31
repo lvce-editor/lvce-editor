@@ -5,7 +5,7 @@
   "application.useProtocolRegisterSource": false,
   "application.useOnLoadJson": false,
 
-  "cache.cleanupEnabled": true,
+  "cache.cleanup.enabled": true,
 
   "breadcrumbs.enabled": false,
 
@@ -52,7 +52,7 @@
 
   "layout.backendUrl": "",
 
-  "icon-theme.cache": true,
+  "iconTheme.cache.enabled": true,
 
   "ports.autoForward": false,
 
@@ -91,6 +91,7 @@
   "workbench.colorTheme": "slime",
   "workbench.experimental.modernUI": false,
   "workbench.iconTheme": "vscode-icons",
+  "workbench.language": "",
   "workbench.activityBar.visible": true,
   "workbench.editor.showTabsWhileLoading": false,
   "workbench.sideBar.visible": true,

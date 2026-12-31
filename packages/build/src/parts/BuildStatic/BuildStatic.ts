@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { readFile, readdir } from 'node:fs/promises'
+import { readdir } from 'node:fs/promises'
 import * as BundleCss from '../BundleCss/BundleCss.ts'
 import * as BundleRendererProcess from '../BundleRendererProcess/BundleRendererProcess.ts'
 import * as BundleInProcessWorkers from '../BundleInProcessWorkers/BundleInProcessWorkers.ts'
@@ -50,13 +50,8 @@ const copyTestWorkerFiles = async ({ commitHash }) => {
 
 const copyAuthCallbackFile = async () => {
   await Copy.copyFile({
-    from: 'static/auth/callback.html',
+    from: 'packages/build/.tmp/dist/index.html',
     to: 'packages/build/.tmp/dist/auth/callback.html',
-  })
-  await Replace.replace({
-    path: 'packages/build/.tmp/dist/auth/callback.html',
-    occurrence: '/* CALLBACK_RETURN_URL_HELPER */',
-    replacement: await readFile('static/auth/callback.js', 'utf8'),
   })
 }
 
@@ -116,7 +111,6 @@ const copyStaticFiles = async ({ pathPrefix, ignoreIconTheme, commitHash }) => {
     from: 'static/index.html',
     to: `packages/build/.tmp/dist/index.html`,
   })
-  await copyAuthCallbackFile()
   await Replace.replace({
     path: `packages/build/.tmp/dist/index.html`,
     occurrence: '282e2f" />',
@@ -601,6 +595,8 @@ export const build = async ({ product, memoryOptimized = false }) => {
       ...applicationPageRoutes.map((route) => `packages/build/.tmp/dist/${route}/index.html`),
     ])
   }
+
+  await copyAuthCallbackFile()
 
   Console.time('copyRendererProcessFiles')
   await copyRendererProcessFiles({ commitHash })

@@ -45,7 +45,7 @@ export const loadContent = async (state, _savedState?: any, configuredSpawnOptio
     cwd = state.cwd,
     disposeCommand,
     env,
-    keepOpen = false,
+    initialInput,
     spawnError,
   } = configuredSpawnOptions || (await GetTerminalSpawnOptions.getTerminalSpawnOptions(state.cwd))
   return {
@@ -55,14 +55,14 @@ export const loadContent = async (state, _savedState?: any, configuredSpawnOptio
     cwd,
     disposeCommand,
     env,
-    keepOpen,
+    initialInput,
     spawnError,
     xtermMounted: true,
   }
 }
 
 export const loadContentLater = async (state) => {
-  const { args, command, cwd, env, spawnError, uid } = state
+  const { args, command, cwd, env, initialInput, spawnError, uid } = state
   if (spawnError) {
     await handleData(state, new TextEncoder().encode(`\r\n${spawnError}\r\n`))
     return
@@ -74,7 +74,17 @@ export const loadContentLater = async (state) => {
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    await showError(state, `Failed to start terminal${state.keepOpen ? ` (${command})` : ''}: ${message}`)
+    await showError(state, `Failed to start terminal: ${message}`)
+    return
+  }
+  // The pty buffers this input until the shell reads it, so the command runs after the shell's startup files.
+  if (initialInput) {
+    try {
+      await TerminalWorker.invoke('Terminal.write', uid, initialInput)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      await showError(state, `Failed to run the command: ${message}`)
+    }
   }
 }
 
@@ -124,13 +134,8 @@ export const handleData = async (state, data) => {
 
 export const handleExit = async (state, event?: { exitCode?: number; signal?: number }) => {
   if (event?.exitCode || event?.signal) {
-    const processName = state.keepOpen ? `The terminal process (${state.command})` : 'The terminal process'
-    const message = event.signal ? `${processName} exited with signal ${event.signal}.` : `${processName} exited with code ${event.exitCode}.`
+    const message = event.signal ? `The terminal process exited with signal ${event.signal}.` : `The terminal process exited with code ${event.exitCode}.`
     await showError(state, message)
-    return state
-  }
-  if (state.keepOpen) {
-    await handleData(state, new TextEncoder().encode('\r\nProcess exited with code 0.\r\n'))
     return state
   }
   if (!(await TerminalTransfer.handleExit(state.uid))) {

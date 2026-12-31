@@ -13,6 +13,7 @@ import * as Path from '../Path/Path.ts'
 import workers from '../../../../renderer-worker/src/parts/Workers/Workers.json' with { type: 'json' }
 
 const workerHeaders = Object.create(null)
+const authCallbackPattern = /[/\\]auth[/\\]callback\.html$/
 
 interface GetHeadersOptions {
   readonly absolutePath: string
@@ -36,7 +37,7 @@ export const getHeaders = ({
   const extension = Path.extname(absolutePath)
   const mime = GetMimeType.getMimeType(extension)
   const defaultCachingHeader = isImmutable ? CachingHeaders.OneYear : CachingHeaders.NoCache
-  if (absolutePath.endsWith('index.html')) {
+  if (absolutePath.endsWith('index.html') || authCallbackPattern.test(absolutePath)) {
     return GetHeadersDocument.getHeadersDocument({ mime, etag, isForElectronProduction, applicationName })
   }
   if (mime === MimeType.FontTtf || mime === MimeType.FontWoff || mime === MimeType.FontWoff2) {

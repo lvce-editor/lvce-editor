@@ -606,6 +606,4 @@ jobs:
           cli-version: '1.19.0'
           api-key: ${{ secrets.CLOUDSMITH_API_TOKEN }}
       - name: Prune archived Debian releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/prune-cloudsmith-releases.mjs --apply

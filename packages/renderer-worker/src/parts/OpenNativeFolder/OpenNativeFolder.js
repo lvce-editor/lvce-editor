@@ -1,5 +1,6 @@
 import * as OpenExternal from '../OpenExternal/OpenExternal.js'
 import * as ExtensionHostFileSystem from '../ExtensionHost/ExtensionHostFileSystem.js'
+import * as FileSystem from '../FileSystem/FileSystem.js'
 import * as Platform from '../Platform/Platform.js'
 import * as PlatformType from '../PlatformType/PlatformType.js'
 import * as SharedProcess from '../SharedProcess/SharedProcess.js'
@@ -18,10 +19,23 @@ const openNativeFolderRemote = async (absolutePath) => {
   }
 }
 
+const assertFolderExists = async (absolutePath) => {
+  try {
+    await FileSystem.stat(absolutePath)
+  } catch (error) {
+    throw new VError(error, `Folder does not exist: ${absolutePath}`)
+  }
+}
+
 const openNativeFolderElectron = async (absolutePath) => {
-  const path =
-    absolutePath.includes('://') && !absolutePath.startsWith('file:') ? await ExtensionHostFileSystem.getOpenExternalPath(absolutePath) : absolutePath
-  await OpenExternal.showItemInFolder(path)
+  if (absolutePath.includes('://') && !absolutePath.startsWith('file:')) {
+    const path = await ExtensionHostFileSystem.getOpenExternalPath(absolutePath)
+    await OpenExternal.showItemInFolder(path)
+    return
+  }
+  // The native shell ignores folders that do not exist, so the click would do nothing without an error.
+  await assertFolderExists(absolutePath)
+  await OpenExternal.showItemInFolder(absolutePath)
 }
 
 export const openNativeFolder = async (absolutePath) => {

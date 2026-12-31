@@ -36,7 +36,7 @@ const doSetIconTheme = async (iconThemeId, platform, assetDir) => {
     return
   }
   try {
-    const useCache = Preferences.get('icon-theme.cache') ?? true
+    const useCache = Preferences.get('iconTheme.cache.enabled') ?? true
     const extensions = iconThemeId === null ? [] : await ExtensionManagementWorker.invoke('Extensions.getAllExtensions', assetDir, platform)
     const iconThemePlatform = getIconThemePlatform(platform, assetDir)
     const etag = GetIconThemeEtag.getIconThemeEtag(iconThemeId)

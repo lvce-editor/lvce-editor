@@ -302,6 +302,7 @@
           "name": "TextSearch.getMenuEntries",
           "parameters": [{ "source": "argument", "name": "args", "spread": true }]
         },
+        "getTitle": { "name": "TextSearch.getTitle", "parameters": [{ "source": "state", "name": "uid" }] },
         "renderEventListeners": { "name": "TextSearch.renderEventListeners", "parameters": [] },
         "setComponentState": { "name": "TextSearch.setComponentState", "parameters": [
           { "source": "state", "name": "uid" }, { "source": "argument", "name": "componentState" }

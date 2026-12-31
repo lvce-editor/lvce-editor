@@ -5,6 +5,9 @@ import * as ExtensionManifestStatus from '../src/parts/ExtensionManifestStatus/E
 beforeEach(() => {
   jest.resetAllMocks()
   ExtensionMetaState.state.webExtensions = []
+  LanguagesState.state.registeredLanguages = []
+  LanguagesState.clearContributions()
+  WebViews.removeMany(WebViews.get())
 })
 
 jest.unstable_mockModule('../src/parts/Command/Command.js', () => {
@@ -31,6 +34,9 @@ const ExtensionMeta = await import('../src/parts/ExtensionMeta/ExtensionMeta.js'
 const Command = await import('../src/parts/Command/Command.js')
 const ExtensionManagementWorker = await import('../src/parts/ExtensionManagementWorker/ExtensionManagementWorker.js')
 const ExtensionMetaState = await import('../src/parts/ExtensionMetaState/ExtensionMetaState.js')
+const Languages = await import('../src/parts/Languages/Languages.js')
+const LanguagesState = await import('../src/parts/LanguagesState/LanguagesState.js')
+const WebViews = await import('../src/parts/WebViews/WebViews.ts')
 const Logger = await import('../src/parts/Logger/Logger.js')
 const commandExecute = Command.execute as any
 const extensionManagementInvoke = ExtensionManagementWorker.invoke as any
@@ -66,6 +72,84 @@ test('addWebExtension does not notify views when no extension was added', async 
 
   expect(ExtensionManagementWorker.invoke).toHaveBeenCalledWith('Extensions.addWebExtension', 'https://example.com/dynamic-extension')
   expect(Command.execute).not.toHaveBeenCalled()
+})
+
+const mockManifests = (manifests: Readonly<Record<string, any>>) => {
+  extensionManagementInvoke.mockImplementation(async (command: string, path: string) => {
+    return command === 'Extensions.addWebExtension' ? structuredClone(manifests[path]) : undefined
+  })
+  commandExecute.mockImplementation(async () => undefined)
+}
+
+test('removeWebExtension removes the manifest, languages and web views', async () => {
+  mockManifests({
+    '/one': { path: '/one', languages: [{ id: 'one', extensions: ['.one'], tokenize: 'one.js' }], webViews: [{ id: 'one' }] },
+    '/two': { path: '/two', languages: [{ id: 'two', extensions: ['.two'] }], webViews: [{ id: 'two' }] },
+  })
+  await ExtensionMeta.addWebExtension('/one')
+  await ExtensionMeta.addWebExtension('/two')
+  expect(Languages.getLanguageId('/a.one')).toBe('one')
+
+  await ExtensionMeta.removeWebExtension('/one')
+
+  expect(ExtensionMetaState.state.webExtensions.map((manifest) => manifest.path)).toEqual(['/two'])
+  expect(WebViews.get().map((webView) => webView.id)).toEqual(['two'])
+  expect(Languages.getLanguageId('/a.one')).toBe('unknown')
+  expect(LanguagesState.getTokenizeFunctionPath('one')).toBe('')
+  expect(Languages.getLanguageId('/a.two')).toBe('two')
+  expect(ExtensionManagementWorker.invoke).toHaveBeenLastCalledWith('Extensions.removeWebExtension', '/one')
+})
+
+test('removeWebExtension restores overwritten languages in any removal order', async () => {
+  await Languages.addLanguages([{ id: 'builtin', extensions: ['.x'], fileNames: ['xfile'], firstLine: '^x', tokenize: '/builtin.js' }])
+  mockManifests({
+    '/one': { path: '/one', languages: [{ id: 'one', extensions: ['.x'], fileNames: ['xfile'], firstLine: '^one' }] },
+    '/two': {
+      path: '/two',
+      languages: [
+        { id: 'builtin', extensions: ['.y'], tokenize: 'two.js' },
+        { id: 'two', extensions: ['.x'] },
+      ],
+    },
+  })
+  await ExtensionMeta.addWebExtension('/one')
+  await ExtensionMeta.addWebExtension('/two')
+  expect(LanguagesState.getTokenizeFunctionPath('builtin')).toBe('/two/two.js')
+
+  await ExtensionMeta.removeWebExtension('/one')
+  expect(Languages.getLanguageId('/a.x')).toBe('two')
+  expect(Languages.getLanguageId('/xfile')).toBe('builtin')
+  expect(Languages.getLanguageIdByFirstLine('one')).toBe('unknown')
+
+  await ExtensionMeta.removeWebExtension('/two')
+  expect(Languages.getLanguageId('/a.x')).toBe('builtin')
+  expect(Languages.getLanguageId('/a.y')).toBe('unknown')
+  expect(Languages.getLanguageIdByFirstLine('x')).toBe('builtin')
+  expect(LanguagesState.getTokenizeFunctionPath('builtin')).toBe('/builtin.js')
+})
+
+test('removeWebExtension can be called twice and for an unknown path', async () => {
+  mockManifests({ '/one': { path: '/one' } })
+  await ExtensionMeta.addWebExtension('/one')
+
+  await ExtensionMeta.removeWebExtension('/one')
+  await ExtensionMeta.removeWebExtension('/one')
+  await ExtensionMeta.removeWebExtension('/unknown')
+
+  expect(ExtensionMetaState.state.webExtensions).toEqual([])
+})
+
+test('removeWebExtension cleans up the local state when extension management fails', async () => {
+  mockManifests({ '/one': { path: '/one', webViews: [{ id: 'one' }] } })
+  await ExtensionMeta.addWebExtension('/one')
+  extensionManagementInvoke.mockImplementation(async () => {
+    throw new Error('remove failed')
+  })
+
+  await expect(ExtensionMeta.removeWebExtension('/one')).rejects.toThrow('remove failed')
+
+  expect(ExtensionMetaState.state.webExtensions).toEqual([])
+  expect(WebViews.get()).toEqual([])
 })
 
 test('organizeExtensions', () => {

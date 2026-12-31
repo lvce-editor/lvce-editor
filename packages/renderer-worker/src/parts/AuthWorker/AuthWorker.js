@@ -3,6 +3,13 @@ import * as LaunchAuthWorker from '../LaunchAuthWorker/LaunchAuthWorker.js'
 
 const { invoke, invokeAndTransfer, restart } = GetOrCreateWorker.getOrCreateWorker(LaunchAuthWorker.launchAuthWorker)
 
+export const handleCallback = (backendUrl, href) => {
+  return invoke('Auth.handleCallback', {
+    backendUrl,
+    href,
+  })
+}
+
 export const initialize = (backendUrl, platform, href) => {
   return invoke('Auth.initialize', {
     backendUrl,

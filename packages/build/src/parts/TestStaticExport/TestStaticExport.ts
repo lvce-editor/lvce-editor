@@ -32,6 +32,11 @@ const assertApplicationPages = async (dir: string, rootHtml: string, platform: s
     assert.equal(html.replace(configPattern, ''), rootHtml.replace(configPattern, ''), route)
     assert.deepEqual(config, { ...rootConfig, preloadWorkers: pagePreloadWorkers }, route)
   }
+  assert.equal(
+    await ReadFile.readFile(join(dir, 'auth', 'callback.html')),
+    rootHtml,
+    'auth callback page should have the same contents as index.html',
+  )
 }
 
 const main = async () => {

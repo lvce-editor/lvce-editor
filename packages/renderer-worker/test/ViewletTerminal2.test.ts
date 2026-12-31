@@ -328,29 +328,46 @@ test('an unavailable web terminal shows its explanation without creating a proce
   expect(rendererProcessInvoke).toHaveBeenCalledWith('Viewlet.send', 55, 'write', new TextEncoder().encode(`\r\n${spawnError}\r\n`))
 })
 
-test('successful file execution retains output and its terminal tab', async () => {
-  const state = { ...ViewletTerminal2.create(10), keepOpen: true }
-  await ViewletTerminal2.handleExit(state, { exitCode: 0 })
-  expect(commandExecute).not.toHaveBeenCalledWith('Terminals.handleTerminalExit', 10)
-  expect(rendererProcessInvoke).toHaveBeenCalledWith('Viewlet.send', 10, 'write', new TextEncoder().encode('\r\nProcess exited with code 0.\r\n'))
-})
-
-test('file execution names the runtime when the backend only reports a generic spawn failure', async () => {
-  const state = { ...ViewletTerminal2.create(10), args: [], command: 'missing-runtime', cwd: '/workspace', keepOpen: true }
-  terminalWorkerInvoke.mockRejectedValueOnce(new Error('posix_spawnp failed'))
+test('runs the initial input once after the terminal is created', async () => {
+  const state = { ...ViewletTerminal2.create(10), args: ['-i'], command: 'bash', cwd: '/workspace/app', initialInput: "'npm' 'run' 'dev'\r" }
   await ViewletTerminal2.loadContentLater(state)
-  const bytes = rendererProcessInvoke.mock.calls[0][3] as Uint8Array
-  const output = new TextDecoder().decode(bytes)
-  expect(output).toContain('Failed to start terminal (missing-runtime): posix_spawnp failed')
+  expect(terminalWorkerInvoke.mock.calls).toEqual([
+    ['Terminal.create', 10, '/workspace/app', 'bash', ['-i'], { backend: 'mock' }],
+    ['Terminal.write', 10, "'npm' 'run' 'dev'\r"],
+  ])
 })
 
-test.each([{ exitCode: 1 }, { exitCode: 127 }, { signal: 9 }])('file process exit names the runtime: %j', async (event) => {
-  const state = { ...ViewletTerminal2.create(10), command: 'missing-runtime', keepOpen: true }
-  await ViewletTerminal2.handleExit(state, event)
-  const bytes = rendererProcessInvoke.mock.calls[0][3] as Uint8Array
-  const output = new TextDecoder().decode(bytes)
-  expect(output).toContain('The terminal process (missing-runtime) exited with')
-  expect(commandExecute).not.toHaveBeenCalledWith('Terminals.handleTerminalExit', 10)
+test('does not run the initial input when the shell fails to start', async () => {
+  terminalWorkerInvoke.mockRejectedValueOnce(new Error('posix_spawnp failed'))
+  const state = { ...ViewletTerminal2.create(10), args: [], command: 'missing-shell', cwd: '/workspace', initialInput: "'npm'\r" }
+  await ViewletTerminal2.loadContentLater(state)
+  expect(terminalWorkerInvoke).toHaveBeenCalledTimes(1)
+  const output = new TextDecoder().decode(rendererProcessInvoke.mock.calls[0][3] as Uint8Array)
+  expect(output).toContain('Failed to start terminal: posix_spawnp failed')
+})
+
+test('shows an error when the initial input cannot be written', async () => {
+  terminalWorkerInvoke.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('write failed'))
+  const state = { ...ViewletTerminal2.create(10), args: [], command: 'bash', cwd: '/workspace', initialInput: "'npm'\r" }
+  await ViewletTerminal2.loadContentLater(state)
+  const output = new TextDecoder().decode(rendererProcessInvoke.mock.calls[0][3] as Uint8Array)
+  expect(output).toContain('Failed to run the command: write failed')
+})
+
+test('keeps the initial input from the configured spawn options', async () => {
+  const state = await ViewletTerminal2.loadContent(ViewletTerminal2.create(10), undefined, {
+    args: ['-i'],
+    command: 'bash',
+    cwd: '/workspace',
+    initialInput: "'npm'\r",
+  })
+  expect(state).toMatchObject({ command: 'bash', initialInput: "'npm'\r" })
+})
+
+test('a script exit in a normal terminal closes its terminal tab', async () => {
+  const state = { ...ViewletTerminal2.create(10), command: 'bash' }
+  await ViewletTerminal2.handleExit(state, { exitCode: 0 })
+  expect(commandExecute).toHaveBeenCalledWith('Terminals.handleTerminalExit', 10)
 })
 
 test('resolves tunnel terminal loopback links before opening the browser', async () => {

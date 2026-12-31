@@ -15,6 +15,7 @@ import * as AutoUpdateType from '../AutoUpdateType/AutoUpdateType.js'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as Commit from '../Commit/Commit.js'
+import * as CreateTerminalCommandLine from '../TerminalCommandLine/TerminalCommandLine.ts'
 import * as EditorWorker from '../EditorWorker/EditorWorker.ts'
 import * as ElectronWindow from '../ElectronWindow/ElectronWindow.js'
 import * as EventListenerSets from '../EventListenerSets/EventListenerSets.ts'
@@ -25,6 +26,7 @@ import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtual
 import * as GetAutoUpdateType from '../GetAutoUpdateType/GetAutoUpdateType.js'
 import * as GetDefaultTitleBarHeight from '../GetDefaultTitleBarHeight/GetDefaultTitleBarHeight.js'
 import * as GetExtensionViews from '../GetExtensionViews/GetExtensionViews.ts'
+import * as GetTerminalSpawnOptions from '../GetTerminalSpawnOptions/GetTerminalSpawnOptions.js'
 import * as Id from '../Id/Id.js'
 import * as LayoutKeys from '../LayoutKeys/LayoutKeys.js'
 import * as LayoutModules from '../LayoutModules/LayoutModules.ts'
@@ -1419,7 +1421,12 @@ export const runInTerminal = async (
   Assert.string(execution.command)
   Assert.string(execution.cwd)
   Assert.array(execution.args)
-  const options = { command: execution.command, args: [...execution.args], cwd: execution.cwd, keepOpen: true }
+  // The command is typed into the user's default shell, so the shell keeps its prompt after the command exits.
+  const shell = await GetTerminalSpawnOptions.getTerminalSpawnOptions(execution.cwd)
+  const options = {
+    ...shell,
+    initialInput: shell.spawnError ? undefined : CreateTerminalCommandLine.createCommandLine(shell.command, execution.command, execution.args),
+  }
   // Await the panel DOM before creating and focusing the process terminal.
   await Viewlet.executeViewletCommand(state.uid, 'showPanel', ViewletModuleId.Terminals)
   if (state.applicationId === undefined) {

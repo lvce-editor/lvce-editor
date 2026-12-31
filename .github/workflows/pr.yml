@@ -119,6 +119,14 @@ jobs:
         run: node --test scripts/test/diff-editor-theme-colors.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test default theme contrast in the real workbench
+        run: node --test scripts/test/theme-contrast.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test CSS property value color in the real workbench
+        run: node --test scripts/test/css-property-value-color.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test board layout in the real workbench
         run: node --test scripts/test/board-layout.test.mjs
         env:
@@ -141,6 +149,10 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test side bar last item visibility
         run: node --test scripts/test/side-bar-last-item.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test Reveal in Explorer View in the real workbench
+        run: node --test scripts/test/reveal-in-explorer.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test keyboard focus after closing a context menu
@@ -185,8 +197,40 @@ jobs:
         run: node --test scripts/test/terminal-workspace-switch.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test startup icons in the real workbench
+        run: node --test scripts/test/startup-icons.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test completion symbol icons are preloaded
+        run: node --test scripts/test/completion-icons.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test outline view in the real workbench
         run: node --test scripts/test/outline-view.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test the auth callback page in the real workbench
+        run: node --test scripts/test/auth-callback.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test hover code block wrapping in the real workbench
+        run: node --test scripts/test/hover-code-block-wrap.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test hover scroll bar styling in the real workbench
+        run: node --test scripts/test/hover-scrollbar-style.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test hover code block spacing in the real workbench
+        run: node --test scripts/test/hover-code-block-spacing.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test problems badge in the real workbench
+        run: node --test scripts/test/problems-badge.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test ESLint configuration errors in the Problems view
+        run: node --test scripts/test/problems-config-error.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test external folder renames with the workspace file watcher
@@ -230,6 +274,29 @@ jobs:
           JS
           trap 'node -e "require(\"node:fs\").unlinkSync(process.argv[1])" "$scenario"' EXIT
           npm run e2e:headless -w packages/extension-host-worker-tests -- --test-name-prefix=typescript.file-references
+      - name: Checkout owned TypeScript file rename regressions
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/language-features-typescript
+          ref: a8ade308a576482a4fb9e222b6954dabf579bd32
+          path: .tmp/typescript-file-rename-tests
+      - name: Test file renames through the published TypeScript extension
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs'
+          import ts from 'typescript'
+          const source = '.tmp/typescript-file-rename-tests/packages/e2e-integration/file-rename/src'
+          const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext }
+          for (const name of fs.readdirSync(source)) {
+            const { outputText } = ts.transpileModule(fs.readFileSync(`${source}/${name}`, 'utf8'), { compilerOptions })
+            fs.writeFileSync(`packages/extension-host-worker-tests/src/${name.replace('.ts', '.js')}`, outputText)
+          }
+          JS
+          trap 'rm -f packages/extension-host-worker-tests/src/typescript.file-rename-*.js' EXIT
+          npm run e2e:headless -w packages/extension-host-worker-tests -- --test-name-prefix=typescript.file-rename-
       - name: Checkout owned Electron tab move regressions
         uses: actions/checkout@v7
         with:
@@ -325,6 +392,32 @@ jobs:
         with:
           name: editor-paint-hold-${{ matrix.os }}
           path: .tmp/editor-paint-hold-evidence
+          if-no-files-found: warn
+      - name: Checkout owned git discard regression
+        uses: actions/checkout@v7
+        with:
+          repository: lvce-editor/main-area-worker
+          ref: ad1dba64d757189c97360e91708dbc03023ea98c
+          path: .tmp/discard-open-file-tests
+      # Discarding uses the desktop trash, which needs a session bus on Linux.
+      - name: Test discarding open files with the published worker (Linux)
+        if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a node .tmp/discard-open-file-tests/packages/e2e-integration/scripts/test-discard-open-file.mjs .
+        env:
+          LVCE_DISCARD_USE_PUBLISHED_WORKER: '1'
+          LVCE_DISCARD_EVIDENCE_DIR: .tmp/discard-open-file-evidence
+      - name: Test discarding open files with the published worker
+        if: runner.os != 'Linux'
+        run: node .tmp/discard-open-file-tests/packages/e2e-integration/scripts/test-discard-open-file.mjs .
+        env:
+          LVCE_DISCARD_USE_PUBLISHED_WORKER: '1'
+          LVCE_DISCARD_EVIDENCE_DIR: .tmp/discard-open-file-evidence
+      - name: Upload git discard evidence
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: discard-open-file-${{ matrix.os }}
+          path: .tmp/discard-open-file-evidence
           if-no-files-found: warn
       - name: Test renderer layout blur dispatch
         if: matrix.os == 'ubuntu-24.04'

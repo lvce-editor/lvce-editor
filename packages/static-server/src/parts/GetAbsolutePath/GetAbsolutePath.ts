@@ -49,7 +49,7 @@ export const getAbsolutePath = (pathName: string): string => {
   if (pathName === '/') {
     return join(STATIC, 'index.html')
   }
-  if (pathName === '/auth/callback') {
+  if (pathName === '/auth/callback' || pathName === '/auth/callback/') {
     return join(STATIC, 'auth', 'callback.html')
   }
   if (pathName === '/favicon.ico') {

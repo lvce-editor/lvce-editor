@@ -1,6 +1,8 @@
 import * as Bounds from '../Bounds/Bounds.js'
 import { boardViewId, isBoardPath, isChatPath } from '../BoardLayout/BoardLayout.js'
 import * as Application from '../Application/Application.ts'
+import * as AuthCallback from '../AuthCallback/AuthCallback.ts'
+import { isAuthCallbackPath } from '../AuthCallbackPath/AuthCallbackPath.ts'
 import * as ColorTheme from '../ColorTheme/ColorTheme.js'
 import * as Command from '../Command/Command.js'
 import * as CleanAuthCallbackUrl from '../CleanAuthCallbackUrl/CleanAuthCallbackUrl.js'
@@ -157,14 +159,19 @@ export const startup = async (initData, platform, assetDir) => {
   Performance.mark(PerformanceMarkerType.DidLoadPreferences)
   await RendererProcess.invoke('VirtualDom.configure', GetRendererOptions.getRendererOptions())
 
+  if (platform !== PlatformType.Electron && isAuthCallbackPath(startupPath)) {
+    await AuthCallback.handleAuthCallback(initData.Location.href)
+    return
+  }
+
   LaunchTestWorker.preloadTestWorker(initData.Location.href, promptOptions !== undefined)
 
   const hasAuthCallback = HasCodeQueryParam.hasCodeQueryParam(initData.Location.href)
   if (hasAuthCallback) {
     await CleanAuthCallbackUrl.cleanAuthCallbackUrl(initData.Location.href)
   }
-  // Browser callbacks are stored by the static callback page before it returns
-  // to the app, so initialize auth on web startup even when the URL is clean.
+  // The session is restored from storage, so initialize auth on web startup even
+  // when the URL is clean.
   const authState = shouldInitializeAuth(hasAuthCallback, promptOptions !== undefined, platform === PlatformType.Web)
     ? await StartupAuth.initializeAuth(platform, initData.Location.href)
     : undefined
@@ -296,7 +303,7 @@ export const startup = async (initData, platform, assetDir) => {
   await OnLoadCommands.run(assetDir, platform)
   await CleanUpWorkersAfterLoad.cleanUpWorkersAfterLoad()
 
-  const cleanupEnabled = Preferences.get('cache.cleanupEnabled') !== false
+  const cleanupEnabled = Preferences.get('cache.cleanup.enabled') !== false
   if (CleanExpiredCacheEntries.shouldRunCleanup(initData.Location.href, isTestRun, cleanupEnabled)) {
     void CleanExpiredCacheEntries.cleanExpiredCacheEntries()
   }

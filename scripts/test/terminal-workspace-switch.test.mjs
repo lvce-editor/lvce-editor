@@ -138,8 +138,35 @@ test('overlapping workspace switches leave one terminal in the last workspace', 
       await executeCommand('Workspace.setPath', workspaces[2])
       await expectInteractiveTerminal(page, 'workspace-c')
 
+      // Switching to another workspace and back ends in the first workspace.
+      executeCommand('Workspace.setPath', workspaces[0]).catch(() => {})
+      await setTimeout(delay)
+      executeCommand('Workspace.setPath', workspaces[1]).catch(() => {})
+      await setTimeout(delay)
       await executeCommand('Workspace.setPath', workspaces[0])
       await expectInteractiveTerminal(page, 'workspace-a')
     }
+  })
+})
+
+test('a failed command runs in a shell whose output and prompt stay in the same tab', { timeout: 180_000 }, async () => {
+  await withWorkbench(async ({ page, executeCommand, workspaces }) => {
+    await executeCommand('Layout.showPanel', 'Terminals')
+    await expectInteractiveTerminal(page, 'workspace-a')
+
+    // node exists on every runner, unlike sh, which Windows does not provide.
+    await executeCommand('Layout.runInTerminal', {
+      command: process.execPath,
+      args: ['-e', "console.log('script-failed'); process.exitCode = 3"],
+      cwd: workspaces[1],
+    })
+    const scriptRows = getTerminals(page).last().locator('.xterm-rows')
+    await expect(scriptRows).toContainText('script-failed', { timeout: 30_000 })
+
+    // The shell stays open after the script exits, so the same tab still takes input.
+    await getTerminals(page).last().click()
+    await page.keyboard.type(`node -p "'cwd=' + require('path').basename(process.cwd())"`)
+    await page.keyboard.press('Enter')
+    await expect(scriptRows).toContainText('cwd=workspace-b', { timeout: 15_000 })
   })
 })

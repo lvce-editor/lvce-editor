@@ -97,7 +97,7 @@
     "category": "workbench",
     "description": "Controls whether expired cache entries are cleaned up occasionally after startup",
     "heading": "Cache Cleanup",
-    "id": "cache.cleanupEnabled",
+    "id": "cache.cleanup.enabled",
     "type": "boolean",
     "value": true
   },
@@ -187,7 +187,12 @@
     "description": "Controls when files are saved automatically",
     "heading": "Auto Save",
     "id": "files.autoSave",
-    "type": "string",
+    "options": [
+      { "id": "off", "label": "off" },
+      { "id": "afterDelay", "label": "afterDelay" },
+      { "id": "onFocusChange", "label": "onFocusChange" }
+    ],
+    "type": "enum",
     "value": "off"
   },
   {
@@ -218,7 +223,7 @@
     "category": "workbench",
     "description": "Caches the active file icon theme",
     "heading": "Icon Theme Cache",
-    "id": "icon-theme.cache",
+    "id": "iconTheme.cache.enabled",
     "type": "boolean",
     "value": true
   },
@@ -326,6 +331,14 @@
     "id": "workbench.iconTheme",
     "type": "string",
     "value": "vscode-icons"
+  },
+  {
+    "category": "workbench",
+    "description": "Language used for translated extension names, commands and other extension strings, for example de or pt-BR. Leave empty to use the system language. English is used when a translation is not available.",
+    "heading": "Language",
+    "id": "workbench.language",
+    "type": "string",
+    "value": ""
   },
   {
     "category": "workbench",
