@@ -373,6 +373,29 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
   })
 })
 
+test('Boards and Chat work while the other extension is disabled', { timeout: 120_000 }, async () => {
+  const check = async (disabled, path, view, otherLayout) => {
+    await withWorkbench({ 'chat2.useMockBackend': true }, async (browser, url) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+      await page.goto(url)
+      await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 30_000 })
+      await page.evaluate(async (id) => {
+        const renderer = await import(document.querySelector('script[src*="rendererProcessMain"]').src)
+        await renderer.ready
+        await renderer.executeCommand('ExtensionManagement.disable', id)
+      }, disabled)
+      const started = recordExtensionWorkers(page)
+      await page.goto(`${url}${path}`)
+      await expect(page.locator(view).first()).toBeVisible({ timeout: 30_000 })
+      await page.locator('.ActivityBarLayout').getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Layout', exact: true }).hover()
+      await expect(page.getByRole('menuitem', { name: otherLayout, exact: true })).toBeDisabled()
+      assert.ok(!started.has(disabled))
+    })
+  }
+  await Promise.all([check(chatWorker, '/boards', '.BoardView', 'Chat'), check(boardWorker, '/chat', '.ChatView', 'Board')])
+})
+
 test('Boards waits for Chat only when switching to Chat layout', { timeout: 120_000 }, async () => {
   await withWorkbench({ 'chat2.backendUrl': 'https://layout-transition.test', 'chat2.useMockBackend': false }, async (browser, url) => {
     await testLayoutTransition(browser, `${url}/`)
