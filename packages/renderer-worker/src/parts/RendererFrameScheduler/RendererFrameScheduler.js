@@ -174,6 +174,11 @@ export const invoke = (method, ...params) => {
   })
 }
 
+// For requests that take long and don't touch the DOM, so that they don't hold back frames.
+export const invokeUnordered = (method, ...params) => {
+  return state.rpc.invoke(method, ...params)
+}
+
 // The renderer process answers only after the new worker has started, which can take
 // hundreds of milliseconds. Send the request in order, but don't hold back later frames:
 // launching a worker doesn't touch the DOM.

@@ -286,6 +286,8 @@ test('command palette follows the active IDE, Chat, and Board layouts', { timeou
     await pick('View: Open IDE Layout').click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/')
     await expect(explorerTab).toBeVisible()
+    // The url and the activity bar change before the layout does. The command palette reads the layout when it opens.
+    await expect(page.locator('.Workbench.AiNativeLayout')).toHaveCount(0)
     await page.keyboard.press('F1')
     await expectCommand(closeEditor)
   })

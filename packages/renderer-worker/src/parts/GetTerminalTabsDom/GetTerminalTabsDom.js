@@ -1,3 +1,4 @@
+import * as AssetDir from '../AssetDir/AssetDir.js'
 import { button, div, input, span, text } from '../VirtualDomHelpers/VirtualDomHelpers.js'
 import * as Assert from '../Assert/Assert.ts'
 import * as AriaRoles from '../AriaRoles/AriaRoles.js'
@@ -86,7 +87,7 @@ const createTabDom = (tab, index, terminalUid, splitIndex, splitCount, isSelecte
     div(
       {
         className: ClassNames.TerminalTabIcon,
-        maskImage: `/icons/${icon}.svg`,
+        maskImage: `${AssetDir.assetDir}/icons/${icon}.svg`,
       },
       0,
     ),

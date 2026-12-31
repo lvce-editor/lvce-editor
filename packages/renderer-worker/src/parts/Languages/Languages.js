@@ -60,7 +60,7 @@ export const hydrate = async (platform, assetDir) => {
   await addLanguages(languages)
   const useJsx = Preferences.get('languages.jsFilesAsJsx')
   if (useJsx) {
-    LanguagesState.addExtension('.js', 'jsx')
+    addLanguage({ id: 'jsx', extensions: ['.js'] })
   }
   LanguagesState.setLoaded(true)
 }
@@ -174,7 +174,7 @@ const contributionPoints = [
   contributionPointFirstLine,
 ]
 
-export const addLanguage = (language) => {
+const applyLanguage = (language) => {
   const languageId = language.id
   if (!languageId) {
     Logger.warn('[renderer-worker] language is missing id', language)
@@ -188,6 +188,22 @@ export const addLanguage = (language) => {
       contributionPoint.handle(value, languageId, language)
     }
   }
+}
+
+export const addLanguage = (language) => {
+  LanguagesState.addRegisteredLanguage(language)
+  applyLanguage(language)
+}
+
+// The remaining languages are applied again, because a removed language can have
+// replaced file extensions, file names or tokenizers of another language.
+export const removeLanguages = async (languages) => {
+  const remainingLanguages = LanguagesState.removeRegisteredLanguages(languages)
+  LanguagesState.clearContributions()
+  for (const language of remainingLanguages) {
+    applyLanguage(language)
+  }
+  await GlobalEventBus.emitEvent('languages.changed')
 }
 
 export const addLanguages = async (languages) => {

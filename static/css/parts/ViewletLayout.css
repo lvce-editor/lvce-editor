@@ -9,6 +9,14 @@
   flex-direction: column;
 }
 
+/* A webview iframe is appended to .Workbench before it is moved into its editor tab wrapper.
+   Until that move, keep it out of the column flex layout, otherwise it takes half of the height from .ContentArea. */
+.Workbench > .WebViewIframe {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
 .WorkspaceProgressOverlay {
   position: absolute;
   inset: 0;
@@ -193,9 +201,21 @@
   width: var(--SideBarWidth);
 }
 
+/* The right gutter keeps the close button clear of the hosted view's header actions. */
 .SecondarySideBar {
   background: var(--SideBarBackground, rgb(30, 35, 36));
+  box-sizing: border-box;
+  padding-right: 28px;
+  position: relative;
   width: var(--SecondarySideBarWidth);
+}
+
+.SecondarySideBarCloseButton {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  color: var(--SideBarForeground, #c5c5c5);
 }
 
 .Main {

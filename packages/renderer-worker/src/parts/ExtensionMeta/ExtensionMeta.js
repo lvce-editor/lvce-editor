@@ -45,6 +45,22 @@ export const addWebExtension = async (path) => {
   }
 }
 
+export const removeWebExtension = async (path) => {
+  const { webExtensions } = ExtensionMetaState.state
+  const removed = webExtensions.filter((manifest) => manifest.path === path)
+  ExtensionMetaState.state.webExtensions = webExtensions.filter((manifest) => manifest.path !== path)
+  try {
+    WebViews.removeMany(removed.flatMap((manifest) => manifest.webViews || []))
+    const languages = removed.flatMap((manifest) => manifest.languages || [])
+    if (languages.length > 0) {
+      await Languages.removeLanguages(languages)
+    }
+  } finally {
+    // This also refreshes the views, so it runs after the local state is clean.
+    await ExtensionManagementWorker.invoke('Extensions.removeWebExtension', path)
+  }
+}
+
 // TODO status fulfilled should be handled as resolved
 export const organizeExtensions = (extensions) => {
   const rejected = []
