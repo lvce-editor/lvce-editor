@@ -99,29 +99,46 @@ test('default theme meets WCAG AA contrast for activity bar icons and status bar
     await page.goto(url)
     await expect(page.getByRole('tree', { name: 'Files Explorer' })).toBeVisible({ timeout: 20_000 })
 
-    const styles = await page.evaluate(() => {
-      const selected = document.querySelector('.ActivityBar .ActivityBarItemSelected')
-      const inactive = [...document.querySelectorAll('.ActivityBar .ActivityBarItem')].find(
-        (item) => !item.classList.contains('ActivityBarItemSelected'),
-      )
-      const activityBar = document.querySelector('.ActivityBar')
-      const statusBar = document.querySelector('.StatusBar')
-      const statusBarText = document.querySelector('.StatusBar .StatusBarItemLabel')
-      const computed = (element) => getComputedStyle(element)
-      return {
-        activityBarBackground: computed(activityBar).backgroundColor,
-        // Inactive items paint their icon with currentColor, so the item color is the icon color.
-        inactiveIconColor: computed(inactive).color,
-        selectedBackground: computed(selected).backgroundColor,
-        selectedIconColor: computed(selected).color,
-        statusBarBackground: computed(statusBar).backgroundColor,
-        statusBarTextColor: computed(statusBarText).color,
-      }
-    })
+    // The bars and the theme CSS are applied after the file tree is visible, so wait for them before reading styles.
+    await expect(page.locator('.ActivityBar .ActivityBarItemSelected')).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.ActivityBar .ActivityBarItem:not(.ActivityBarItemSelected)').first()).toBeAttached({ timeout: 20_000 })
+    await expect(page.locator('.StatusBar')).toBeVisible({ timeout: 20_000 })
 
-    const inactiveIconRatio = ratioOf(styles.inactiveIconColor, styles.activityBarBackground)
-    const selectedIconRatio = ratioOf(styles.selectedIconColor, styles.selectedBackground)
-    const statusTextRatio = ratioOf(styles.statusBarTextColor, styles.statusBarBackground)
+    const measure = async () => {
+      const styles = await page.evaluate(() => {
+        const selected = document.querySelector('.ActivityBar .ActivityBarItemSelected')
+        const inactive = [...document.querySelectorAll('.ActivityBar .ActivityBarItem')].find(
+          (item) => !item.classList.contains('ActivityBarItemSelected'),
+        )
+        const activityBar = document.querySelector('.ActivityBar')
+        const statusBar = document.querySelector('.StatusBar')
+        const computed = (element) => getComputedStyle(element)
+        return {
+          activityBarBackground: computed(activityBar).backgroundColor,
+          // Inactive items paint their icon with currentColor, so the item color is the icon color.
+          inactiveIconColor: computed(inactive).color,
+          selectedBackground: computed(selected).backgroundColor,
+          selectedIconColor: computed(selected).color,
+          statusBarBackground: computed(statusBar).backgroundColor,
+          // The status bar sets its own text color and items inherit it, so this does not depend on an item label.
+          statusBarTextColor: computed(statusBar).color,
+        }
+      })
+      return {
+        styles,
+        inactiveIconRatio: ratioOf(styles.inactiveIconColor, styles.activityBarBackground),
+        selectedIconRatio: ratioOf(styles.selectedIconColor, styles.selectedBackground),
+        statusTextRatio: ratioOf(styles.statusBarTextColor, styles.statusBarBackground),
+      }
+    }
+    // The theme CSS can still be settling, so poll until the thresholds hold or the timeout expires.
+    await expect
+      .poll(async () => {
+        const { inactiveIconRatio, statusTextRatio } = await measure()
+        return inactiveIconRatio >= MIN_ICON_CONTRAST && statusTextRatio >= MIN_TEXT_CONTRAST
+      }, { timeout: 20_000 })
+      .toBe(true)
+    const { styles, inactiveIconRatio, selectedIconRatio, statusTextRatio } = await measure()
     assert.ok(
       inactiveIconRatio >= MIN_ICON_CONTRAST,
       `inactive activity bar icon contrast ${inactiveIconRatio.toFixed(2)} is below ${MIN_ICON_CONTRAST}: ${JSON.stringify(styles)}`,
