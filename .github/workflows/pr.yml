@@ -163,6 +163,10 @@ jobs:
         run: node --test scripts/test/menu-focus-context.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test keyboard focus while views load in the background
+        run: node --test scripts/test/restored-view-focus.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test layout patches in the real workbench
         run: node --test scripts/test/layout-patches.test.mjs
         env:

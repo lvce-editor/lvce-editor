@@ -22,6 +22,8 @@ export const serializeCommands = true
 interface ExtensionViewOptions {
   readonly editorTab?: boolean
   readonly opener?: string
+  // Set when the view loads in the background, such as when the layout is restored.
+  readonly preserveFocus?: boolean
 }
 
 interface ViewRenderResult {
@@ -200,6 +202,12 @@ const renderVirtualDomResult = (state: ViewletExtensionViewState, result: ViewRe
   }
 }
 
+// Extensions cannot tell why their view is created, and some focus themselves when it is.
+// That is only wanted when the user opens the view.
+const withoutFocus = (state: ViewletExtensionViewState): ViewletExtensionViewState => {
+  return { ...state, focusSelector: '' }
+}
+
 const getViewTitle = (view: GetExtensionViews.ExtensionView): string => {
   return view.displayName || view.name || view.title
 }
@@ -342,8 +350,9 @@ export const loadContent = async (
       ...stateWithViewId,
       title,
     }
+    const renderedState = renderVirtualDomResult(initialState, renderResult)
     const newState = {
-      ...renderVirtualDomResult(initialState, renderResult),
+      ...(options.preserveFocus ? withoutFocus(renderedState) : renderedState),
       css,
       cssId,
       eventListeners,
@@ -458,7 +467,8 @@ export const rerender = async (state: ViewletExtensionViewState): Promise<Viewle
 Extension runtimes are retired before the workspace changes (see Extensions.disposeAllRuntimes).
 Their open views keep showing the old workspace, but every event and rerender is dropped because
 the view instance is gone. Create those views again in a new runtime, so that they show and handle
-the new workspace. Views of runtimes that were kept only rerender.
+the new workspace. Views of runtimes that were kept only rerender. The user did not open these
+views, so they do not take the focus.
 */
 export const handleExtensionRuntimesDisposed = async (state: ViewletExtensionViewState): Promise<ViewletExtensionViewState> => {
   if (isExtensionDisabled(state) || state.kind !== 'virtualDom') {
@@ -491,7 +501,7 @@ export const handleExtensionRuntimesDisposed = async (state: ViewletExtensionVie
     return getDisabledState(state, ViewletExtensionViewStrings.viewNotRestored(result.error.message))
   }
   const newState = {
-    ...renderVirtualDomResult(state, result.result),
+    ...withoutFocus(renderVirtualDomResult(state, result.result)),
     eventListeners: result.eventListeners || state.eventListeners,
     stateful: result.stateful === true,
   }
