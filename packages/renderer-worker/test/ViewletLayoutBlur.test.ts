@@ -107,7 +107,8 @@ test('blur into an iframe closes the title bar menu and keeps the window focused
   const result = await ViewletLayout.handleBlur(state, true)
 
   expect(executeViewletCommand).toHaveBeenCalledWith(77, 'closeMenu', false)
-  expect(handleFocusChange).not.toHaveBeenCalled()
+  expect(handleFocusChange).toHaveBeenCalledTimes(6)
+  expect(handleFocusChange).not.toHaveBeenCalledWith('TitleBar', false)
   expect(titleBarInvoke).not.toHaveBeenCalled()
   expect(result.newState.focused).toBe(true)
   expect(result.commands).toStrictEqual([])

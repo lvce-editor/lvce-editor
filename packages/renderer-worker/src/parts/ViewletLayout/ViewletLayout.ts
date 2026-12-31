@@ -2800,7 +2800,7 @@ const getPanelLayoutChangeCommands = async (newState: LayoutState) => {
   return commands
 }
 
-const getFocusChangeCommands = (isFocused) => {
+const getFocusChangeCommands = (isFocused, excludedModules = []) => {
   const modules = [
     LayoutModules.Main,
     LayoutModules.ActivityBar,
@@ -2809,7 +2809,7 @@ const getFocusChangeCommands = (isFocused) => {
     LayoutModules.TitleBar,
     LayoutModules.StatusBar,
     LayoutModules.Panel,
-  ]
+  ].filter((module) => !excludedModules.includes(module))
   const commands = []
   for (const module of modules) {
     const { moduleId } = module
@@ -3052,8 +3052,9 @@ export const handleBlur = async (state: LayoutState, windowFocused = false) => {
     await Viewlet.executeViewletCommand(titleBar.state.uid, 'closeMenu', false)
   }
   if (windowFocused) {
+    // the other modules still lose focus to the iframe; only the title bar keeps its active state
     return {
-      commands: [],
+      commands: getFocusChangeCommands(false, [LayoutModules.TitleBar]),
       newState: state,
     }
   }
