@@ -237,6 +237,10 @@ jobs:
         run: node --test scripts/test/problems-badge.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test stopping unused extensions in the real workbench
+        run: node --test scripts/test/extension-auto-dispose.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test ESLint configuration errors in the Problems view
         run: node --test scripts/test/problems-config-error.test.mjs
         env:
