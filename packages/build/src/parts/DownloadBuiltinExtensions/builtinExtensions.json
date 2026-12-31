@@ -622,8 +622,8 @@
   {
     "name": "builtin.version-lens",
     "repository": "github.com/lvce-editor/version-lens",
-    "version": "0.6.0",
-    "sha256": "eff8c0ed838e70789293f3feacf9fdde6cf527b3de999655218a2e036eb7e2f3",
+    "version": "0.6.1",
+    "sha256": "1dfe1051dad94053fc257cc4572c91fd73beda1e22756e4755396bac70583f15",
     "created": "2026-12-02"
   },
   {
