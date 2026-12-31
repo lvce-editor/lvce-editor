@@ -7,9 +7,11 @@ import * as Focus from '../Focus/Focus.js'
 import type { ExtensionView } from '../GetExtensionViews/GetExtensionViews.ts'
 import * as GetActionsVirtualDom from '../GetActionsVirtualDom/GetActionsVirtualDom.js'
 import * as GetExtensionViews from '../GetExtensionViews/GetExtensionViews.ts'
+import * as GetUnavailableExtensionViewDom from '../GetUnavailableExtensionViewDom/GetUnavailableExtensionViewDom.ts'
 import { getPlatform } from '../Platform/Platform.js'
+import * as ReopenWithTextEditor from '../ReopenWithTextEditor/ReopenWithTextEditor.ts'
+import * as ViewletExtensionViewStrings from '../ViewletExtensionViewStrings/ViewletExtensionViewStrings.ts'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
-import * as VirtualDomHelpers from '../VirtualDomHelpers/VirtualDomHelpers.js'
 import * as ViewWorkbenchLayout from '../ViewWorkbenchLayout/ViewWorkbenchLayout.ts'
 import * as WhenExpression from '../WhenExpression/WhenExpression.js'
 import type { ViewletExtensionViewState } from './ViewletExtensionViewState.ts'
@@ -73,9 +75,14 @@ const isExtensionDisabled = ({ applicationId, disabled, extensionId }: ViewletEx
   return disabled === true || (changedExtensionId !== undefined && disabledExtensions.has(getExtensionKey(applicationId, changedExtensionId)))
 }
 
+// Editor tabs either show a document, whose uri has a scheme or is a path, or a view that is opened by its id.
+const isDocumentPreview = ({ editorStorageKey, uri }: ViewletExtensionViewState): boolean => {
+  return editorStorageKey !== undefined && /^(?:[a-z][a-z\d+.-]*:\/)?\//i.test(uri)
+}
+
 const getDisabledState = (
   state: ViewletExtensionViewState,
-  message = 'Extension contributing this view has been disabled',
+  message = ViewletExtensionViewStrings.extensionDisabled(''),
 ): ViewletExtensionViewState => {
   return {
     ...state,
@@ -84,7 +91,7 @@ const getDisabledState = (
     css: '',
     cssId: '',
     disabled: true,
-    dom: [VirtualDomHelpers.div({ className: 'Viewlet ExtensionView' }, 1), VirtualDomHelpers.text(message)],
+    dom: GetUnavailableExtensionViewDom.getUnavailableExtensionViewDom(message, isDocumentPreview(state)),
     eventListeners: [],
     focusSelector: '',
     iframeSandbox: [],
@@ -295,7 +302,7 @@ export const loadContent = async (
   }
   const view = await GetExtensionViews.getExtensionView(options.opener || state.uri, state.applicationId)
   if (!view) {
-    return getDisabledState(state, 'This view is unavailable. Its extension may have been disabled or uninstalled.')
+    return getDisabledState(state, ViewletExtensionViewStrings.viewUnavailable())
   }
   const stateWithViewId = {
     ...state,
@@ -447,10 +454,6 @@ export const rerender = async (state: ViewletExtensionViewState): Promise<Viewle
   return rerenderWithResult(state, result as ViewRenderResult | undefined)
 }
 
-const getRecreateErrorMessage = (error: CreateViewInstanceError['error']): string => {
-  return `This view could not be restored after the workspace changed: ${error.message}`
-}
-
 /**
 Extension runtimes are retired before the workspace changes (see Extensions.disposeAllRuntimes).
 Their open views keep showing the old workspace, but every event and rerender is dropped because
@@ -485,7 +488,7 @@ export const handleExtensionRuntimesDisposed = async (state: ViewletExtensionVie
     return getDisabledState(state)
   }
   if (result.ok === false) {
-    return getDisabledState(state, getRecreateErrorMessage(result.error))
+    return getDisabledState(state, ViewletExtensionViewStrings.viewNotRestored(result.error.message))
   }
   const newState = {
     ...renderVirtualDomResult(state, result.result),
@@ -544,6 +547,13 @@ export const handleClickAction = async (state: ViewletExtensionViewState, index:
   }
   await Command.execute('ExtensionHost.executeCommand', command)
   return isExtensionDisabled(state) ? getDisabledState(state) : state
+}
+
+export const handleClickReopenWithTextEditor = async (state: ViewletExtensionViewState): Promise<ViewletExtensionViewState> => {
+  if (isExtensionDisabled(state)) {
+    await ReopenWithTextEditor.reopenWithTextEditor(state.uid, state.applicationId)
+  }
+  return state
 }
 
 export const handleInput = (state: ViewletExtensionViewState, name: string, value: string): Promise<ViewletExtensionViewState> => {
@@ -610,6 +620,7 @@ export const Commands = {
   handleContextMenu,
   handleClick,
   handleClickAction,
+  handleClickReopenWithTextEditor,
   handleExtensionRuntimesDisposed,
   handleFocus,
   handleInput,
@@ -622,7 +633,20 @@ export const Commands = {
   rerender,
 }
 
-export function handleExtensionsChanged(state: ViewletExtensionViewState, extensionId?: string, disabled?: boolean): ViewletExtensionViewState {
+const getExtensionName = async (extensionId: string): Promise<string> => {
+  try {
+    const extension = await ExtensionManagementWorker.invoke('Extensions.getExtension', extensionId, assetDir, getPlatform())
+    return extension?.name || ''
+  } catch {
+    return ''
+  }
+}
+
+export async function handleExtensionsChanged(
+  state: ViewletExtensionViewState,
+  extensionId?: string,
+  disabled?: boolean,
+): Promise<ViewletExtensionViewState> {
   if (!extensionId) {
     return state
   }
@@ -632,7 +656,10 @@ export function handleExtensionsChanged(state: ViewletExtensionViewState, extens
   } else {
     disabledExtensions.delete(key)
   }
-  return state.extensionId === extensionId && disabled && !state.disabled ? getDisabledState(state) : state
+  if (state.extensionId !== extensionId || !disabled || state.disabled) {
+    return state
+  }
+  return getDisabledState(state, ViewletExtensionViewStrings.extensionDisabled(await getExtensionName(extensionId)))
 }
 
 export const dispose = async (state: ViewletExtensionViewState): Promise<void> => {
