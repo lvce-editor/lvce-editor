@@ -23,6 +23,7 @@ beforeEach(() => {
   LanguagesState.state.tokenizerMap = Object.create(null)
   LanguagesState.state.explicitLanguageMap = Object.create(null)
   LanguagesState.state.firstLines = []
+  LanguagesState.state.registeredLanguages = []
 })
 
 test('getLanguageConfiguration - error - languages must be loaded before requesting language configuration', async () => {

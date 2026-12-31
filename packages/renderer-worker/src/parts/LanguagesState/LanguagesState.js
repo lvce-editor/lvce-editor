@@ -13,6 +13,12 @@ export const state = {
    * @type {string[]}
    */
   hasWarned: [],
+  /**
+   * All registered languages in registration order, later ones take precedence.
+   *
+   * @type {any[]}
+   */
+  registeredLanguages: [],
 }
 
 export const getFirstLines = () => {
@@ -82,6 +88,22 @@ export const addFileName = (fileName, languageId) => {
 
 export const addTokenizer = (languageId, tokenizer) => {
   state.tokenizerMap[languageId] = tokenizer
+}
+
+export const addRegisteredLanguage = (language) => {
+  state.registeredLanguages.push(language)
+}
+
+export const removeRegisteredLanguages = (languages) => {
+  state.registeredLanguages = state.registeredLanguages.filter((language) => !languages.includes(language))
+  return state.registeredLanguages
+}
+
+export const clearContributions = () => {
+  state.fileNameMap = Object.create(null)
+  state.extensionMap = Object.create(null)
+  state.tokenizerMap = Object.create(null)
+  state.firstLines = []
 }
 
 export const hasLoaded = () => {
