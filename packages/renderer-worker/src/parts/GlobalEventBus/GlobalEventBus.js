@@ -6,6 +6,8 @@
 // pros
 // 1. it decouples event emitter (e.g. Editor creation) from other module (Document syncing when editor was created)
 
+import * as Logger from '../Logger/Logger.js'
+
 // TODO use normal event target
 export const state = {
   listenerMap: Object.create(null),
@@ -16,6 +18,24 @@ export const emitEvent = async (event, ...args) => {
   for (const listener of listeners) {
     await listener(...args)
   }
+}
+
+/**
+ * Starts all listeners in order, without waiting for one before starting the next one.
+ * A failing listener doesn't stop the others. The first error is thrown once all listeners have finished.
+ */
+export const emitEventInParallel = async (event, ...args) => {
+  const listeners = [...(state.listenerMap[event] || [])]
+  const results = await Promise.allSettled(listeners.map(async (listener) => listener(...args)))
+  const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason)
+  if (errors.length === 0) {
+    return
+  }
+  const [firstError, ...otherErrors] = errors
+  for (const error of otherErrors) {
+    Logger.error(error)
+  }
+  throw firstError
 }
 
 export const addListener = (event, fn, options = {}) => {

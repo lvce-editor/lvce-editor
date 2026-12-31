@@ -45,6 +45,12 @@ const register = async (name: string, options = {}) => {
 
 beforeEach(() => {
   received.length = 0
+  for (const name of Object.keys(instances)) {
+    delete instances[name]
+  }
+  GlobalEventBus.state.listenerMap = Object.create(null)
+  Workspace.state.workspacePath = '/old'
+  Workspace.state.workspaceUri = '/old'
   invoke.mockClear()
 })
 
@@ -58,7 +64,7 @@ test('views read their state for the new workspace with one message', async () =
   Workspace.state.workspaceUri = '/old'
   await GlobalEventBus.emitEvent('workspace.titleChange', '/new')
   Workspace.state.workspaceUri = '/new'
-  await GlobalEventBus.emitEvent('workspace.change', '/new')
+  await GlobalEventBus.emitEventInParallel('workspace.change', '/new')
 
   expect(received).toEqual([
     ['TitleBar', undefined],
@@ -86,11 +92,119 @@ test('an outdated workspace change does not replace the state committed by a lat
     commitsWorkspaceChange: true,
   })
 
-  const first = GlobalEventBus.emitEvent('workspace.change', '/first')
-  await GlobalEventBus.emitEvent('workspace.change', '/second')
+  const first = GlobalEventBus.emitEventInParallel('workspace.change', '/first')
+  await GlobalEventBus.emitEventInParallel('workspace.change', '/second')
   firstFinished.resolve()
   await first
 
   expect(instances.Terminals.state.path).toBe('/second')
   expect(instances.Terminals.renderedState.path).toBe('/second')
+})
+
+// Modules are only registered once, so each test uses its own names.
+const waitForPendingWork = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+test('views handle a workspace change at the same time, starting with Main', async () => {
+  const finished = Promise.withResolvers<void>()
+  const started: string[] = []
+  const createOptions = (name: string) => ({
+    Commands: {
+      handleWorkspaceChange: async (state: any, path: string) => {
+        started.push(name)
+        await finished.promise
+        return { ...state, path }
+      },
+    },
+  })
+  await register('ParallelExplorer', createOptions('ParallelExplorer'))
+  await register('ParallelMain', { ...createOptions('ParallelMain'), workspaceChangeEventPrepend: true })
+  await register('ParallelStatusBar', createOptions('ParallelStatusBar'))
+
+  const change = GlobalEventBus.emitEventInParallel('workspace.change', '/new')
+  await waitForPendingWork()
+  expect(started).toEqual(['ParallelMain', 'ParallelExplorer', 'ParallelStatusBar'])
+  finished.resolve()
+  await change
+  expect(Object.values(instances).map((instance) => instance.state.path)).toEqual(['/new', '/new', '/new'])
+})
+
+test('a failing view does not prevent the other views from handling a workspace change', async () => {
+  await register('FailingMain', {
+    Commands: {
+      handleWorkspaceChange: async () => {
+        throw new Error('cannot load')
+      },
+    },
+    workspaceChangeEventPrepend: true,
+  })
+  await register('FailingExplorer', {
+    Commands: {
+      handleWorkspaceChange: async (state: any, path: string) => {
+        await waitForPendingWork()
+        return { ...state, path }
+      },
+    },
+  })
+
+  await expect(GlobalEventBus.emitEventInParallel('workspace.change', '/new')).rejects.toThrow(new Error('cannot load'))
+  expect(instances.FailingExplorer.state.path).toBe('/new')
+  expect(instances.FailingExplorer.renderedState.path).toBe('/new')
+  expect(instances.FailingMain.state).toEqual({ uid: 1 })
+})
+
+const registerSlowFirstChange = async (name: string, createOptions: (handler: any) => any) => {
+  const firstFinished = Promise.withResolvers<void>()
+  const paths: string[] = []
+  await register(
+    name,
+    createOptions(async (state: any, path: string) => {
+      paths.push(path)
+      if (path === '/first') {
+        await firstFinished.promise
+      }
+      return { ...state, path }
+    }),
+  )
+  return { finishFirst: firstFinished.resolve, paths }
+}
+
+test.each([
+  ['command', (handler: any) => ({ Commands: { handleWorkspaceChange: handler } })],
+  ['event', (handler: any) => ({ Commands: {}, Events: { 'workspace.change': handler } })],
+])('a view shows the latest workspace when an older change finishes last - %s', async (type, createOptions) => {
+  const name = `Slow ${type}`
+  const { finishFirst, paths } = await registerSlowFirstChange(name, createOptions)
+
+  const first = GlobalEventBus.emitEventInParallel('workspace.change', '/first')
+  await GlobalEventBus.emitEventInParallel('workspace.change', '/second')
+  expect(instances[name].state.path).toBe('/second')
+  finishFirst()
+  await first
+
+  expect(paths).toEqual(['/first', '/second', '/second'])
+  expect(instances[name].state.path).toBe('/second')
+  expect(instances[name].renderedState.path).toBe('/second')
+})
+
+test('an update from another view during a workspace change is kept', async () => {
+  await register('Panel', {
+    Commands: {
+      handleWorkspaceChange: async (state: any, path: string) => {
+        await waitForPendingWork()
+        return { ...state, path }
+      },
+    },
+  })
+  await register('Problems', {
+    Commands: {
+      handleWorkspaceChange: async (state: any) => {
+        instances.Panel.state = { ...instances.Panel.state, badgeCount: 3 }
+        return state
+      },
+    },
+  })
+
+  await GlobalEventBus.emitEventInParallel('workspace.change', '/new')
+
+  expect(instances.Panel.state).toEqual({ badgeCount: 3, path: '/new', uid: 1 })
 })

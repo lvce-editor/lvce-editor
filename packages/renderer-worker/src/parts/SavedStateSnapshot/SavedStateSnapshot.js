@@ -8,8 +8,9 @@ import * as WebStorageWrites from '../WebStorageWrites/WebStorageWrites.js'
  */
 let snapshot
 
-// Views handle a workspace change one after the other. A state that is written in the
-// meantime must be read again.
+// Views start to handle a workspace change at the same time, so their states are read together.
+// A view can also read its state later, e.g. when it applies the change again. A state that is
+// written in the meantime must then be read again.
 WebStorageWrites.onDidChange((storageType, key) => {
   if (!snapshot || storageType !== WebStorageType.LocalStorage) {
     return
