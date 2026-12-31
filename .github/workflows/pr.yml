@@ -213,6 +213,10 @@ jobs:
         run: node --test scripts/test/hover-scrollbar-style.test.mjs
         env:
           PLAYWRIGHT_BROWSERS_PATH: 0
+      - name: Test hover code block spacing in the real workbench
+        run: node --test scripts/test/hover-code-block-spacing.test.mjs
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
       - name: Test problems badge in the real workbench
         run: node --test scripts/test/problems-badge.test.mjs
         env:
