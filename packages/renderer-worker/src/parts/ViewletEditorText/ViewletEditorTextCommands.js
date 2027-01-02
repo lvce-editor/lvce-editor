@@ -90,6 +90,7 @@ const subWidgetCommandIds = [
   'EditorSourceAction.focusIndex',
   'EditorSourceAction.focusNext',
   'EditorSourceAction.focusPrevious',
+  'EditorSourceAction.handleMouseDown',
   'EditorSourceAction.handleWheel',
   'EditorSourceAction.selectCurrent',
   'EditorSourceAction.selectIndex',
