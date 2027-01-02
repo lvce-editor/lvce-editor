@@ -285,12 +285,12 @@ test('Boards and Chat start independently of each other', { timeout: 180_000 }, 
           await expect(chat(page)).toBeVisible()
         },
       ],
-      'Boards activity bar item': [
-        boardWorker,
+      // Boards is custom-layout-only, so the activity bar has no item and starting the IDE does not start Boards.
+      'Boards has no activity bar item': [
+        '',
         async (page) => {
           await open(page, '/', explorer)
-          await page.locator('.ActivityBarLayout').getByRole('tab', { name: 'Boards', exact: true }).click()
-          await expect(page.locator('.BoardView')).toBeVisible()
+          await expect(page.locator('.ActivityBarLayout').getByRole('tab', { name: 'Boards', exact: true })).toHaveCount(0)
         },
       ],
       'Chat activity bar item': [
