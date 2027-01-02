@@ -6,11 +6,12 @@ const state = {
   invocations: [] as unknown[][],
 }
 
-const invoke = jest.fn(async (...args: readonly unknown[]) => {
-  state.invocations.push(args)
+const invoke = jest.fn(async (...args: readonly unknown[]): Promise<unknown> => {
+  state.invocations.push([...args])
   if (args[0] === 'Extensions.getVsCodeCompatibility') {
     return true
   }
+  return undefined
 })
 
 jest.unstable_mockModule('../src/parts/GetOrCreateWorker/GetOrCreateWorker.js', () => ({
