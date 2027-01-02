@@ -183,6 +183,18 @@
     "value": true
   },
   {
+    "category": "extensions",
+    "description": "Controls whether VS Code extensions run in compatibility mode when at least one is enabled",
+    "heading": "VS Code Compatibility",
+    "id": "extensionHost.vscodeCompatibility",
+    "options": [
+      { "id": "on", "label": "on" },
+      { "id": "off", "label": "off" }
+    ],
+    "type": "enum",
+    "value": "off"
+  },
+  {
     "category": "text-editor",
     "description": "Controls when files are saved automatically",
     "heading": "Auto Save",

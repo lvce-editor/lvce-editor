@@ -2,12 +2,47 @@ import * as Command from '../Command/Command.js'
 import * as GetOrCreateWorker from '../GetOrCreateWorker/GetOrCreateWorker.js'
 import * as GlobalEventBus from '../GlobalEventBus/GlobalEventBus.js'
 import * as LaunchExtensionManagementWorker from '../LaunchExtensionManagementWorker/LaunchExtensionManagementWorker.js'
+import * as Preferences from '../Preferences/Preferences.js'
 import * as ViewletModuleId from '../ViewletModuleId/ViewletModuleId.js'
 import * as ViewletStates from '../ViewletStates/ViewletStates.js'
 
-const { invoke, invokeAndTransfer, restart } = GetOrCreateWorker.getOrCreateWorker(LaunchExtensionManagementWorker.launchExtensionManagementWorker)
+const { invoke, invokeAndTransfer, isCreated, restart } = GetOrCreateWorker.getOrCreateWorker(
+  LaunchExtensionManagementWorker.launchExtensionManagementWorker,
+)
 
-export { invoke, invokeAndTransfer, restart }
+export { invoke, invokeAndTransfer, isCreated, restart }
+
+const vsCodeCompatibilitySettingId = 'extensionHost.vscodeCompatibility'
+
+// Unknown or non-string values count as "off", as in the extension management worker.
+const normalizeVsCodeCompatibilitySetting = (value) => (value === 'on' ? 'on' : 'off')
+
+const vsCodeCompatibilityState = {
+  setting: 'off',
+}
+
+const handleVsCodeCompatibilitySettingChanged = async () => {
+  const setting = normalizeVsCodeCompatibilitySetting(Preferences.get(vsCodeCompatibilitySettingId))
+  if (setting === vsCodeCompatibilityState.setting) {
+    return
+  }
+  vsCodeCompatibilityState.setting = setting
+  // Unrelated changes and a setting change without a running worker send nothing; a worker that starts later reads the setting itself.
+  if (!isCreated()) {
+    return
+  }
+  try {
+    await invoke('Extensions.handleVsCodeCompatibilitySettingChanged')
+  } catch {
+    // The worker recomputes on its next invalidation or query.
+  }
+}
+
+// Called after preferences are loaded, so the initial value is known.
+export const hydrateVsCodeCompatibilitySetting = () => {
+  vsCodeCompatibilityState.setting = normalizeVsCodeCompatibilitySetting(Preferences.get(vsCodeCompatibilitySettingId))
+  GlobalEventBus.addListener('preferences.changed', handleVsCodeCompatibilitySettingChanged)
+}
 
 const disposeAllRuntimes = () => {
   return invoke('Extensions.disposeAllRuntimes')
