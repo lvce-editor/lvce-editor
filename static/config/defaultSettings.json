@@ -35,6 +35,7 @@
   "editor.quickSuggestions": false,
   "editor.semanticTokens": false,
 
+  "extensionHost.vscodeCompatibility": "off",
   "extensions.autoUpdate": true,
 
   "files.autoSave": "off",

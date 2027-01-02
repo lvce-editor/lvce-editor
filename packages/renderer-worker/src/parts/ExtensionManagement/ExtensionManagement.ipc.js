@@ -31,6 +31,8 @@ export const Commands = {
   getRunningExtensions: ExtensionManagement.getRunningExtensions,
   handleExtensionsCacheInvalidated: ExtensionManagement.handleExtensionsCacheInvalidated,
   handleExtensionStatusUpdate: ExtensionManagement.handleExtensionStatusUpdate,
+  getVsCodeCompatibility: ExtensionManagement.getVsCodeCompatibility,
+  handleVsCodeCompatibilityChanged: ExtensionManagement.handleVsCodeCompatibilityChanged,
   handleViewContextChange: ExtensionManagement.handleViewContextChange,
   showViewContextMenu: ExtensionManagement.showViewContextMenu,
   uninstall: ExtensionManagement.uninstall,

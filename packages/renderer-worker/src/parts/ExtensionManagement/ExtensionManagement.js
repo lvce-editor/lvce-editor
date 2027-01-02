@@ -2,6 +2,7 @@ import * as AssetDir from '../AssetDir/AssetDir.js'
 import * as Command from '../Command/Command.js'
 import * as ContextMenu from '../ContextMenu/ContextMenu.js'
 import * as ExtensionManagementWorker from '../ExtensionManagementWorker/ExtensionManagementWorker.js'
+import * as GlobalEventBus from '../GlobalEventBus/GlobalEventBus.js'
 import * as ExtensionManifestStatus from '../ExtensionManifestStatus/ExtensionManifestStatus.js'
 import * as ExtensionViewContext from '../ExtensionViewContext/ExtensionViewContext.js'
 import * as GetActiveEditor from '../GetActiveEditor/GetActiveEditor.js'
@@ -48,6 +49,19 @@ export const handleExtensionsCacheInvalidated = async (extensionId, disabled) =>
   } catch {
     // Older editor workers do not expose a command for refreshing all diagnostics.
   }
+}
+
+// Sent by the extension management worker only when the state actually changes.
+export const handleVsCodeCompatibilityChanged = async (active) => {
+  await GlobalEventBus.emitEvent('extensionManagement.vscodeCompatibilityChanged', active === true)
+}
+
+// Reads the state without starting the worker: while it is not running, no VS Code compatibility is active.
+export const getVsCodeCompatibility = async () => {
+  if (!ExtensionManagementWorker.isCreated()) {
+    return false
+  }
+  return ExtensionManagementWorker.invoke('Extensions.getVsCodeCompatibility')
 }
 
 export const handleViewContextChange = (uid, viewId, context) => {

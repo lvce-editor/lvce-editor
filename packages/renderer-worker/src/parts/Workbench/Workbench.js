@@ -152,6 +152,7 @@ export const startup = async (initData, platform, assetDir) => {
 
   Performance.mark(PerformanceMarkerType.WillLoadPreferences)
   await Preferences.hydrate()
+  ExtensionManagementWorker.hydrateVsCodeCompatibilitySetting()
   await ModernUi.hydrate()
   if (promptOptions?.backendUrl) {
     PreferencesState.set('layout.backendUrl', promptOptions.backendUrl)
