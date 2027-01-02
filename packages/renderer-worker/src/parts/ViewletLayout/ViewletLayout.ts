@@ -575,10 +575,12 @@ export const loadContent = (state: LayoutState, savedState: any): LayoutState =>
     initialLayoutMode === 'ide' &&
     stateToRestore?.aiNativeLayout === true &&
     (savedPrimaryView === boardViewId || savedPrimaryView === defaultSecondarySideBarViewletId)
+  // Boards is custom-layout-only: a saved side bar placement outside its layout falls back to Explorer.
+  const replaceCustomLayoutView = initialLayoutMode !== 'board' && stateToRestore?.aiNativeLayout !== true && savedPrimaryView === boardViewId
   const savedView =
     standaloneMobile || chatRoute
       ? defaultSecondarySideBarViewletId
-      : replaceAiNativeView ||
+      : replaceAiNativeView || replaceCustomLayoutView ||
           (savedState.aiNativeLayout !== true &&
             savedPrimaryView === defaultSecondarySideBarViewletId &&
             savedSecondaryView === defaultSecondarySideBarViewletId)
@@ -1255,8 +1257,21 @@ const revealSecondarySideBarView = async (state: LayoutState, viewId: string, fo
   }
 }
 
+// Views with placement customLayout only appear in their custom layout, not in the side bar or activity bar.
+const isCustomLayoutOnlyView = async (viewId: string): Promise<boolean> => {
+  if (!viewId.includes('.')) {
+    return false
+  }
+  const view = await GetExtensionViews.getExtensionView(viewId)
+  return view?.placement === 'customLayout'
+}
+
 export const toggleSideBarView = async (state: LayoutState, moduleId): Promise<LayoutStateResult> => {
   const sideBarView = moduleId || state.sideBarView || ViewletModuleId.Explorer
+  const inCustomLayout = state.aiNativeLayout === true && state.sideBarView === sideBarView
+  if (!inCustomLayout && (await isCustomLayoutOnlyView(sideBarView))) {
+    return toggleSideBarView(state, ViewletModuleId.Explorer)
+  }
   const preferredLocation = await getSideBarViewLocation(state, sideBarView)
   if (preferredLocation === 'secondarySideBar') {
     return toggleSecondarySideBarView(state, sideBarView)

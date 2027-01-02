@@ -29,6 +29,7 @@ export interface ExtensionView {
   readonly iframe?: ExtensionViewIframe
   readonly kind?: string
   readonly name?: string
+  readonly placement?: 'any' | 'customLayout'
   readonly preferredLocation?: 'preview' | 'secondaryPreview' | 'secondarySideBar' | 'sideBar'
   readonly selector?: readonly string[]
   readonly showSideBarHeader?: boolean

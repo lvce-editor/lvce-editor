@@ -1111,6 +1111,34 @@ test('toggleSideBarView moves a secondary-side-bar-preferred view restored in th
   })
 })
 
+test('toggleSideBarView does not show a custom-layout-only view in the side bar', async () => {
+  mockActivityBarRender()
+  // @ts-ignore
+  ViewletManager.load.mockResolvedValue([['Viewlet.createFunctionalRoot', 'SideBar', 1, true]])
+  // @ts-ignore
+  GetExtensionViews.getExtensionView.mockResolvedValue({
+    extensionId: 'boards.extension',
+    icon: '',
+    id: 'boards.views.board',
+    placement: 'customLayout',
+    title: 'Boards',
+  })
+  const state = {
+    ...ViewletLayout.create(1),
+    activityBarId: 7,
+    secondarySideBarVisible: false,
+    sideBarView: 'Explorer',
+    sideBarVisible: false,
+  }
+
+  const result = await ViewletLayout.toggleSideBarView(state, 'boards.views.board')
+
+  expect(result.newState).toMatchObject({
+    sideBarView: 'Explorer',
+    sideBarVisible: true,
+  })
+})
+
 test('toggleSideBarView keeps side-bar-preferred extension views in the primary side bar', async () => {
   mockActivityBarRender()
   // @ts-ignore

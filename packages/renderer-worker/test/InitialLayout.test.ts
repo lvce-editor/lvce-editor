@@ -37,3 +37,13 @@ test('normal startup retains visible activity and status bars', () => {
   expect(activityBarVisible).toBe(true)
   expect(statusBarVisible).toBe(true)
 })
+
+test('a saved board side bar view outside the board layout restores to Explorer', () => {
+  const state = Layout.loadContent(Layout.create(1), {
+    Layout: { bounds: { windowHeight: 600, windowWidth: 800 } },
+    restore: true,
+    sideBarView: 'boards.views.board',
+    sideBarVisible: true,
+  })
+  expect(state.sideBarView).toBe('Explorer')
+})
