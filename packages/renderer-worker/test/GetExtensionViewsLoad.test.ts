@@ -64,3 +64,10 @@ test('view discovery errors are propagated', async () => {
   await expect(getExtensionViews()).rejects.toThrow('view discovery failed')
   expect(invoke).toHaveBeenCalledTimes(1)
 })
+
+test('custom layout placement is passed through unchanged', async () => {
+  const board = { ...view, id: 'boards.views.board', placement: 'customLayout' }
+  invoke.mockResolvedValue([board])
+
+  await expect(getExtensionViews()).resolves.toEqual([board])
+})
